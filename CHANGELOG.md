@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.1.2 - 2026-11-27
+
+- The `admin` gate and the `admin`, `foundation.setup` and `foundation.headers` middleware aliases are registered only if the app hasn't defined its own. An app's definitions always win.
+
 ## v1.1.1 - 2026-11-27
 
 - `SettingsStore` is a scoped binding (reset between requests and queued jobs), so workers don't keep stale settings. Resolve it when needed instead of holding it in a singleton.

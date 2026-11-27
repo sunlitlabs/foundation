@@ -53,11 +53,18 @@ class FoundationServiceProvider extends ServiceProvider
 
     public function boot(Router $router): void
     {
-        Gate::define(config('foundation.admin.gate', 'admin'), fn ($user) => $this->app->make(Admins::class)->check($user));
+        // An app's own gate or alias of the same name wins: never replace what the app defined.
+        $gate = (string) config('foundation.admin.gate', 'admin');
+        if (! Gate::has($gate)) {
+            Gate::define($gate, fn ($user) => $this->app->make(Admins::class)->check($user));
+        }
 
-        $router->aliasMiddleware('admin', EnsureAdmin::class);
-        $router->aliasMiddleware('foundation.setup', RedirectToSetup::class);
-        $router->aliasMiddleware('foundation.headers', SecurityHeaders::class);
+        $aliases = $router->getMiddleware();
+        foreach (['admin' => EnsureAdmin::class, 'foundation.setup' => RedirectToSetup::class, 'foundation.headers' => SecurityHeaders::class] as $alias => $class) {
+            if (! array_key_exists($alias, $aliases)) {
+                $router->aliasMiddleware($alias, $class);
+            }
+        }
 
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/foundation.php' => config_path('foundation.php')], 'foundation-config');
