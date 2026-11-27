@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.1.1 - 2026-11-27
+
+- `SettingsStore` is a scoped binding (reset between requests and queued jobs), so workers don't keep stale settings. Resolve it when needed instead of holding it in a singleton.
+
 ## v1.1.0 - 2026-11-27
 
 - App config deep-merges over the package defaults, so `config/foundation.php` only needs the keys it changes. Lists such as `setup.except` replace the default.
