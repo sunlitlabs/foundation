@@ -46,6 +46,8 @@ WORKDIR /app
 FROM base AS test
 COPY --from=vendor-dev /app /app
 COPY --from=assets /app/public/build /app/public/build
+# A throwaway key for the test run only (never used by the runtime image).
+RUN cp .env.example .env && php artisan key:generate --ansi
 ENV APP_ENV=testing
 CMD ["vendor/bin/phpunit"]
 
@@ -75,7 +77,7 @@ COPY deploy/entrypoint.sh /usr/local/bin/{{name}}-entrypoint
 # Non-root: one user owns /data (database, storage, keys) and the bootstrap cache.
 RUN addgroup -S -g 10001 {{name}} \
  && adduser -S -u 10001 -G {{name}} -h /tmp -H -s /sbin/nologin {{name}} \
- && mkdir -p /data bootstrap/cache \
+ && mkdir -p /data/storage/framework/views /data/storage/framework/cache/data /data/storage/framework/sessions /data/storage/app/public /data/storage/logs bootstrap/cache \
  && rm -f .env \
  && php artisan package:discover --ansi \
  && chown -R {{name}}:{{name}} /data bootstrap/cache \

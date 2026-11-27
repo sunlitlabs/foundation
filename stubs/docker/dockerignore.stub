@@ -11,5 +11,8 @@ storage/logs/*
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
-database/*.sqlite
+bootstrap/cache/*.php
+database/*.sqlite*
+.phpunit.cache
+.phpunit.result.cache
 .claude/worktrees
