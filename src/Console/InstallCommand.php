@@ -14,6 +14,7 @@ class InstallCommand extends Command
 {
     protected $signature = 'foundation:install
         {--name= : Short app name for Docker (user, entrypoint, image); default: the folder name}
+        {--config : Publish config/foundation.php (only needed to change defaults; keep only the keys you change)}
         {--docker : Add deploy/Dockerfile, deploy/entrypoint.sh and docker-compose.yml}
         {--settings : Publish the settings table migration}
         {--no-dependabot : Skip .github/dependabot.yml}';
@@ -24,7 +25,9 @@ class InstallCommand extends Command
     {
         $name = Str::slug($this->option('name') ?: basename(base_path()));
 
-        $this->copy($files, Foundation::path('config/foundation.php'), config_path('foundation.php'));
+        if ($this->option('config')) {
+            $this->copy($files, Foundation::path('config/foundation.php'), config_path('foundation.php'));
+        }
 
         if ($this->option('settings')) {
             $this->call('vendor:publish', ['--tag' => 'foundation-migrations']);

@@ -60,7 +60,9 @@ class CommandsTest extends TestCase
     public function test_install_wires_config_composer_hook_dependabot_and_docker_once(): void
     {
         $this->artisan('foundation:install --docker --name=demo')->assertSuccessful();
+        $this->assertFileDoesNotExist($this->base.'/config/foundation.php');
 
+        $this->artisan('foundation:install --config')->assertSuccessful();
         $this->assertFileExists($this->base.'/config/foundation.php');
         $this->assertFileExists($this->base.'/.github/dependabot.yml');
         $this->assertStringContainsString('demo-entrypoint', file_get_contents($this->base.'/deploy/Dockerfile'));
