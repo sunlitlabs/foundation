@@ -1,0 +1,97 @@
+# sunlitlabs/foundation
+
+The shared baseline for Sunlit Labs Laravel apps. Code, Docker runtime and Claude Code guidance that more than one app needs live here once. Each app requires the package, so a fix released here reaches all of them on their next `composer update`. Dependabot opens that update as a pull request daily.
+
+**Used by:** [Haven](https://github.com/sunlitlabs/haven), [Tabletop Hub](https://github.com/sunlitlabs/tabletop-hub), [LabMan](https://github.com/sunlitlabs/labman), [Playmark](https://github.com/sunlitlabs/youtube-manager). New apps start from [sunlitlabs/laravel-starter](https://github.com/sunlitlabs/laravel-starter).
+
+Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Laravel's own components. QR codes optionally use `bacon/bacon-qr-code`.
+
+## What's inside
+
+| Area | What you get |
+|---|---|
+| **Site admins** | `Admins` (boolean column, default `is_admin`, or a custom resolver), the `admin` gate, the `admin` middleware (404 for non-admins), the `HasAdminFlag` trait (`$user->isAdmin()`), and `isLast()` to protect the last admin |
+| **First-run setup** | `SetupState` + the `foundation.setup` middleware: every page redirects to `/setup` until an admin exists. Completion is cached forever once true and never cached while false. |
+| **Settings** | `SettingsStore`: an install-wide key/value table (JSON or raw values), config defaults, per-process and cache memoisation, and `flush()` for long-running loops |
+| **Extensions** | `HookRegistry`, `ExtensionHooks` and `SettingDefinition`: filter/action hooks for per-tenant modules and plugins, which run only where the extension is enabled (Haven's modules, Tabletop Hub's plugins) |
+| **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
+| **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
+| **QR codes** | `Support\QrCode::svg($url)` |
+| **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
+| **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
+| **Claude Code** | `php artisan foundation:sync` keeps a managed block in `CLAUDE.md` (workflow, conventions, design, MCP and machine gotchas), the `sunlit-foundation` and `feature-tracker` skills, and the Boost MCP entry in `.mcp.json` |
+| **Feature tracker** | a prompt for a claude.ai artifact where you add features and sub-features and Claude writes progress (see [Feature tracker](#feature-tracker)) |
+
+## Installing in an app
+
+```jsonc
+// composer.json
+"repositories": [
+    { "type": "vcs", "url": "https://github.com/sunlitlabs/foundation" }
+],
+"require": {
+    "sunlitlabs/foundation": "^1.0"
+}
+```
+
+```bash
+composer update sunlitlabs/foundation
+php artisan foundation:install            # config, composer hook, Dependabot, Claude files
+php artisan foundation:install --docker   # also deploy/Dockerfile, deploy/entrypoint.sh, docker-compose.yml
+php artisan foundation:install --settings # also the settings table migration
+```
+
+`foundation:install` never overwrites a file that already exists. It adds `@php artisan foundation:sync --ansi` to `post-update-cmd`, so every `composer update` refreshes the Claude files.
+
+### Adopting in an existing app
+
+Swap one piece at a time and keep the app's tests green:
+
+- **Admins**: set `foundation.admin.column` to the existing column (`is_super_admin`), or call `app(Admins::class)->resolveUsing(...)` for role columns. Replace the app's own admin middleware with `admin`.
+- **Setup**: replace the app's redirect middleware with `foundation.setup`. Point `foundation.setup.path` at the wizard and give the cache key the app already uses.
+- **Settings**: point `foundation.settings.table`, the columns, `encoding` and `timestamps` at the existing table. No data migration is needed. Keep a thin app class with typed helpers (`title()`, `registrationMode()`) that reads from `SettingsStore`.
+- **Hooks**: make the app's registry `extends \Sunlit\Foundation\Extensions\HookRegistry {}` and its hooks slice `extends ExtensionHooks {}`. Call sites don't change.
+- **Docker**: source `lib.sh` in the entrypoint, and copy the Caddyfile and php.ini from `vendor/sunlitlabs/foundation/docker/` in the Dockerfile's runtime stage.
+
+## Docker
+
+```sh
+#!/bin/sh
+set -eu
+FDN_NAME=myapp
+. /app/vendor/sunlitlabs/foundation/docker/lib.sh
+
+fdn_boot            # storage tree in /data, APP_KEY (generated once into /data/app.key), SQLite file, migrate
+fdn_warn_app_url    # warn when APP_URL is unset (links in notifications)
+fdn_optimize        # config/route/view/event caches; failures only warn
+fdn_vapid_keys      # optional: web push keys generated once into /data/vapid.env
+fdn_queue_worker    # supervised queue:work (skipped when QUEUE_CONNECTION=sync)
+fdn_scheduler       # supervised schedule:work
+fdn_supervise monitor php artisan myapp:monitor   # any other resident process
+fdn_serve           # exec FrankenPHP; keep last
+```
+
+Everything persistent lives in `/data` (`APP_DATA_DIR`), the image runs as a non-root user, and `/up` is the health check. See `stubs/docker/` for the full Dockerfile, with `assets`, `vendor`, `test` and `runtime` stages.
+
+## Feature tracker
+
+Each app can have a **Feature tracker**: a private claude.ai artifact page backed by a shared database. You add features and sub-features there, from your phone or desktop. Claude reads them before starting work and writes status changes and progress notes (milestones, decisions, blockers, questions, commit SHAs) as it goes.
+
+To create one, open Claude Code in the app and say *"Set up the feature tracker"*. The `feature-tracker` skill (synced into `.claude/skills/`) contains the full prompt and the data model. The prompt is also in [resources/claude/skills/feature-tracker/SKILL.md](resources/claude/skills/feature-tracker/SKILL.md) if you want to paste it yourself. Claude records the tracker's URL in the app's `CLAUDE.md`, so later sessions find it.
+
+## Releasing
+
+1. Make the change on a `feature/…` branch, with tests (`vendor/bin/phpunit`), and merge to `main`.
+2. Update `CHANGELOG.md`. Keep changes backwards compatible within a major version, and make new behaviour opt-in.
+3. Tag and push: `git tag v1.2.0 && git push origin v1.2.0`.
+4. Apps get a Dependabot PR, or run `composer update sunlitlabs/foundation`.
+
+To try an unreleased change in an app, add `{ "type": "path", "url": "../foundation" }` above the `vcs` repository and run `composer update sunlitlabs/foundation`. Revert both before committing.
+
+## Ideas for later
+
+Code that appears in two or more apps and could move here next: web push subscriptions and the notification channel (Tabletop Hub), invitations and join links with QR (Haven, Tabletop Hub), audit log, API/MCP bearer tokens with scopes (LabMan, Haven), and an admin users screen.
+
+## License
+
+MIT

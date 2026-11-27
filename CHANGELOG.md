@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
+
+## v1.0.0 - 2026-11-27
+
+First release, extracted from Haven, Tabletop Hub, LabMan and Playmark.
+
+- Site admins: `Admins`, the `admin` gate and middleware, and `HasAdminFlag`.
+- First-run setup: `SetupState` and the `foundation.setup` middleware.
+- `SettingsStore` for install-wide settings, with a configurable table, columns, encoding and timestamps.
+- Extensions: `HookRegistry`, `ExtensionHooks`, `SettingDefinition` and `SettingType`.
+- The `RegistrationMode` enum, `QrCode`, the `foundation.headers` middleware and `Foundation::trustProxies()`.
+- `foundation:doctor`, `foundation:sync` and `foundation:install`.
+- Docker: `docker/lib.sh`, the Caddyfile, php.ini, and Dockerfile/entrypoint/compose stubs.
+- Claude Code: the managed `CLAUDE.md` block, plus the `sunlit-foundation` and `feature-tracker` skills.

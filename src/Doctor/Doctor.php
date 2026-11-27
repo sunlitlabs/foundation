@@ -1,0 +1,105 @@
+<?php
+
+namespace Sunlit\Foundation\Doctor;
+
+use Closure;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Sunlit\Foundation\Setup\SetupState;
+use Throwable;
+
+/**
+ * Health checks for an install, run by `php artisan foundation:doctor` (and from a
+ * container: `docker exec <app> php artisan foundation:doctor`). Apps add their own
+ * checks in a service provider: app(Doctor::class)->check('Monitor running', fn () => ...).
+ */
+class Doctor
+{
+    /** @var array<string, Closure(): (bool|string|Result)> */
+    private array $checks = [];
+
+    /**
+     * A check returns a Result, true (ok), false (fail) or a string (warning with that message).
+     *
+     * @param  Closure(): (bool|string|Result)  $check
+     */
+    public function check(string $name, Closure $check): void
+    {
+        $this->checks[$name] = $check;
+    }
+
+    /** @return array<string, Result> */
+    public function run(): array
+    {
+        $results = [];
+
+        foreach ($this->builtIn() + $this->checks as $name => $check) {
+            try {
+                $outcome = $check();
+            } catch (Throwable $e) {
+                $outcome = Result::fail($e->getMessage());
+            }
+
+            $results[$name] = match (true) {
+                $outcome instanceof Result => $outcome,
+                $outcome === true => Result::ok(),
+                $outcome === false => Result::fail(),
+                default => Result::warn((string) $outcome),
+            };
+        }
+
+        return $results;
+    }
+
+    /** @return array<string, Closure(): Result> */
+    private function builtIn(): array
+    {
+        return [
+            'Application key' => fn () => config('app.key') ? Result::ok() : Result::fail('APP_KEY is empty: sessions and encryption will fail.'),
+            'Debug off in production' => fn () => app()->isProduction() && config('app.debug')
+                ? Result::fail('APP_DEBUG is on in production: error pages leak secrets.')
+                : Result::ok(),
+            'Public URL' => function () {
+                $url = (string) config('app.url');
+
+                return app()->isProduction() && preg_match('#//(localhost|127\.0\.0\.1)(:|/|$)#', $url)
+                    ? Result::warn("APP_URL is {$url}: links in e-mails and notifications will point at localhost.")
+                    : Result::ok($url);
+            },
+            'Database' => function () {
+                DB::connection()->getPdo();
+
+                return Result::ok(DB::connection()->getDriverName());
+            },
+            'Migrations' => function () {
+                $migrator = app('migrator');
+                if (! $migrator->repositoryExists()) {
+                    return Result::fail('Not migrated: run php artisan migrate.');
+                }
+                $files = $migrator->getMigrationFiles(array_merge($migrator->paths(), [database_path('migrations')]));
+                $pending = array_diff(array_keys($files), $migrator->getRepository()->getRan());
+
+                return $pending === [] ? Result::ok() : Result::warn(count($pending).' pending migration(s).');
+            },
+            'Storage writable' => fn () => is_writable(storage_path('framework')) && is_writable(storage_path('logs'))
+                ? Result::ok()
+                : Result::fail('storage/framework or storage/logs is not writable.'),
+            'Queue' => function () {
+                $connection = (string) config('queue.default');
+                if ($connection === 'sync') {
+                    return Result::ok('sync (jobs run inline)');
+                }
+                $failed = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+
+                return $failed > 0
+                    ? Result::warn("{$connection}: {$failed} failed job(s). A worker must run (php artisan queue:work).")
+                    : Result::ok("{$connection} (a worker must run)");
+            },
+            'Setup complete' => fn () => match (true) {
+                ! app(SetupState::class)->isTracked() => Result::ok('not used'),
+                app(SetupState::class)->isComplete() => Result::ok(),
+                default => Result::warn('No admin yet: the first account (or /setup) creates one.'),
+            },
+        ];
+    }
+}

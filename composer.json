@@ -1,0 +1,48 @@
+{
+    "name": "sunlitlabs/foundation",
+    "description": "Shared baseline for Sunlit Labs Laravel apps: admin gate, first-run setup, settings store, extension hooks, security headers, Docker runtime, Claude Code guidelines and the feature-tracker prompt.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["laravel", "boilerplate", "foundation", "frankenphp", "claude"],
+    "require": {
+        "php": "^8.2",
+        "illuminate/auth": "^12.0|^13.0",
+        "illuminate/cache": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0|^11.0",
+        "phpunit/phpunit": "^11.5|^12.0|^13.0"
+    },
+    "suggest": {
+        "bacon/bacon-qr-code": "Needed for Sunlit\\Foundation\\Support\\QrCode (^3.0)."
+    },
+    "autoload": {
+        "psr-4": {
+            "Sunlit\\Foundation\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Sunlit\\Foundation\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Sunlit\\Foundation\\FoundationServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

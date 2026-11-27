@@ -1,0 +1,38 @@
+<?php
+
+namespace Sunlit\Foundation\Registration;
+
+/**
+ * Who may create an account on an install. The first account can always register (it
+ * becomes the admin), so an install is never locked out by its own mode.
+ */
+enum RegistrationMode: string
+{
+    /** Anyone can register. */
+    case Open = 'open';
+
+    /** Anyone can register; an admin approves the account before it can sign in. */
+    case Approval = 'approval';
+
+    /** Registering needs a valid invitation. */
+    case InviteOnly = 'invite';
+
+    /** Nobody can register, invitations included. */
+    case Closed = 'closed';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Open => 'Open registration',
+            self::Approval => 'Open, admin approves',
+            self::InviteOnly => 'Invite only',
+            self::Closed => 'Closed',
+        };
+    }
+
+    /** The safe default for a public deployment: never open by accident. */
+    public static function default(): self
+    {
+        return self::InviteOnly;
+    }
+}
