@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.1.0 - 2026-11-27
+
+- App config deep-merges over the package defaults, so `config/foundation.php` only needs the keys it changes. Lists such as `setup.except` replace the default.
+- `foundation:install` publishes the config only with `--config`.
+
 ## v1.0.0 - 2026-11-27
 
 First release, extracted from Haven, Tabletop Hub, LabMan and Playmark.

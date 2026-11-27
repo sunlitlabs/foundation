@@ -36,7 +36,8 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 
 ```bash
 composer update sunlitlabs/foundation
-php artisan foundation:install            # config, composer hook, Dependabot, Claude files
+php artisan foundation:install            # composer hook, Dependabot, Claude files
+php artisan foundation:install --config   # also config/foundation.php (keep only the keys you change: it deep-merges)
 php artisan foundation:install --docker   # also deploy/Dockerfile, deploy/entrypoint.sh, docker-compose.yml
 php artisan foundation:install --settings # also the settings table migration
 ```

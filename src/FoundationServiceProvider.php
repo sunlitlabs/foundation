@@ -20,12 +20,34 @@ class FoundationServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__.'/../config/foundation.php', 'foundation');
+        // Deep merge, so an app's config/foundation.php only needs the keys it changes.
+        if (! ($this->app instanceof \Illuminate\Contracts\Foundation\CachesConfiguration && $this->app->configurationIsCached())) {
+            $config = $this->app->make('config');
+            $config->set('foundation', self::mergeDeep(require __DIR__.'/../config/foundation.php', (array) $config->get('foundation', [])));
+        }
 
         $this->app->singleton(Admins::class);
         $this->app->singleton(SetupState::class);
         $this->app->singleton(SettingsStore::class);
         $this->app->singleton(Doctor::class);
+    }
+
+    /**
+     * Associative arrays merge key by key; lists (and scalars) from the app replace the default.
+     *
+     * @param  array<array-key, mixed>  $defaults
+     * @param  array<array-key, mixed>  $overrides
+     * @return array<array-key, mixed>
+     */
+    public static function mergeDeep(array $defaults, array $overrides): array
+    {
+        foreach ($overrides as $key => $value) {
+            $defaults[$key] = is_array($value) && ! array_is_list($value) && is_array($defaults[$key] ?? null) && ! array_is_list($defaults[$key])
+                ? self::mergeDeep($defaults[$key], $value)
+                : $value;
+        }
+
+        return $defaults;
     }
 
     public function boot(Router $router): void
