@@ -55,7 +55,17 @@ class Doctor
     private function builtIn(): array
     {
         return [
-            'Application key' => fn () => config('app.key') ? Result::ok() : Result::fail('APP_KEY is empty: sessions and encryption will fail.'),
+            'Application key' => function () {
+                if (config('app.key')) {
+                    return Result::ok();
+                }
+
+                $generated = rtrim((string) (getenv('APP_DATA_DIR') ?: '/data'), '/').'/app.key';
+
+                return is_file($generated)
+                    ? Result::warn("This shell doesn't see the key the server generated in {$generated}. Run commands as: sh vendor/sunlitlabs/foundation/docker/artisan <command>")
+                    : Result::fail('APP_KEY is empty: sessions and encryption will fail.');
+            },
             'Debug off in production' => fn () => app()->isProduction() && config('app.debug')
                 ? Result::fail('APP_DEBUG is on in production: error pages leak secrets.')
                 : Result::ok(),

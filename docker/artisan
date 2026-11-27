@@ -1,0 +1,36 @@
+#!/bin/sh
+# Run an Artisan command inside a running container with the same environment the server
+# has (APP_KEY generated into the data volume, SQLite path, VAPID keys):
+#
+#   docker exec <container> sh /app/vendor/sunlitlabs/foundation/docker/artisan foundation:doctor
+#
+# A plain `docker exec <container> php artisan ...` does not see a generated APP_KEY,
+# because the entrypoint exports it only to the server process.
+set -eu
+
+FDN_NAME="${FDN_NAME:-app}"
+. /app/vendor/sunlitlabs/foundation/docker/lib.sh
+
+APP_DATA_DIR="${APP_DATA_DIR:-/data}"
+LARAVEL_STORAGE_PATH="${LARAVEL_STORAGE_PATH:-$APP_DATA_DIR/storage}"
+export APP_DATA_DIR LARAVEL_STORAGE_PATH
+
+if [ -z "${APP_KEY:-}" ] && [ -s "$APP_DATA_DIR/app.key" ]; then
+    APP_KEY="$(cat "$APP_DATA_DIR/app.key")"
+    export APP_KEY
+fi
+
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    DB_DATABASE="${DB_DATABASE:-$APP_DATA_DIR/database.sqlite}"
+    export DB_DATABASE
+fi
+
+if [ -s "$APP_DATA_DIR/vapid.env" ] && [ -z "${VAPID_PUBLIC_KEY:-}" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    . "$APP_DATA_DIR/vapid.env"
+    set +a
+fi
+
+cd /app
+exec php artisan "$@"
