@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.1.4 - 2026-11-27
+
+- Docker stubs: `.dockerignore` excludes `bootstrap/cache/*.php` (the local package cache named dev-only providers and broke the image build). The runtime stage creates the `/data/storage` tree before `package:discover`, and the test stage generates a throwaway APP_KEY. Found while building sunlitlabs/laravel-starter.
+
 ## v1.1.3 - 2026-11-27
 
 - `docker/artisan`: run Artisan in a running container with the server's environment (generated APP_KEY, SQLite path, VAPID keys): `docker exec <c> sh /app/vendor/sunlitlabs/foundation/docker/artisan foundation:doctor`.
