@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.1.3 - 2026-11-27
+
+- `docker/artisan`: run Artisan in a running container with the server's environment (generated APP_KEY, SQLite path, VAPID keys): `docker exec <c> sh /app/vendor/sunlitlabs/foundation/docker/artisan foundation:doctor`.
+- `foundation:doctor` warns, instead of failing, when the key exists in the data volume but the shell can't see it, and names the wrapper.
+
 ## v1.1.2 - 2026-11-27
 
 - The `admin` gate and the `admin`, `foundation.setup` and `foundation.headers` middleware aliases are registered only if the app hasn't defined its own. An app's definitions always win.

@@ -72,6 +72,12 @@ fdn_supervise monitor php artisan myapp:monitor   # any other resident process
 fdn_serve           # exec FrankenPHP; keep last
 ```
 
+To run Artisan inside a running container with the server's environment, including the generated APP_KEY (a plain `docker exec … php artisan` doesn't see it):
+
+```sh
+docker exec <container> sh /app/vendor/sunlitlabs/foundation/docker/artisan foundation:doctor
+```
+
 Everything persistent lives in `/data` (`APP_DATA_DIR`), the image runs as a non-root user, and `/up` is the health check. See `stubs/docker/` for the full Dockerfile, with `assets`, `vendor`, `test` and `runtime` stages.
 
 ## Feature tracker
