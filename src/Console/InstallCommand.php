@@ -17,7 +17,7 @@ class InstallCommand extends Command
         {--config : Publish config/foundation.php (only needed to change defaults; keep only the keys you change)}
         {--docker : Add deploy/Dockerfile, deploy/entrypoint.sh and docker-compose.yml}
         {--settings : Publish the settings table migration}
-        {--sms : Publish the sms_consents table migration for text messaging}
+        {--sms : Publish the sms_consents table and users.phone migrations for text messaging}
         {--no-dependabot : Skip .github/dependabot.yml}';
 
     protected $description = 'Wire this app to sunlitlabs/foundation (config, composer hook, Dependabot, optional Docker and settings table)';
@@ -36,7 +36,9 @@ class InstallCommand extends Command
 
         if ($this->option('sms')) {
             $this->call('vendor:publish', ['--tag' => 'foundation-sms-migrations']);
-            $this->line('  Set foundation.sms.routes (and foundation.legal.routes) to true in config/foundation.php.');
+            $this->call('vendor:publish', ['--tag' => 'foundation-sms-user-migrations']);
+            $this->line('  Set foundation.sms.routes (and foundation.legal.routes) to true in config/foundation.php,');
+            $this->line('  and add Sunlit\Foundation\Sms\Concerns\ReceivesTexts to the User model (with "phone" fillable).');
         }
 
         if ($this->option('docker')) {

@@ -56,6 +56,23 @@ class SmsTest extends TestCase
             ->assertOk()->json('reply');
     }
 
+    public function test_receives_texts_finds_the_consent_for_the_users_phone(): void
+    {
+        (require __DIR__.'/../stubs/migrations/add_phone_to_users_table.php.stub')->up();
+        $user = TextableUser::query()->create(['name' => 'Bo', 'email' => 'bo@example.test', 'password' => 'x', 'phone' => '(555) 555-0123']);
+
+        $this->assertNull($user->smsConsent());
+        $this->assertFalse($user->wantsText());
+
+        $this->sms()->requestConsent($user->phone, ConsentSource::Profile, owner: $user);
+        $this->assertTrue($user->smsConsent()->isPending());
+
+        $this->reply('YES');
+        $this->assertTrue($user->wantsText());
+        $this->assertSame('(555) 555-0123', $user->routeNotificationForSms());
+        $this->assertNull((new TextableUser)->smsConsent());
+    }
+
     public function test_phone_numbers_are_normalised(): void
     {
         $this->assertSame(self::PHONE, PhoneNumber::normalize('(555) 555-0123'));
@@ -213,4 +230,9 @@ class SmsTest extends TestCase
             ->assertSee('Reply')
             ->assertSee('Mobile carriers are not liable');
     }
+}
+
+class TextableUser extends User
+{
+    use \Sunlit\Foundation\Sms\Concerns\ReceivesTexts;
 }
