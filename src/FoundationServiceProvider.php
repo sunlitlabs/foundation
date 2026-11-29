@@ -10,7 +10,10 @@ use Sunlit\Foundation\Console\DoctorCommand;
 use Sunlit\Foundation\Console\InstallCommand;
 use Sunlit\Foundation\Console\SyncCommand;
 use Sunlit\Foundation\Doctor\Doctor;
+use Sunlit\Foundation\Extensions\HookRegistry;
+use Sunlit\Foundation\Extensions\SiteExtensionManager;
 use Sunlit\Foundation\Http\Middleware\EnsureAdmin;
+use Sunlit\Foundation\Http\Middleware\EnsureExtensionEnabled;
 use Sunlit\Foundation\Http\Middleware\RedirectToSetup;
 use Sunlit\Foundation\Http\Middleware\SecurityHeaders;
 use Sunlit\Foundation\Settings\SettingsStore;
@@ -36,6 +39,9 @@ class FoundationServiceProvider extends ServiceProvider
         $this->app->singleton(Doctor::class);
         $this->app->singleton(SmsManager::class);
         $this->app->singleton(Sms::class);
+        // Apps may bind their own subclasses; these only fill the gap.
+        $this->app->singletonIf(HookRegistry::class);
+        $this->app->singletonIf(SiteExtensionManager::class);
     }
 
     /**
@@ -65,7 +71,7 @@ class FoundationServiceProvider extends ServiceProvider
         }
 
         $aliases = $router->getMiddleware();
-        foreach (['admin' => EnsureAdmin::class, 'foundation.setup' => RedirectToSetup::class, 'foundation.headers' => SecurityHeaders::class] as $alias => $class) {
+        foreach (['admin' => EnsureAdmin::class, 'foundation.setup' => RedirectToSetup::class, 'foundation.headers' => SecurityHeaders::class, 'foundation.extension' => EnsureExtensionEnabled::class] as $alias => $class) {
             if (! array_key_exists($alias, $aliases)) {
                 $router->aliasMiddleware($alias, $class);
             }

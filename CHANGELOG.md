@@ -2,6 +2,15 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.6.0 - 2026-11-29
+
+Site extensions for single-site apps (first used by Printshop).
+
+- `Extensions\SiteExtensionManager`: install-wide modules and plugins. It enables and disables them with dependency checks both ways, handles typed settings and calls `enabled()` after each enable. State is stored in the `SettingsStore` (`extensions.{key}`). Extensions start off; override `enabledByDefault()` to change that.
+- `HookRegistry::resolveUnscopedUsing()`: an extension's listeners run for hooks called without a scope while it is enabled. Existing scoped behaviour is unchanged.
+- `foundation.extension:{key}` middleware: 404 while the site extension is disabled.
+- `HookRegistry` and `SiteExtensionManager` are bound as singletons when the app has not bound them.
+
 ## v1.5.1 - 2026-11-29
 
 - Claude files: `main` is the only release branch. The workflow rule no longer says to merge into `master`, and the shared-services sibling table lists LabMan and Playmark on `main` (their `master` branches were renamed or deleted).
