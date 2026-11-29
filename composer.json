@@ -19,11 +19,13 @@
         "illuminate/view": "^12.0|^13.0"
     },
     "require-dev": {
+        "laravel-notification-channels/webpush": "^10.0|^11.0|^12.0|^13.0",
         "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.5|^12.0|^13.0"
     },
     "suggest": {
-        "bacon/bacon-qr-code": "Needed for Sunlit\\Foundation\\Support\\QrCode (^3.0)."
+        "bacon/bacon-qr-code": "Needed for Sunlit\\Foundation\\Support\\QrCode (^3.0).",
+        "laravel-notification-channels/webpush": "Needed for web push (foundation.push, Notifications\\AppNotification)."
     },
     "autoload": {
         "psr-4": {
