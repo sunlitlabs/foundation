@@ -20,6 +20,8 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 | Runtime settings | `app(SettingsStore::class)->get/set/many/forget/flush()`. Configure the table, encoding and defaults in `config/foundation.php`. |
 | Modules or plugins per tenant | Extend `Extensions\HookRegistry`/`ExtensionHooks`. Give it `resolveEnabledUsing(fn ($scope, $key) => …)`. Use `SettingDefinition` for per-tenant settings. |
 | QR code | `Support\QrCode::svg($url)` (needs `bacon/bacon-qr-code`) |
+| Text messages | `app(Sms\Sms::class)`: `requestConsent()` (double opt-in; `ConsentSource::Invited` when someone else adds the number), `send()` (only to confirmed numbers), `optOut()`, `SmsChannel` for notifications. Never send texts any other way. Providers: `SmsManager::extend()`. |
+| Privacy policy / SMS terms | `foundation.legal.routes` → `/privacy`, `/sms-terms`; `<x-foundation::sms-disclosure />` beside an unchecked opt-in box |
 | Headers / proxies | the `foundation.headers` middleware with `foundation.headers.csp`; `Foundation::trustProxies($middleware)` |
 | Health | `php artisan foundation:doctor [--json]`; add checks with `app(Doctor::class)->check('Name', fn () => true\|false\|'warning')` |
 | Docker | Source `docker/lib.sh` in `deploy/entrypoint.sh` (`fdn_boot`, `fdn_optimize`, `fdn_queue_worker`, `fdn_scheduler`, `fdn_vapid_keys`, `fdn_serve`). Copy the Caddyfile and php.ini from `vendor/sunlitlabs/foundation/docker/`. |

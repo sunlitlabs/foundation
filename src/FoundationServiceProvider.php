@@ -15,6 +15,9 @@ use Sunlit\Foundation\Http\Middleware\RedirectToSetup;
 use Sunlit\Foundation\Http\Middleware\SecurityHeaders;
 use Sunlit\Foundation\Settings\SettingsStore;
 use Sunlit\Foundation\Setup\SetupState;
+use Sunlit\Foundation\Sms\Sms;
+use Sunlit\Foundation\Sms\SmsManager;
+use Illuminate\Support\Facades\Blade;
 
 class FoundationServiceProvider extends ServiceProvider
 {
@@ -31,6 +34,8 @@ class FoundationServiceProvider extends ServiceProvider
         // Scoped: forgotten after each request and queued job, so long-running workers never keep stale settings.
         $this->app->scoped(SettingsStore::class);
         $this->app->singleton(Doctor::class);
+        $this->app->singleton(SmsManager::class);
+        $this->app->singleton(Sms::class);
     }
 
     /**
@@ -66,9 +71,15 @@ class FoundationServiceProvider extends ServiceProvider
             }
         }
 
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'foundation');
+        Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
+        $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
+
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/foundation.php' => config_path('foundation.php')], 'foundation-config');
             $this->publishes([__DIR__.'/../stubs/migrations/create_settings_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_create_settings_table.php')], 'foundation-migrations');
+            $this->publishes([__DIR__.'/../stubs/migrations/create_sms_consents_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_create_sms_consents_table.php')], 'foundation-sms-migrations');
+            $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/foundation')], 'foundation-views');
 
             $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class]);
         }

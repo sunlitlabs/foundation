@@ -17,6 +17,8 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
+| **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
+| **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
 | **Claude Code** | `php artisan foundation:sync` keeps a managed block in `CLAUDE.md` (workflow, conventions, design, MCP and machine gotchas), the `sunlit-foundation`, `shared-services` and `feature-tracker` skills, and the Boost MCP entry in `.mcp.json` |
@@ -40,6 +42,7 @@ php artisan foundation:install            # composer hook, Dependabot, Claude fi
 php artisan foundation:install --config   # also config/foundation.php (keep only the keys you change: it deep-merges)
 php artisan foundation:install --docker   # also deploy/Dockerfile, deploy/entrypoint.sh, docker-compose.yml
 php artisan foundation:install --settings # also the settings table migration
+php artisan foundation:install --sms      # also the sms_consents table migration
 ```
 
 `foundation:install` never overwrites a file that already exists. It adds `@php artisan foundation:sync --ansi` to `post-update-cmd`, so every `composer update` refreshes the Claude files.
@@ -87,6 +90,31 @@ docker exec <container> sh /app/vendor/sunlitlabs/foundation/docker/artisan foun
 ```
 
 Everything persistent lives in `/data` (`APP_DATA_DIR`), the image runs as a non-root user, and `/up` is the health check. See `stubs/docker/` for the full Dockerfile, with `assets`, `vendor`, `test` and `runtime` stages.
+
+## Text messages (SMS) with consent
+
+`Sunlit\Foundation\Sms\Sms` sends texts with double opt-in built in, so an app can pass carrier (A2P 10DLC) review:
+
+- **Nothing is sent to a number until its owner confirms**, by replying YES or tapping the link in the one confirmation text. `send()` returns false for anyone else.
+- **Self sign-up** (`ConsentSource::Registration` / `Profile`): an unchecked, optional checkbox beside `<x-foundation::sms-disclosure />`. The disclosure, IP and browser are stored as evidence.
+- **Added by someone else** (`ConsentSource::Invited`, with `inviter:`): one text says who added the number and why, and nothing follows unless they agree. A number that ever replied STOP is never re-invited.
+- **Keywords**: STOP (and synonyms) opts out, START or YES confirms, HELP answers. Twilio answers STOP/START/HELP itself, so the app only records them there.
+- **Evidence**: each `SmsConsent` row keeps the status, source, owner (any model), who requested it, the words agreed to, and a dated log. `SmsConsentChanged` fires on every change.
+- **Providers are swappable**: `log` (default), `twilio` (Messaging Service or number, signed webhooks), `gateway` (free carrier email-to-text; link confirmation only). Add one with `app(SmsManager::class)->extend('name', fn () => new MyProvider)` implementing `Contracts\SmsProvider`. Nothing outside the provider knows which service is in use.
+- **Notifications**: `via()` returns `Sunlit\Foundation\Sms\SmsChannel::class`; the notifiable's `routeNotificationForSms()` returns a phone (or `['phone' => ..., 'gateway' => ...]`).
+
+```php
+$sms->requestConsent($request->phone, ConsentSource::Registration, owner: $user);
+$sms->requestConsent($staff->phone, ConsentSource::Invited, owner: $staff, requestedBy: $manager, inviter: $manager->name);
+$sms->send($phone, 'Pickup moved to Friday.');   // only if confirmed
+$sms->optOut($phone, 'web');                     // a "texts off" switch
+```
+
+Set up: `php artisan foundation:install --sms` (publishes the `sms_consents` migration), then in `config/foundation.php` set `'sms' => ['routes' => true]` and point the provider's incoming-message webhook at `POST /sms/inbound`. Env: `SMS_DRIVER`, `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_FROM`), `SMS_PROGRAM_NAME`. Every message's wording is in `foundation.sms.messages`.
+
+## Privacy policy and SMS terms
+
+`'legal' => ['routes' => true]` serves a generic privacy policy at `/privacy` and SMS terms at `/sms-terms` (`foundation.privacy`, `foundation.sms-terms`), with the carrier-required statements (no sharing of mobile numbers or consent for marketing, STOP/HELP, rates, frequency). Set `LEGAL_COMPANY`, `LEGAL_CONTACT_EMAIL` and optionally `LEGAL_MAILING_ADDRESS`, `LEGAL_JURISDICTION`. To change the wording, `php artisan vendor:publish --tag=foundation-views`. `foundation.legal.layout` names the Blade component that wraps the pages. The text is a reasonable starting point, not legal advice.
 
 ## Feature tracker
 
