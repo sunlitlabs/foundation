@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.2.0 - 2026-11-28
+
+- New `shared-services` skill, synced into every app: the signals for code that belongs in the foundation, how to extract it, and how to log a `shared-candidate` issue on this repository.
+- The managed `CLAUDE.md` block gains "Living on the foundation" (managed files, customisation seams, staying current) and "Shared first" (watch, decide, end each task with a **Shared:** line).
+- README: an adopting-app checklist, and a "Shared candidates" section (replacing "Ideas for later") that points to the issue label. There is also an issue template.
+
 ## v1.1.4 - 2026-11-27
 
 - Docker stubs: `.dockerignore` excludes `bootstrap/cache/*.php` (the local package cache named dev-only providers and broke the image build). The runtime stage creates the `/data/storage` tree before `package:discover`, and the test stage generates a throwaway APP_KEY. Found while building sunlitlabs/laravel-starter.

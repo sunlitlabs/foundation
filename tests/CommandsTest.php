@@ -39,6 +39,7 @@ class CommandsTest extends TestCase
         $this->assertStringContainsString('Sunlit Labs baseline', $claude);
         $this->assertFileExists($this->base.'/.claude/skills/feature-tracker/SKILL.md');
         $this->assertFileExists($this->base.'/.claude/skills/sunlit-foundation/SKILL.md');
+        $this->assertFileExists($this->base.'/.claude/skills/shared-services/SKILL.md');
 
         // A second run replaces the block in place instead of appending another.
         file_put_contents($this->base.'/CLAUDE.md', $claude."\nMore app rules.\n");

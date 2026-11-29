@@ -19,7 +19,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **QR codes** | `Support\QrCode::svg($url)` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
-| **Claude Code** | `php artisan foundation:sync` keeps a managed block in `CLAUDE.md` (workflow, conventions, design, MCP and machine gotchas), the `sunlit-foundation` and `feature-tracker` skills, and the Boost MCP entry in `.mcp.json` |
+| **Claude Code** | `php artisan foundation:sync` keeps a managed block in `CLAUDE.md` (workflow, conventions, design, MCP and machine gotchas), the `sunlit-foundation`, `shared-services` and `feature-tracker` skills, and the Boost MCP entry in `.mcp.json` |
 | **Feature tracker** | a prompt for a claude.ai artifact where you add features and sub-features and Claude writes progress (see [Feature tracker](#feature-tracker)) |
 
 ## Installing in an app
@@ -53,6 +53,14 @@ Swap one piece at a time and keep the app's tests green:
 - **Settings**: point `foundation.settings.table`, the columns, `encoding` and `timestamps` at the existing table. No data migration is needed. Keep a thin app class with typed helpers (`title()`, `registrationMode()`) that reads from `SettingsStore`.
 - **Hooks**: make the app's registry `extends \Sunlit\Foundation\Extensions\HookRegistry {}` and its hooks slice `extends ExtensionHooks {}`. Call sites don't change.
 - **Docker**: source `lib.sh` in the entrypoint, and copy the Caddyfile and php.ini from `vendor/sunlitlabs/foundation/docker/` in the Dockerfile's runtime stage.
+
+### Checklist for an adopting app
+
+- `composer.json` has the `vcs` repository, `"sunlitlabs/foundation": "^1.1"`, and `@php artisan foundation:sync --ansi` in `post-update-cmd`. `.github/dependabot.yml` watches composer.
+- `CLAUDE.md` starts with an app section (what the app is, its default branch, how to run its tests), followed by the managed block. App rules stay outside the block.
+- The README says the app is built on sunlitlabs/foundation, and so does the GitHub description.
+- Nothing in the app duplicates the "What's inside" table. Leftovers are deleted or logged as shared candidates.
+- `php artisan foundation:sync --check` passes (CI can run it), and `foundation:doctor` is clean in the Docker image.
 
 ## Docker
 
@@ -95,9 +103,9 @@ To create one, open Claude Code in the app and say *"Set up the feature tracker"
 
 To try an unreleased change in an app, add `{ "type": "path", "url": "../foundation" }` above the `vcs` repository and run `composer update sunlitlabs/foundation`. Revert both before committing.
 
-## Ideas for later
+## Shared candidates
 
-Code that appears in two or more apps and could move here next: web push subscriptions and the notification channel (Tabletop Hub), invitations and join links with QR (Haven, Tabletop Hub), audit log, API/MCP bearer tokens with scopes (LabMan, Haven), and an admin users screen.
+Code that should move here next is tracked as [issues labelled `shared-candidate`](https://github.com/sunlitlabs/foundation/issues?q=is%3Aissue+is%3Aopen+label%3Ashared-candidate). Claude sessions in every app watch for these while they build, following the `shared-services` skill (synced into each app). They use what the package has, extract small shared pieces on the spot, and log bigger ones as issues that list where each copy lives. To file one by hand, use the "Shared candidate" issue template.
 
 ## License
 
