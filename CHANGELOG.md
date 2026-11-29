@@ -2,6 +2,18 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.5.0 - 2026-11-29
+
+Notifications and web push, extracted from Tabletop Hub (closes shared-candidate #3).
+
+- `Notifications\AppNotification`: an abstract notification (`kind`, `title`, `body`, `url`) that is stored for the in-app list and pushed to subscribed devices. It respects per-kind and push switches, and `channels()` is overridable.
+- `Notifications\Concerns\HasNotificationPreferences`: `wantsNotification()`, `wantsPush()`, `setNotificationPreferences()` over a JSON `notification_preferences` column.
+- `foundation.push.routes`: `POST`/`DELETE /push/subscriptions` (`push.subscribe`, `push.unsubscribe`) behind web + auth.
+- `<x-foundation::push-device />`: the "this device" on/off controls.
+- `foundation:install --push`: copies `public/sw.js` and `resources/js/push.js`, and publishes the `notification_preferences` migration (tag `foundation-push-migrations`).
+- `foundation:doctor` checks for VAPID keys when push is on.
+- `laravel-notification-channels/webpush` is suggested, not required.
+
 ## v1.4.0 - 2026-11-29
 
 Tenancy kit, extracted from Haven and Tabletop Hub (closes shared-candidate #1).

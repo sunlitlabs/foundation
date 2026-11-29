@@ -18,6 +18,7 @@ class InstallCommand extends Command
         {--docker : Add deploy/Dockerfile, deploy/entrypoint.sh and docker-compose.yml}
         {--settings : Publish the settings table migration}
         {--sms : Publish the sms_consents table and users.phone migrations for text messaging}
+        {--push : Add the service worker, the push.js device controls and the notification_preferences migration}
         {--no-dependabot : Skip .github/dependabot.yml}';
 
     protected $description = 'Wire this app to sunlitlabs/foundation (config, composer hook, Dependabot, optional Docker and settings table)';
@@ -39,6 +40,17 @@ class InstallCommand extends Command
             $this->call('vendor:publish', ['--tag' => 'foundation-sms-user-migrations']);
             $this->line('  Set foundation.sms.routes (and foundation.legal.routes) to true in config/foundation.php,');
             $this->line('  and add Sunlit\Foundation\Sms\Concerns\ReceivesTexts to the User model (with "phone" fillable).');
+        }
+
+        if ($this->option('push')) {
+            $this->copy($files, Foundation::path('stubs/push/sw.js'), public_path('sw.js'), ['{{name}}' => (string) config('app.name')]);
+            $this->copy($files, Foundation::path('stubs/push/push.js'), resource_path('js/push.js'));
+            $this->call('vendor:publish', ['--tag' => 'foundation-push-migrations']);
+            $this->line('  Then: composer require laravel-notification-channels/webpush, and');
+            $this->line('  php artisan vendor:publish --provider="NotificationChannels\WebPush\WebPushServiceProvider" --tag=migrations.');
+            $this->line('  Import ./push in resources/js/app.js, set foundation.push.routes to true, and give the User model');
+            $this->line('  HasPushSubscriptions + Sunlit\Foundation\Notifications\Concerns\HasNotificationPreferences');
+            $this->line('  (cast notification_preferences to array). Notifications extend Sunlit\Foundation\Notifications\AppNotification.');
         }
 
         if ($this->option('docker')) {

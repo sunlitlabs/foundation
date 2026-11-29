@@ -105,6 +105,11 @@ class Doctor
                     ? Result::warn("{$connection}: {$failed} failed job(s). A worker must run (php artisan queue:work).")
                     : Result::ok("{$connection} (a worker must run)");
             },
+            'Web push keys' => fn () => match (true) {
+                ! config('foundation.push.routes') => Result::ok('not used'),
+                filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key')) => Result::ok(),
+                default => Result::fail('Push is on but VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are empty: devices cannot subscribe.'),
+            },
             'Setup complete' => fn () => match (true) {
                 ! app(SetupState::class)->isTracked() => Result::ok('not used'),
                 app(SetupState::class)->isComplete() => Result::ok(),
