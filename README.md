@@ -19,6 +19,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
 | **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
+| **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
 | **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
@@ -145,6 +146,18 @@ final class ModuleManager extends ExtensionManager
     }
 }
 ```
+
+## Notifications and web push
+
+In-app and browser push notifications on [laravel-notification-channels/webpush](https://github.com/laravel-notification-channels/webpush). Tabletop Hub runs on it.
+
+1. `composer require laravel-notification-channels/webpush`, publish its migration (`vendor:publish --provider="NotificationChannels\WebPush\WebPushServiceProvider" --tag=migrations`), and run `php artisan foundation:install --push`. That adds `public/sw.js`, `resources/js/push.js` (import it from `app.js`) and a `notification_preferences` migration.
+2. Set `'push' => ['routes' => true]`. This adds `POST`/`DELETE /push/subscriptions` (`push.subscribe`/`push.unsubscribe`, web + auth).
+3. The User model uses `HasPushSubscriptions` and `Notifications\Concerns\HasNotificationPreferences` (cast `notification_preferences` to array, and list the kinds in a `NOTIFICATION_KINDS` constant that includes `push`).
+4. Notifications extend `Notifications\AppNotification` with `kind()`, `title()`, `body()` and `url()`. Each one is stored for the in-app list and pushed to subscribed devices unless the user switched that kind, or push, off. Override `channels()` to add more (for example `SmsChannel`).
+5. Put `<x-foundation::push-device />` on the profile page for the "this device" on/off buttons. iOS needs the app added to the Home Screen first, and the component says so.
+
+VAPID keys come from `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`; in Docker `fdn_vapid_keys` generates them. `foundation:doctor` fails when push is on without keys.
 
 ## Privacy policy and SMS terms
 

@@ -22,6 +22,7 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 | Modules or plugins per tenant | Subclass `Extensions\ExtensionManager` (pivot model + columns; seams `registering`, `guardEnable`, `changed`, …) and `Extensions\Extension`. Hooks: `HookRegistry`/`ExtensionHooks`. Settings: subclass `SettingDefinition` with `defaultScope()`. |
 | QR code | `Support\QrCode::svg($url)` (needs `bacon/bacon-qr-code`) |
 | Text messages | `app(Sms\Sms::class)`: `requestConsent()` (double opt-in; `ConsentSource::Invited` when someone else adds the number), `send()` (only to confirmed numbers), `optOut()`, `SmsChannel` for notifications. Never send texts any other way. Providers: `SmsManager::extend()`. `Sms\Concerns\ReceivesTexts` on User (`smsConsent()`, `wantsText()`). |
+| In-app + push notifications | Extend `Notifications\AppNotification` (`kind/title/body/url`); User gets `HasNotificationPreferences` + webpush's `HasPushSubscriptions`; `foundation.push.routes`, `foundation:install --push`, `<x-foundation::push-device />` |
 | Privacy policy / SMS terms | `foundation.legal.routes` → `/privacy`, `/sms-terms`; `<x-foundation::sms-disclosure />` beside an unchecked opt-in box |
 | Headers / proxies | the `foundation.headers` middleware with `foundation.headers.csp`; `Foundation::trustProxies($middleware)` |
 | Health | `php artisan foundation:doctor [--json]`; add checks with `app(Doctor::class)->check('Name', fn () => true\|false\|'warning')` |

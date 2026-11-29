@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Sunlit\Foundation\Http\Controllers\LegalController;
+use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
 use Sunlit\Foundation\Http\Controllers\SmsController;
 
 if (config('foundation.sms.routes')) {
@@ -17,6 +18,15 @@ if (config('foundation.sms.routes')) {
         Route::post($path.'/confirm/{token}', [SmsController::class, 'confirm'])
             ->middleware('throttle:20,1')
             ->name('foundation.sms.confirm.store');
+    });
+}
+
+if (config('foundation.push.routes')) {
+    Route::middleware(['web', 'auth'])->group(function () {
+        $path = trim((string) config('foundation.push.path', 'push/subscriptions'), '/');
+
+        Route::post($path, [PushSubscriptionController::class, 'store'])->name('push.subscribe');
+        Route::delete($path, [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
     });
 }
 

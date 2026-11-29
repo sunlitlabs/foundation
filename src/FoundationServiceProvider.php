@@ -80,6 +80,7 @@ class FoundationServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../stubs/migrations/create_settings_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_create_settings_table.php')], 'foundation-migrations');
             $this->publishes([__DIR__.'/../stubs/migrations/create_sms_consents_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_create_sms_consents_table.php')], 'foundation-sms-migrations');
             $this->publishes([__DIR__.'/../stubs/migrations/add_phone_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_phone_to_users_table.php')], 'foundation-sms-user-migrations');
+            $this->publishes([__DIR__.'/../stubs/migrations/add_notification_preferences_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_notification_preferences_to_users_table.php')], 'foundation-push-migrations');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/foundation')], 'foundation-views');
 
             $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class]);

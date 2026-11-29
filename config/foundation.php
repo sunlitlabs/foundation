@@ -107,6 +107,8 @@ return [
     | carrier email-to-text; confirm by link only). Add more with
     | app(SmsManager::class)->extend().
     |
+    | (Web push is configured under 'push' below.)
+    |
     | routes: true registers POST /sms/inbound (point the provider's incoming
     | message webhook here) and GET/POST /sms/confirm/{token}. Needs the
     | sms_consents table: php artisan foundation:install --sms.
@@ -186,6 +188,26 @@ return [
         'privacy_path' => 'privacy',
         'sms_terms_path' => 'sms-terms',
         'layout' => 'foundation::layout',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Web push
+    |--------------------------------------------------------------------------
+    |
+    | Browser push notifications on laravel-notification-channels/webpush.
+    | routes: true registers POST/DELETE /push/subscriptions (route names
+    | push.subscribe / push.unsubscribe) for the signed-in user's devices.
+    | Set up with php artisan foundation:install --push. VAPID keys come from
+    | VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (the Docker entrypoint generates
+    | them with fdn_vapid_keys). icon is used by Notifications\AppNotification.
+    |
+    */
+
+    'push' => [
+        'routes' => false,
+        'path' => 'push/subscriptions',
+        'icon' => '/icon.svg',
     ],
 
 ];
