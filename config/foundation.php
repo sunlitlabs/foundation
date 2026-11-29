@@ -96,4 +96,96 @@ return [
         'env' => 'TRUSTED_PROXIES',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Text messages (Sunlit\Foundation\Sms\Sms)
+    |--------------------------------------------------------------------------
+    |
+    | Double opt-in texting. Nothing is sent to a number until its owner
+    | replies YES (or taps the link in the request). STOP always wins. Drivers:
+    | "log" (default, nothing leaves the app), "twilio", "gateway" (free
+    | carrier email-to-text; confirm by link only). Add more with
+    | app(SmsManager::class)->extend().
+    |
+    | routes: true registers POST /sms/inbound (point the provider's incoming
+    | message webhook here) and GET/POST /sms/confirm/{token}. Needs the
+    | sms_consents table: php artisan foundation:install --sms.
+    |
+    */
+
+    'sms' => [
+        'driver' => env('SMS_DRIVER', 'log'),
+        'routes' => false,
+        'path' => 'sms',
+        'table' => 'sms_consents',
+        // Defaults to app.name. Shown at the start of every text and on the legal pages.
+        'program' => env('SMS_PROGRAM_NAME'),
+        'purpose' => 'account notices and reminders',
+        'frequency' => 'Message frequency varies.',
+        // HELP replies point here; defaults to legal.contact_email, then app.url.
+        'contact' => env('SMS_CONTACT'),
+        'resend_after_seconds' => 60,
+
+        'twilio' => [
+            'sid' => env('TWILIO_SID'),
+            'token' => env('TWILIO_TOKEN'),
+            // Preferred: the Messaging Service that carries the A2P 10DLC campaign.
+            'messaging_service_sid' => env('TWILIO_MESSAGING_SERVICE_SID'),
+            'from' => env('TWILIO_FROM'),
+            'verify_signature' => true,
+        ],
+
+        'log' => [
+            // Lets you try replies locally: curl -H "X-Sms-Secret: ..." -d From=... -d Body=YES
+            'inbound_secret' => env('SMS_LOG_INBOUND_SECRET'),
+        ],
+
+        'keywords' => [
+            'confirm' => ['YES', 'Y', 'START', 'UNSTOP', 'JOIN'],
+            'stop' => ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'OPTOUT', 'REVOKE'],
+            'help' => ['HELP', 'INFO'],
+        ],
+
+        // Placeholders: :program :purpose :contact, plus :inviter and :confirm where noted.
+        'messages' => [
+            'disclosure' => 'By checking this box, you agree to receive text messages from :program about :purpose at the number provided. You will get a text to confirm. Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out at any time. Consent is not a condition of using :program.',
+            'request' => ':program: Please confirm you want texts about :purpose. :confirm Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.',
+            // Someone else added this number. :inviter is their name.
+            'invite' => ':program: :inviter added this number to get texts about :purpose. Nothing more will be sent unless you agree. :confirm Msg & data rates may apply. Reply STOP to opt out.',
+            'confirm_reply_or_link' => 'Reply YES to agree, or confirm at :link',
+            'confirm_reply' => 'Reply YES to agree.',
+            'confirm_link' => 'To agree, open :link',
+            'welcome' => ':program: You are signed up for texts about :purpose. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.',
+            'already' => ':program: You are already signed up. Reply STOP to opt out.',
+            'help' => ':program: texts about :purpose. Help: :contact. Msg & data rates may apply. Reply STOP to opt out.',
+            'stopped' => ':program: You are unsubscribed and will get no more texts. Reply START to sign up again.',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Privacy policy and SMS terms
+    |--------------------------------------------------------------------------
+    |
+    | routes: true serves a generic privacy policy at /privacy and SMS terms at
+    | /sms-terms (route names foundation.privacy, foundation.sms-terms). Fill in
+    | the company and contact. To change the wording, publish the views:
+    | php artisan vendor:publish --tag=foundation-views. layout is a Blade
+    | component name wrapping the page.
+    |
+    */
+
+    'legal' => [
+        'routes' => false,
+        'company' => env('LEGAL_COMPANY'),
+        'contact_email' => env('LEGAL_CONTACT_EMAIL'),
+        'mailing_address' => env('LEGAL_MAILING_ADDRESS'),
+        'effective' => '2026-11-28',
+        // e.g. "the State of Ohio, United States"
+        'jurisdiction' => env('LEGAL_JURISDICTION'),
+        'privacy_path' => 'privacy',
+        'sms_terms_path' => 'sms-terms',
+        'layout' => 'foundation::layout',
+    ],
+
 ];

@@ -1,0 +1,287 @@
+<?php
+
+namespace Sunlit\Foundation\Sms;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Sunlit\Foundation\Sms\Contracts\SmsProvider;
+use Sunlit\Foundation\Sms\Events\SmsConsentChanged;
+
+/**
+ * The app's text messaging, with consent built in: nothing is sent to a number until its owner
+ * has confirmed (double opt-in), STOP always wins, and every step is logged on the SmsConsent.
+ *
+ *     $sms->requestConsent($phone, ConsentSource::Registration, owner: $user);  // texts "Reply YES..."
+ *     $sms->requestConsent($phone, ConsentSource::Invited, owner: $staff, inviter: 'Ann');
+ *     $sms->send($phone, 'Your pickup is tomorrow.');  // false unless confirmed
+ */
+class Sms
+{
+    public function __construct(private SmsManager $manager) {}
+
+    public function provider(): SmsProvider
+    {
+        return $this->manager->provider();
+    }
+
+    /** Whether texts actually leave the app (anything but the log driver). */
+    public function sends(): bool
+    {
+        return $this->manager->getDefaultDriver() !== 'log';
+    }
+
+    public function program(): string
+    {
+        return (string) (config('foundation.sms.program') ?: config('app.name', 'This app'));
+    }
+
+    public function purpose(): string
+    {
+        return (string) config('foundation.sms.purpose', 'account notices and reminders');
+    }
+
+    /**
+     * The words shown beside the opt-in checkbox, saved with each consent as what was agreed to.
+     */
+    public function disclosure(): string
+    {
+        return $this->message('disclosure');
+    }
+
+    public function canText(?string $phone): bool
+    {
+        return (bool) SmsConsent::forPhone($phone)?->isConfirmed();
+    }
+
+    /**
+     * Send a text to a number that has confirmed. Returns false (and sends nothing) otherwise.
+     *
+     * @param  array<string, mixed>  $options  provider options, e.g. ['gateway' => 'vtext.com']
+     */
+    public function send(?string $phone, string $body, array $options = []): bool
+    {
+        $to = PhoneNumber::normalize($phone);
+        if (! $to || ! $this->canText($to)) {
+            Log::info('SMS: not sent, this number has not agreed to texts.', ['to' => $to ? PhoneNumber::mask($to) : null]);
+
+            return false;
+        }
+
+        return $this->provider()->send($to, $body, $options);
+    }
+
+    /**
+     * Ask a number to confirm it wants texts. Self sign-ups (registration, profile) record the
+     * disclosure, IP and browser as evidence; Invited means someone else added the number, so the
+     * text says who and nothing follows unless the person agrees. A confirmed number is left
+     * alone, and a number that opted out is never re-asked on someone else's behalf.
+     *
+     * @param  array<string, mixed>  $options  provider options for the confirmation text
+     */
+    public function requestConsent(
+        ?string $phone,
+        ConsentSource $source,
+        ?Model $owner = null,
+        ?Model $requestedBy = null,
+        ?string $inviter = null,
+        array $options = [],
+        ?Request $request = null,
+    ): ?SmsConsent {
+        $phone = PhoneNumber::normalize($phone);
+        if (! $phone) {
+            return null;
+        }
+
+        $consent = SmsConsent::query()->firstOrNew(['phone' => $phone]);
+
+        if ($owner && ! $consent->owner_type) {
+            $consent->owner()->associate($owner);
+        }
+
+        if ($consent->exists && $consent->isConfirmed()) {
+            $consent->save();
+
+            return $consent;
+        }
+
+        if ($consent->exists && $consent->isOptedOut() && $source === ConsentSource::Invited) {
+            $consent->record('invite skipped: opted out')->save();
+
+            return $consent;
+        }
+
+        $resendAfter = (int) config('foundation.sms.resend_after_seconds', 60);
+        if ($consent->exists && $consent->isPending() && $consent->requested_at?->gt(now()->subSeconds($resendAfter))) {
+            return $consent;
+        }
+
+        $invited = $source === ConsentSource::Invited;
+        $request ??= app()->bound('request') ? app('request') : null;
+
+        $consent->fill([
+            'status' => ConsentStatus::Pending,
+            'source' => $source,
+            'requested_by_id' => $requestedBy?->getKey(),
+            'token' => Str::random(40),
+            'requested_at' => now(),
+            'ip' => $invited ? null : $request?->ip(),
+            'user_agent' => $invited ? null : Str::limit((string) $request?->userAgent(), 250, ''),
+        ]);
+
+        $text = $this->message($invited ? 'invite' : 'request', [
+            'inviter' => $inviter ?: __('Someone'),
+            'confirm' => $this->confirmInstruction($consent),
+        ]);
+        $consent->consent_text = $invited ? $text : $this->disclosure();
+        $consent->record('requested', $source->value)->save();
+
+        $this->provider()->send($phone, $text, $options);
+        SmsConsentChanged::dispatch($consent);
+
+        return $consent;
+    }
+
+    /**
+     * Mark a number as agreeing to texts. $via is how: "sms" (replied YES), "link", or "web".
+     *
+     * @param  array<string, mixed>  $options
+     */
+    public function confirm(SmsConsent|string $consent, string $via, bool $sendWelcome = true, array $options = []): ?SmsConsent
+    {
+        $consent = $consent instanceof SmsConsent ? $consent : SmsConsent::forPhone($consent);
+        if (! $consent || $consent->isConfirmed()) {
+            return $consent;
+        }
+
+        $consent->fill([
+            'status' => ConsentStatus::Confirmed,
+            'confirmed_at' => now(),
+            'confirmed_via' => $via,
+            'token' => null,
+        ])->record('confirmed', $via)->save();
+
+        if ($sendWelcome) {
+            $this->provider()->send($consent->phone, $this->message('welcome'), $options);
+        }
+
+        SmsConsentChanged::dispatch($consent);
+
+        return $consent;
+    }
+
+    /**
+     * Stop all texts to a number (STOP, or turned off in the app). Creates the record if the
+     * number was unknown, so later invites to it are skipped.
+     */
+    public function optOut(SmsConsent|string $consent, string $via): ?SmsConsent
+    {
+        if (! $consent instanceof SmsConsent) {
+            $phone = PhoneNumber::normalize($consent);
+            if (! $phone) {
+                return null;
+            }
+            $consent = SmsConsent::query()->firstOrNew(['phone' => $phone], ['source' => ConsentSource::Keyword]);
+        }
+
+        if ($consent->exists && $consent->isOptedOut()) {
+            return $consent;
+        }
+
+        $consent->fill([
+            'status' => ConsentStatus::OptedOut,
+            'opted_out_at' => now(),
+            'token' => null,
+        ])->record('opted out', $via)->save();
+
+        SmsConsentChanged::dispatch($consent);
+
+        return $consent;
+    }
+
+    /**
+     * Act on a text someone sent in (YES, STOP, HELP...) and return the reply to send back,
+     * or null for none.
+     */
+    public function handleInbound(InboundMessage $message): ?string
+    {
+        $keyword = $message->keyword();
+        $keywords = (array) config('foundation.sms.keywords', []);
+        $providerAnswers = $this->provider()->answersStandardKeywords();
+        $standard = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'START', 'UNSTOP', 'HELP', 'INFO'];
+        $reply = fn (string $key) => $providerAnswers && in_array($keyword, $standard, true) ? null : $this->message($key);
+
+        if (in_array($keyword, (array) ($keywords['stop'] ?? []), true)) {
+            $this->optOut($message->from, 'sms');
+
+            return $reply('stopped');
+        }
+
+        if (in_array($keyword, (array) ($keywords['help'] ?? []), true)) {
+            return $reply('help');
+        }
+
+        if (in_array($keyword, (array) ($keywords['confirm'] ?? []), true)) {
+            $consent = SmsConsent::forPhone($message->from);
+
+            if ($consent?->isConfirmed()) {
+                return $reply('already');
+            }
+
+            // YES answers a request we sent. START from an unknown or opted-out number is the
+            // person signing up by texting us themselves.
+            if (! $consent || $consent->isOptedOut()) {
+                if (! in_array($keyword, ['START', 'UNSTOP', 'JOIN'], true)) {
+                    return $reply('help');
+                }
+                $consent ??= new SmsConsent(['phone' => $message->from, 'source' => ConsentSource::Keyword]);
+            }
+
+            $this->confirm($consent, 'sms', sendWelcome: false);
+
+            return $reply('welcome');
+        }
+
+        return null;
+    }
+
+    public function confirmUrl(SmsConsent $consent): ?string
+    {
+        return $consent->token && Route::has('foundation.sms.confirm')
+            ? route('foundation.sms.confirm', $consent->token)
+            : null;
+    }
+
+    private function confirmInstruction(SmsConsent $consent): string
+    {
+        $link = $this->confirmUrl($consent);
+        $replies = $this->provider()->receivesReplies();
+
+        return match (true) {
+            $replies && $link !== null => $this->message('confirm_reply_or_link', ['link' => $link]),
+            $replies => $this->message('confirm_reply'),
+            default => $this->message('confirm_link', ['link' => (string) $link]),
+        };
+    }
+
+    /**
+     * A configured message with :program, :purpose, :contact and any extra placeholders filled.
+     *
+     * @param  array<string, string>  $replace
+     */
+    public function message(string $key, array $replace = []): string
+    {
+        $text = (string) config("foundation.sms.messages.{$key}", '');
+        $contact = (string) (config('foundation.sms.contact') ?: config('foundation.legal.contact_email') ?: config('app.url'));
+
+        $replace += ['program' => $this->program(), 'purpose' => $this->purpose(), 'contact' => $contact];
+        uksort($replace, fn ($a, $b) => strlen($b) <=> strlen($a));
+        foreach ($replace as $name => $value) {
+            $text = str_replace(':'.$name, $value, $text);
+        }
+
+        return trim((string) preg_replace('/\s+/', ' ', $text));
+    }
+}

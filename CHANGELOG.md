@@ -2,6 +2,14 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.3.0 - 2026-11-28
+
+- Text messages: `Sms\Sms` with double opt-in consent (`SmsConsent`, `sms_consents` table via `foundation:install --sms`). It covers self sign-up and numbers added by someone else, STOP/START/HELP keywords, confirm-by-link pages, and an evidence log. `SmsConsentChanged` fires on every change.
+- Providers sit behind `Sms\Contracts\SmsProvider` (`log`, `twilio`, `gateway`) and are extensible through `SmsManager::extend()`. Twilio webhooks are signature-checked, and Twilio can send through a Messaging Service.
+- `Sms\SmsChannel` notification channel; it skips numbers that haven't confirmed.
+- A generic privacy policy and SMS terms at `/privacy` and `/sms-terms`, plus the `<x-foundation::sms-disclosure />` checkbox wording. Views publish with the `foundation-views` tag.
+- Everything new is off until an app sets `foundation.sms.routes` / `foundation.legal.routes`.
+
 ## v1.2.0 - 2026-11-28
 
 - New `shared-services` skill, synced into every app: the signals for code that belongs in the foundation, how to extract it, and how to log a `shared-candidate` issue on this repository.
