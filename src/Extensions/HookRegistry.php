@@ -21,12 +21,25 @@ class HookRegistry
 
     private ?Closure $enabledResolver = null;
 
+    private ?Closure $unscopedResolver = null;
+
     /**
      * @param  Closure(object, string): bool  $resolver  (scope, extension key) => enabled?
      */
     public function resolveEnabledUsing(Closure $resolver): void
     {
         $this->enabledResolver = $resolver;
+    }
+
+    /**
+     * For single-site apps: decide whether an extension's listeners run when a hook is
+     * called without a scope. Without this resolver they never do.
+     *
+     * @param  Closure(string): bool  $resolver  (extension key) => enabled?
+     */
+    public function resolveUnscopedUsing(Closure $resolver): void
+    {
+        $this->unscopedResolver = $resolver;
     }
 
     public function listen(string $hook, callable $callback, int $priority = 10, ?string $extension = null): void
@@ -88,7 +101,11 @@ class HookRegistry
             return true;
         }
 
-        if ($scope === null || $this->enabledResolver === null) {
+        if ($scope === null) {
+            return $this->unscopedResolver !== null && ($this->unscopedResolver)($extension);
+        }
+
+        if ($this->enabledResolver === null) {
             return false;
         }
 

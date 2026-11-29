@@ -14,6 +14,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **First-run setup** | `SetupState` + the `foundation.setup` middleware: every page redirects to `/setup` until an admin exists. Completion is cached forever once true and never cached while false. |
 | **Settings** | `SettingsStore`: an install-wide key/value table (JSON or raw values), config defaults, per-process and cache memoisation, and `flush()` for long-running loops |
 | **Extensions** | `HookRegistry`, `ExtensionHooks` and `SettingDefinition`: filter/action hooks for per-tenant modules and plugins, which run only where the extension is enabled (Haven's modules, Tabletop Hub's plugins) |
+| **Site extensions** | `SiteExtensionManager` and the `foundation.extension` middleware: install-wide modules for single-site apps (see [Site extensions](#site-extensions-single-site-apps)) |
 | **Tenancy kit** | `PermissionRegistry`, the `Extension` base and `ExtensionManager` (enable/disable, dependencies, default permissions, typed per-tenant settings), and member/role/tenant traits (see [Tenancy kit](#tenancy-kit-members-roles-and-per-tenant-extensions)) |
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
@@ -146,6 +147,16 @@ final class ModuleManager extends ExtensionManager
     }
 }
 ```
+
+## Site extensions (single-site apps)
+
+Apps without tenants (Printshop, LabMan) use `Extensions\SiteExtensionManager`: the same `Extension` classes, but enabled or disabled for the whole install. It is bound as a singleton (along with `HookRegistry`), so `app(SiteExtensionManager::class)->register(new DocumentsModule)` in a provider is enough.
+
+- State lives in the settings table (`extensions.{key}` in the `SettingsStore`: `enabled` plus `settings`), so there's no extra migration.
+- `enable()`/`disable()` check dependencies both ways; `settings()`, `setting()` and `updateSettings()` cast values through each `SettingDefinition`. Authorise callers yourself (usually the `admin` gate); setting scopes and `permissions()` are not used.
+- Hooks an extension registers run for **unscoped** calls (`$hooks->filter('nav', $items)`) while it is enabled (`HookRegistry::resolveUnscopedUsing()`).
+- `->middleware('foundation.extension:documents')` answers 404 while the extension is off.
+- Extensions are off until switched on. Override `enabledByDefault()` in a subclass for core pieces that should start on. Other seams: `registering()`, `guardEnable()`, `afterEnabling()` (calls the extension's `enabled()`), `changed()`.
 
 ## Notifications and web push
 
