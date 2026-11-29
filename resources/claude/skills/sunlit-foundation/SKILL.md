@@ -18,9 +18,10 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 | Different admin rule | `app(Admins::class)->resolveUsing(fn ($user) => $user->role === 'admin')` in a provider |
 | First-run wizard | `foundation.setup` middleware on the web group, plus your own `/setup` page that creates the first admin. Call `SetupState::markComplete()` after creating it. `completeUsing()` changes the rule. |
 | Runtime settings | `app(SettingsStore::class)->get/set/many/forget/flush()`. Configure the table, encoding and defaults in `config/foundation.php`. |
-| Modules or plugins per tenant | Extend `Extensions\HookRegistry`/`ExtensionHooks`. Give it `resolveEnabledUsing(fn ($scope, $key) => …)`. Use `SettingDefinition` for per-tenant settings. |
+| Groups with members, roles and permissions | `Tenancy\PermissionRegistry` (singleton), `Concerns\ResolvesMemberPermissions` on the tenant (`allows()`), `HoldsRoles` on the member, `HasRolePermissions` on the role |
+| Modules or plugins per tenant | Subclass `Extensions\ExtensionManager` (pivot model + columns; seams `registering`, `guardEnable`, `changed`, …) and `Extensions\Extension`. Hooks: `HookRegistry`/`ExtensionHooks`. Settings: subclass `SettingDefinition` with `defaultScope()`. |
 | QR code | `Support\QrCode::svg($url)` (needs `bacon/bacon-qr-code`) |
-| Text messages | `app(Sms\Sms::class)`: `requestConsent()` (double opt-in; `ConsentSource::Invited` when someone else adds the number), `send()` (only to confirmed numbers), `optOut()`, `SmsChannel` for notifications. Never send texts any other way. Providers: `SmsManager::extend()`. |
+| Text messages | `app(Sms\Sms::class)`: `requestConsent()` (double opt-in; `ConsentSource::Invited` when someone else adds the number), `send()` (only to confirmed numbers), `optOut()`, `SmsChannel` for notifications. Never send texts any other way. Providers: `SmsManager::extend()`. `Sms\Concerns\ReceivesTexts` on User (`smsConsent()`, `wantsText()`). |
 | Privacy policy / SMS terms | `foundation.legal.routes` → `/privacy`, `/sms-terms`; `<x-foundation::sms-disclosure />` beside an unchecked opt-in box |
 | Headers / proxies | the `foundation.headers` middleware with `foundation.headers.csp`; `Foundation::trustProxies($middleware)` |
 | Health | `php artisan foundation:doctor [--json]`; add checks with `app(Doctor::class)->check('Name', fn () => true\|false\|'warning')` |

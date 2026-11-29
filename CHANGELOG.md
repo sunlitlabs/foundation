@@ -2,6 +2,18 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.4.0 - 2026-11-29
+
+Tenancy kit, extracted from Haven and Tabletop Hub (closes shared-candidate #1).
+
+- `Tenancy\PermissionRegistry`: permissions, role templates and default grants, with `assignToExtension()`/`extensionOf()` so an extension's permissions only apply where it is enabled.
+- `Extensions\Extension`: base class for a module or plugin.
+- `Extensions\ExtensionManager`: abstract manager for per-tenant extensions. It covers install, enable and disable with dependency checks both ways, default permissions for system roles on the first enable, an enabled cache, and typed per-tenant settings checked against each setting's scope permission. Seams: `registering()`, `guardEnable()`, `afterEnabling()`, `changed()`, `grantDefaults()`, `allows()`, `settingPermission()`, `hooksFor()`.
+- `Extensions\ExtensionException`, with `$noun`/`$tenantNoun` for the app's wording.
+- `SettingDefinition`: `defaultScope()` for subclasses (an app enum), an optional `section`, and a `members()` setting type (`SettingType::Members`, a list of user ids). Existing calls behave as before.
+- Traits: `Tenancy\Concerns\ResolvesMemberPermissions` (tenant `allows()`), `HoldsRoles` (member) and `HasRolePermissions` (role).
+- Text messages: `Sms\Concerns\ReceivesTexts` for the User model (`smsConsent()`, `wantsText()`, `routeNotificationForSms()`), and `foundation:install --sms` now also publishes a `users.phone` migration (tag `foundation-sms-user-migrations`).
+
 ## v1.3.0 - 2026-11-28
 
 - Text messages: `Sms\Sms` with double opt-in consent (`SmsConsent`, `sms_consents` table via `foundation:install --sms`). It covers self sign-up and numbers added by someone else, STOP/START/HELP keywords, confirm-by-link pages, and an evidence log. `SmsConsentChanged` fires on every change.

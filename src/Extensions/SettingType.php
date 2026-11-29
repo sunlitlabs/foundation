@@ -8,4 +8,7 @@ enum SettingType: string
     case Text = 'text';
     case Integer = 'integer';
     case Select = 'select';
+
+    /** A list of the tenant's members, stored as user ids. */
+    case Members = 'members';
 }

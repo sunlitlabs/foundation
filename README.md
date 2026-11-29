@@ -14,6 +14,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **First-run setup** | `SetupState` + the `foundation.setup` middleware: every page redirects to `/setup` until an admin exists. Completion is cached forever once true and never cached while false. |
 | **Settings** | `SettingsStore`: an install-wide key/value table (JSON or raw values), config defaults, per-process and cache memoisation, and `flush()` for long-running loops |
 | **Extensions** | `HookRegistry`, `ExtensionHooks` and `SettingDefinition`: filter/action hooks for per-tenant modules and plugins, which run only where the extension is enabled (Haven's modules, Tabletop Hub's plugins) |
+| **Tenancy kit** | `PermissionRegistry`, the `Extension` base and `ExtensionManager` (enable/disable, dependencies, default permissions, typed per-tenant settings), and member/role/tenant traits (see [Tenancy kit](#tenancy-kit-members-roles-and-per-tenant-extensions)) |
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
@@ -110,7 +111,40 @@ $sms->send($phone, 'Pickup moved to Friday.');   // only if confirmed
 $sms->optOut($phone, 'web');                     // a "texts off" switch
 ```
 
-Set up: `php artisan foundation:install --sms` (publishes the `sms_consents` migration), then in `config/foundation.php` set `'sms' => ['routes' => true]` and point the provider's incoming-message webhook at `POST /sms/inbound`. Env: `SMS_DRIVER`, `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_FROM`), `SMS_PROGRAM_NAME`. Every message's wording is in `foundation.sms.messages`.
+Give the User model `use Sunlit\Foundation\Sms\Concerns\ReceivesTexts;` (with `phone` fillable). It adds `smsConsent()`, `wantsText()` and `routeNotificationForSms()`, reading the `phone` column (set `$smsPhoneColumn` to use another).
+
+Set up: `php artisan foundation:install --sms` (publishes the `sms_consents` and `users.phone` migrations), then in `config/foundation.php` set `'sms' => ['routes' => true]` and point the provider's incoming-message webhook at `POST /sms/inbound`. Env: `SMS_DRIVER`, `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_FROM`), `SMS_PROGRAM_NAME`. Every message's wording is in `foundation.sms.messages`.
+
+## Tenancy kit: members, roles and per-tenant extensions
+
+For apps where people belong to groups (a homestead, a campaign, a team) and each group turns modules or plugins on for itself. Haven and Tabletop Hub run on it.
+
+| Piece | What it does |
+|---|---|
+| `Tenancy\PermissionRegistry` | Bind as a singleton. Core code and extensions `register()` permissions with the role templates that get them by default, and `registerRoleTemplate()`. `coreDefaultsFor($role)` seeds a new tenant's system roles; `extensionOf($permission)` says which extension owns one. |
+| `Extensions\Extension` | Base class for a module or plugin: `key()`, `name()`, `dependencies()`, `permissions()`, `settings()`, `boot()`, `routes()`, `hooks()`. Add a public `enabled($tenant)` for per-tenant setup; it runs after each enable. |
+| `Extensions\ExtensionManager` | Subclass it, set `$model` (the pivot model), `$tenantColumn`, `$keyColumn` and `$exception`, and bind it as a singleton. It handles `register()`, `enable()`/`disable()` with dependency checks both ways, granting an extension's default permissions to system roles **the first time** it is enabled, `isEnabled()`/`enabled()`, and typed per-tenant `settings()`/`updateSettings()` checked against each setting's scope permission. Seams: `registering()`, `guardEnable()`, `afterEnabling()`, `changed()`, `grantDefaults()`, `allows()`, `settingPermission()`. |
+| `Extensions\ExtensionException` | Subclass with `$noun = 'Module'` and `$tenantNoun = 'homestead'` to keep the app's wording. |
+| `Extensions\SettingDefinition` | Typed settings (boolean, integer, text, select, members) with an optional `section`. Subclass and override `defaultScope()` to return your scope enum; an enum with a `permission()` method names the permission needed to change the setting. |
+| `Tenancy\Concerns\ResolvesMemberPermissions` | `allows($user, $permission)` for the tenant model: an extension's permissions are held by nobody while it is disabled; otherwise admins hold everything and members hold what their roles grant. The model provides `memberFor($user)` and `extensionManager()`. |
+| `Tenancy\Concerns\HoldsRoles` / `HasRolePermissions` | `hasRole()`, `permissions()` and `hasPermission()` for the member model (roles add up), and `hasPermission()` for the role model (array-cast `permissions`). |
+
+The pivot table holds one row per tenant and extension: the tenant id, the key, `enabled` and a nullable JSON `settings`, unique on tenant id + key. An app's own subclass must declare a constructor that type-hints its app `HookRegistry` subclass, so the container hands it the same singleton the rest of the app uses:
+
+```php
+final class ModuleManager extends ExtensionManager
+{
+    protected string $model = HomesteadModule::class;
+    protected string $tenantColumn = 'homestead_id';
+    protected string $keyColumn = 'module_key';
+    protected string $exception = ModuleException::class;
+
+    public function __construct(PermissionRegistry $permissions, HookRegistry $hooks)
+    {
+        parent::__construct($permissions, $hooks);
+    }
+}
+```
 
 ## Privacy policy and SMS terms
 
