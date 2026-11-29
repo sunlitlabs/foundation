@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.5.1 - 2026-11-29
+
+- Claude files: `main` is the only release branch. The workflow rule no longer says to merge into `master`, and the shared-services sibling table lists LabMan and Playmark on `main` (their `master` branches were renamed or deleted).
+
 ## v1.5.0 - 2026-11-29
 
 Notifications and web push, extracted from Tabletop Hub (closes shared-candidate #3).

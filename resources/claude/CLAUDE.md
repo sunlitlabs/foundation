@@ -34,7 +34,7 @@ While building anything here, watch for code that another Sunlit app has or will
 
 ## Workflow
 
-- Work on a named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, and delete the branch. When a chunk is stable, merge `dev` into `main` (and `master` where it exists) and push. Do this without being asked.
+- Work on a named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, and delete the branch. When a chunk is stable, merge `dev` into `main` and push. `main` is the only release branch; never create `master`. Do this without being asked.
 - Commit and push as the last step of every task. Commit only when the test suite passes. Never commit `.env`, keys or tokens.
 - Ask whether a new repository should live under the `sunlitlabs` organization or a personal account before running `gh repo create`.
 - Write and update documentation without being asked: README, `DEPLOYMENT.md`, `docs/ARCHITECTURE.md` and guides for module authors. Update docs in the same change as the code. This replaces the Boost rule "only create documentation files if explicitly requested".
