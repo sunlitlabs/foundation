@@ -3,7 +3,7 @@
     "description": "Shared baseline for Sunlit Labs Laravel apps: admin gate, first-run setup, settings store, extension hooks, security headers, Docker runtime, Claude Code guidelines and the feature-tracker prompt.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["laravel", "boilerplate", "foundation", "frankenphp", "claude"],
+    "keywords": ["laravel", "boilerplate", "foundation", "frankenphp", "claude", "mcp", "oauth"],
     "require": {
         "php": "^8.2",
         "illuminate/auth": "^12.0|^13.0",
@@ -20,12 +20,17 @@
     },
     "require-dev": {
         "laravel-notification-channels/webpush": "^10.0|^11.0|^12.0|^13.0",
+        "laravel/mcp": "^1.0",
+        "laravel/passport": "^13.0",
+        "laravel/sanctum": "^4.0",
         "orchestra/testbench": "^10.0|^11.0",
         "phpunit/phpunit": "^11.5|^12.0|^13.0"
     },
     "suggest": {
         "bacon/bacon-qr-code": "Needed for Sunlit\\Foundation\\Support\\QrCode (^3.0).",
-        "laravel-notification-channels/webpush": "Needed for web push (foundation.push, Notifications\\AppNotification)."
+        "laravel-notification-channels/webpush": "Needed for web push (foundation.push, Notifications\\AppNotification).",
+        "laravel/passport": "Needed for MCP OAuth (foundation.mcp.oauth): lets Claude connect as a custom connector (^13.0).",
+        "laravel/mcp": "Needed for Foundation::mcp() and MCP OAuth (^1.0)."
     },
     "autoload": {
         "psr-4": {

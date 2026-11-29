@@ -103,6 +103,24 @@ fdn_vapid_keys() {
     export VAPID_SUBJECT
 }
 
+# Passport keys for MCP OAuth: generated once into storage (inside the data volume), unless
+# PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY are set. New keys sign out every connected app.
+# Call after fdn_boot.
+fdn_passport_keys() {
+    if [ -n "${PASSPORT_PRIVATE_KEY:-}" ] && [ -n "${PASSPORT_PUBLIC_KEY:-}" ]; then
+        return 0
+    fi
+    if [ ! -d vendor/laravel/passport ]; then
+        return 0
+    fi
+    _storage="${LARAVEL_STORAGE_PATH:-${APP_DATA_DIR:-/data}/storage}"
+    if [ ! -s "$_storage/oauth-private.key" ]; then
+        php artisan passport:keys --no-interaction >/dev/null
+        chmod 600 "$_storage/oauth-private.key" 2>/dev/null || true
+        fdn_log "generated new Passport keys in $_storage"
+    fi
+}
+
 # Links in notifications and e-mails are built without a request, so they need the public address.
 fdn_warn_app_url() {
     if [ -z "${APP_URL:-}" ]; then

@@ -42,6 +42,18 @@ final class Foundation
         return array_values(array_filter(array_map('trim', explode(',', $value)), fn ($p) => $p !== ''));
     }
 
+    /**
+     * Register a laravel/mcp server for routes/ai.php. Personal access tokens (Sanctum) always
+     * work; with foundation.mcp.oauth on, OAuth tokens from Claude custom connectors work too,
+     * and the discovery, registration and consent routes are added.
+     *
+     * @param  class-string  $server
+     */
+    public static function mcp(string $path, string $server): \Illuminate\Routing\Route
+    {
+        return Mcp\McpRoutes::server($path, $server);
+    }
+
     /** Absolute path inside the package, for stubs and Docker files. */
     public static function path(string $relative = ''): string
     {

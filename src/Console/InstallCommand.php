@@ -19,6 +19,7 @@ class InstallCommand extends Command
         {--settings : Publish the settings table migration}
         {--sms : Publish the sms_consents table and users.phone migrations for text messaging}
         {--push : Add the service worker, the push.js device controls and the notification_preferences migration}
+        {--mcp-oauth : Publish the Passport tables and keys so Claude can connect to the MCP server with OAuth}
         {--no-dependabot : Skip .github/dependabot.yml}';
 
     protected $description = 'Wire this app to sunlitlabs/foundation (config, composer hook, Dependabot, optional Docker and settings table)';
@@ -51,6 +52,21 @@ class InstallCommand extends Command
             $this->line('  Import ./push in resources/js/app.js, set foundation.push.routes to true, and give the User model');
             $this->line('  HasPushSubscriptions + Sunlit\Foundation\Notifications\Concerns\HasNotificationPreferences');
             $this->line('  (cast notification_preferences to array). Notifications extend Sunlit\Foundation\Notifications\AppNotification.');
+        }
+
+        if ($this->option('mcp-oauth')) {
+            if (! class_exists(\Laravel\Passport\Passport::class) || ! class_exists(\Laravel\Mcp\Server::class)) {
+                $this->warn('  First: composer require laravel/passport laravel/mcp, then run this again.');
+            } else {
+                $this->call('vendor:publish', ['--tag' => 'passport-migrations']);
+                if (! is_file(\Laravel\Passport\Passport::keyPath('oauth-private.key')) && blank(config('passport.private_key'))) {
+                    $this->call('passport:keys');
+                }
+                $this->line('  Then: set MCP_OAUTH=true in .env and run php artisan migrate.');
+                $this->line("  In routes/ai.php: Sunlit\\Foundation\\Foundation::mcp('/mcp', YourServer::class);");
+                $this->line('  On the profile page: <x-foundation::connected-apps />. Schedule passport:purge daily.');
+                $this->line('  Check with: php artisan foundation:doctor');
+            }
         }
 
         if ($this->option('docker')) {

@@ -21,6 +21,10 @@ use Sunlit\Foundation\Setup\SetupState;
 use Sunlit\Foundation\Sms\Sms;
 use Sunlit\Foundation\Sms\SmsManager;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Routing\Events\RouteMatched;
+use Sunlit\Foundation\Http\Middleware\EnsureMcpToken;
+use Sunlit\Foundation\Mcp\McpOAuth;
 
 class FoundationServiceProvider extends ServiceProvider
 {
@@ -42,6 +46,8 @@ class FoundationServiceProvider extends ServiceProvider
         // Apps may bind their own subclasses; these only fill the gap.
         $this->app->singletonIf(HookRegistry::class);
         $this->app->singletonIf(SiteExtensionManager::class);
+
+        McpOAuth::configure($this->app->make('config'));
     }
 
     /**
@@ -76,6 +82,15 @@ class FoundationServiceProvider extends ServiceProvider
                 $router->aliasMiddleware($alias, $class);
             }
         }
+
+        McpOAuth::configure($this->app->make('config'));
+        McpOAuth::boot();
+        Event::listen(RouteMatched::class, function (RouteMatched $event) {
+            $route = $event->route;
+            if (McpOAuth::enabled() && (str_starts_with((string) $route->getName(), 'mcp.oauth.') || str_starts_with((string) $route->getName(), 'passport.') || in_array(EnsureMcpToken::class, $route->middleware(), true))) {
+                McpOAuth::useCanonicalUrls();
+            }
+        });
 
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'foundation');
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');

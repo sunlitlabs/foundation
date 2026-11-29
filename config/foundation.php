@@ -210,4 +210,52 @@ return [
         'icon' => '/icon.svg',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | MCP servers and OAuth (connect from Claude)
+    |--------------------------------------------------------------------------
+    |
+    | Foundation::mcp('/mcp', Server::class) in routes/ai.php registers a
+    | laravel/mcp server that accepts personal access tokens (Sanctum) and,
+    | when oauth is true, OAuth 2.1 tokens from laravel/passport too. With
+    | OAuth on, the app can be added as a custom connector in Claude:
+    | discovery documents (RFC 9728 / RFC 8414), dynamic client registration
+    | (RFC 7591), authorization code + PKCE (S256 only), and a consent screen
+    | behind the app's own login. Set up with:
+    | php artisan foundation:install --mcp-oauth
+    |
+    | Discovery and OAuth URLs are always built from APP_URL, never from the
+    | incoming request, so a TLS-terminating proxy can't turn them into http.
+    |
+    */
+
+    'mcp' => [
+        'oauth' => (bool) env('MCP_OAUTH', false),
+        // Guards tried in order on the MCP endpoint. "sanctum" keeps personal
+        // access tokens working. With oauth on, oauth_guard is added after them.
+        'guards' => ['sanctum'],
+        // A guard with the passport driver. Foundation defines it when auth.guards has none by this name.
+        'oauth_guard' => 'api',
+        'user_provider' => 'users',
+        'access_token_minutes' => 60,
+        'refresh_token_days' => 30,
+        // https redirect URIs are accepted for these hosts: '*' for any, or a list
+        // such as ['claude.ai', 'claude.com']. http is only accepted for loopback
+        // addresses (localhost, 127.0.0.1, [::1]), for desktop clients that listen locally.
+        'redirect_hosts' => ['*'],
+        // Requests per minute per IP (the MCP endpoint counts per user).
+        'throttle' => [
+            'mcp' => 120,
+            'register' => 10,
+            'token' => 30,
+            'authorize' => 60,
+        ],
+        // Blade layout components for the consent and admin screens (Breeze names).
+        // When a component doesn't exist, the package's own plain layout is used.
+        'guest_layout' => 'guest-layout',
+        'app_layout' => 'app-layout',
+        'connections_path' => 'connected-apps',
+        'admin_path' => 'admin/connected-apps',
+    ],
+
 ];

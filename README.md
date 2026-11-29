@@ -21,6 +21,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **QR codes** | `Support\QrCode::svg($url)` |
 | **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
 | **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
+| **MCP + OAuth** | `Foundation::mcp()` for `routes/ai.php` (Sanctum tokens, plus opt-in OAuth 2.1 on Passport so Claude can add the app as a custom connector), a consent screen, and connected-apps pages for users and admins (see [MCP servers and OAuth](#mcp-servers-and-oauth-connect-from-claude)) |
 | **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
@@ -80,6 +81,7 @@ fdn_boot            # storage tree in /data, APP_KEY (generated once into /data/
 fdn_warn_app_url    # warn when APP_URL is unset (links in notifications)
 fdn_optimize        # config/route/view/event caches; failures only warn
 fdn_vapid_keys      # optional: web push keys generated once into /data/vapid.env
+fdn_passport_keys   # optional: MCP OAuth keys generated once into storage (after fdn_boot)
 fdn_queue_worker    # supervised queue:work (skipped when QUEUE_CONNECTION=sync)
 fdn_scheduler       # supervised schedule:work
 fdn_supervise monitor php artisan myapp:monitor   # any other resident process
@@ -169,6 +171,64 @@ In-app and browser push notifications on [laravel-notification-channels/webpush]
 5. Put `<x-foundation::push-device />` on the profile page for the "this device" on/off buttons. iOS needs the app added to the Home Screen first, and the component says so.
 
 VAPID keys come from `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`; in Docker `fdn_vapid_keys` generates them. `foundation:doctor` fails when push is on without keys.
+
+## MCP servers and OAuth (connect from Claude)
+
+`Foundation::mcp()` registers a [laravel/mcp](https://github.com/laravel/mcp) server that accepts both kinds of credential:
+
+- **Personal access tokens** (Sanctum): `Authorization: Bearer <token>`, for Claude Code and scripts. These keep working exactly as before.
+- **OAuth 2.1** (opt-in, through [laravel/passport](https://github.com/laravel/passport)): lets people add the app as a **custom connector** in Claude (claude.ai, Claude desktop and mobile), signing in with their normal app account.
+
+With OAuth on, the package adds:
+
+| Endpoint | What it is |
+|---|---|
+| `GET /.well-known/oauth-protected-resource[/mcp]` | Protected resource metadata (RFC 9728) |
+| `GET /.well-known/oauth-authorization-server` | Authorization server metadata (RFC 8414) |
+| `POST /oauth/register` | Dynamic client registration (RFC 7591), public clients only |
+| `GET /oauth/authorize` | Consent screen, behind the app's own login, with PKCE required (S256 only) |
+| `POST /oauth/token` | Authorization code and refresh token grants |
+| `401` on the MCP endpoint | `WWW-Authenticate: Bearer realm="mcp", resource_metadata="…"` |
+| `/connected-apps`, `<x-foundation::connected-apps />` | Each user sees and disconnects their own connected apps |
+| `/admin/connected-apps` | Admins see every connection and can block a client (admin gate; 404 for others) |
+
+The defaults are deliberately conservative:
+
+- Access tokens last 60 minutes. Refresh tokens last 30 days and rotate on every use.
+- PKCE is required.
+- Redirect URIs must be https, or http on localhost, 127.0.0.1 or [::1]. Custom schemes, credentials in the URI and fragments are refused, and `redirect_hosts` can narrow https to a list such as `['claude.ai', 'claude.com']`.
+- Registration, token and authorization requests are rate limited per IP, and the MCP endpoint per user.
+- There is one scope, `mcp:use`, which is also the default when a client asks for none. An OAuth token without it gets `403 insufficient_scope`.
+
+Discovery and OAuth URLs are always built from `APP_URL`, never from the incoming request. Behind a TLS-terminating proxy or Cloudflare, the documents still say `https://your-host`. Set `TRUSTED_PROXIES` as usual (`Foundation::trustProxies()`) so the rest of the app sees https too.
+
+### Opting in
+
+1. `composer require laravel/passport laravel/mcp` (Passport 13, which supports Laravel 12 and 13).
+2. Run `php artisan foundation:install --mcp-oauth`. It publishes Passport's migrations and generates `storage/oauth-*.key` when there are no keys yet. Then run `php artisan migrate`. In Docker, add `fdn_passport_keys` after `fdn_boot`, or set `PASSPORT_PRIVATE_KEY`/`PASSPORT_PUBLIC_KEY`.
+3. Set `MCP_OAUTH=true` in `.env` (or `'mcp' => ['oauth' => true]` in `config/foundation.php`), and set `APP_URL` to the public https address.
+4. In `routes/ai.php`, replace `Mcp::web(...)->middleware([...])` with:
+
+   ```php
+   use Sunlit\Foundation\Foundation;
+
+   Foundation::mcp('/mcp', AppServer::class);
+   ```
+
+   This adds `auth:sanctum,api`, the scope check and `throttle`. Sanctum goes first on purpose: Passport's guard blanks the `Authorization` header when a token isn't its own.
+5. Put `<x-foundation::connected-apps />` on the profile page, and link admins to `route('foundation.connected-apps.admin')`.
+6. Schedule `passport:purge` daily to clear expired and revoked tokens.
+7. Run `php artisan foundation:doctor`. It fails on missing keys, a guard without the passport driver, missing tables or routes, or a non-https `APP_URL`, and it fetches the discovery document through `APP_URL` to compare the issuer.
+
+The User model keeps Sanctum's `HasApiTokens`; Passport's trait isn't needed. Passport's guard is defined as `api` when the app has none (`foundation.mcp.oauth_guard`). The consent screen renders inside the app's `guest-layout` and the admin page inside `app-layout`, falling back to the package layout. Publish `foundation-views` to restyle them, or call `Passport::authorizationView()` to use your own.
+
+### Connect from Claude
+
+1. In Claude, open **Settings → Connectors → Add custom connector**.
+2. Enter `https://<app-host>/mcp` and choose **Connect**.
+3. Sign in to the app if asked, then choose **Authorize** on the consent screen.
+
+To disconnect, remove the connector in Claude, or use **Disconnect** under Connected apps on your profile.
 
 ## Privacy policy and SMS terms
 

@@ -14,6 +14,7 @@ Before building any of these, use the package version (namespace `Sunlit\Foundat
 - **Security headers**: the `foundation.headers` middleware. **Proxies**: `Foundation::trustProxies($middleware)` in `bootstrap/app.php`, reading `TRUSTED_PROXIES`.
 - **Text messages**: `Sms\Sms` (double opt-in consent, STOP/HELP, swappable providers, `SmsChannel`). Never text a number any other way. **Privacy policy / SMS terms**: `foundation.legal.routes`.
 - **Notifications and web push**: `Notifications\AppNotification` (in-app list + push, per-kind switches via `HasNotificationPreferences`), `foundation.push.routes`, `<x-foundation::push-device />`.
+- **MCP servers**: `Foundation::mcp('/mcp', Server::class)` in `routes/ai.php` (Sanctum tokens always, and OAuth for Claude custom connectors with `MCP_OAUTH=true` and laravel/passport). Connected apps: `<x-foundation::connected-apps />`.
 - **Health**: `php artisan foundation:doctor`. Apps add checks with `app(Doctor::class)->check(...)`.
 - **Docker**: the entrypoint sources `vendor/sunlitlabs/foundation/docker/lib.sh`. The Caddyfile and base php.ini are copied from the package.
 
@@ -58,7 +59,7 @@ While building anything here, watch for code that another Sunlit app has or will
 ## MCP
 
 - The Laravel Boost MCP server (`php artisan boost:mcp`) is configured in `.mcp.json` when Boost is installed. Use its docs search and tinker/database tools before guessing at APIs.
-- Apps that expose their own MCP server put it at `POST /mcp`, use bearer tokens with read and write/admin scopes, and only offer an extension's tools where that extension is enabled.
+- Apps that expose their own MCP server put it at `POST /mcp` with `Foundation::mcp()`, accept bearer tokens (Sanctum, with read and write/admin abilities) and, where people should connect from Claude, OAuth (`MCP_OAUTH=true`), and only offer an extension's tools where that extension is enabled.
 
 ## Environment (the developer's Windows machine)
 

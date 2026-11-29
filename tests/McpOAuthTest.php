@@ -1,0 +1,308 @@
+<?php
+
+namespace Sunlit\Foundation\Tests;
+
+use Illuminate\Support\Str;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\Server;
+use Laravel\Mcp\Server\McpServiceProvider;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Passport\Passport;
+use Laravel\Passport\PassportServiceProvider;
+use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\SanctumServiceProvider;
+use Sunlit\Foundation\Doctor\Doctor;
+use Sunlit\Foundation\Doctor\Result;
+use Sunlit\Foundation\Foundation;
+use Sunlit\Foundation\FoundationServiceProvider;
+use Sunlit\Foundation\Mcp\McpOAuth;
+
+class McpOAuthTest extends TestCase
+{
+    private const APP_URL = 'https://haven.example.test';
+
+    private const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+
+    private static ?array $keys = null;
+
+    protected function getPackageProviders($app): array
+    {
+        return [FoundationServiceProvider::class, PassportServiceProvider::class, McpServiceProvider::class, SanctumServiceProvider::class];
+    }
+
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+
+        if (self::$keys === null) {
+            // phpseclib (a Passport dependency) works where openssl has no config file, e.g. Windows.
+            $key = \phpseclib4\Crypt\RSA::createKey(2048);
+            self::$keys = [(string) $key, (string) $key->getPublicKey()];
+        }
+
+        $app['config']->set('app.url', self::APP_URL);
+        $app['config']->set('foundation.mcp.oauth', true);
+        $app['config']->set('auth.providers.users.model', McpUser::class);
+        $app['config']->set('passport.private_key', self::$keys[0]);
+        $app['config']->set('passport.public_key', self::$keys[1]);
+    }
+
+    protected function defineRoutes($router): void
+    {
+        Foundation::mcp('/mcp', WhoAmIServer::class);
+        $router->get('/login', fn () => 'login')->middleware('web')->name('login');
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        parent::defineDatabaseMigrations();
+
+        foreach (glob(__DIR__.'/../vendor/laravel/passport/database/migrations/*.php') as $migration) {
+            (require $migration)->up();
+        }
+        foreach (glob(__DIR__.'/../vendor/laravel/sanctum/database/migrations/*.php') as $migration) {
+            (require $migration)->up();
+        }
+    }
+
+    private function user(array $attributes = []): McpUser
+    {
+        return McpUser::query()->create($attributes + ['name' => 'Ann', 'email' => uniqid().'@example.test', 'password' => 'x']);
+    }
+
+    private function register(string $redirect = self::REDIRECT): string
+    {
+        return $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [$redirect]])
+            ->assertCreated()
+            ->json('client_id');
+    }
+
+    /** Runs the browser half of the flow as $user and returns the token response. */
+    private function authorize(McpUser $user, string $clientId): array
+    {
+        $verifier = Str::random(64);
+        $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        $this->actingAs($user)->get('/oauth/authorize?'.http_build_query([
+            'client_id' => $clientId,
+            'redirect_uri' => self::REDIRECT,
+            'response_type' => 'code',
+            'state' => 'xyz',
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
+        ]))->assertOk()->assertSee('Authorize Claude to access your account?');
+
+        $redirect = $this->actingAs($user)->post('/oauth/authorize', [
+            'state' => 'xyz',
+            'client_id' => $clientId,
+            'auth_token' => session('authToken'),
+        ])->assertRedirect()->headers->get('Location');
+
+        $this->assertStringStartsWith(self::REDIRECT.'?', $redirect);
+        parse_str((string) parse_url($redirect, PHP_URL_QUERY), $query);
+        $this->assertSame('xyz', $query['state']);
+
+        return $this->postJson('/oauth/token', [
+            'grant_type' => 'authorization_code',
+            'client_id' => $clientId,
+            'redirect_uri' => self::REDIRECT,
+            'code_verifier' => $verifier,
+            'code' => $query['code'],
+        ])->assertOk()->json();
+    }
+
+    private function callMcp(string $token): \Illuminate\Testing\TestResponse
+    {
+        return $this->withToken($token)->postJson('/mcp', [
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'tools/call',
+            'params' => ['name' => 'who-am-i-tool', 'arguments' => []],
+        ]);
+    }
+
+    public function test_discovery_documents_use_app_url_even_behind_a_plain_http_proxy(): void
+    {
+        $this->get('http://10.0.0.5/.well-known/oauth-protected-resource/mcp')
+            ->assertOk()
+            ->assertJson([
+                'resource' => self::APP_URL.'/mcp',
+                'authorization_servers' => [self::APP_URL],
+                'scopes_supported' => [McpOAuth::SCOPE],
+            ]);
+
+        $this->get('http://10.0.0.5/.well-known/oauth-authorization-server')
+            ->assertOk()
+            ->assertJson([
+                'issuer' => self::APP_URL,
+                'authorization_endpoint' => self::APP_URL.'/oauth/authorize',
+                'token_endpoint' => self::APP_URL.'/oauth/token',
+                'registration_endpoint' => self::APP_URL.'/oauth/register',
+                'code_challenge_methods_supported' => ['S256'],
+                'grant_types_supported' => ['authorization_code', 'refresh_token'],
+            ]);
+    }
+
+    public function test_an_unauthenticated_mcp_call_points_at_the_resource_metadata(): void
+    {
+        $this->postJson('http://10.0.0.5/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])
+            ->assertUnauthorized()
+            ->assertHeader('WWW-Authenticate', 'Bearer realm="mcp", resource_metadata="'.self::APP_URL.'/.well-known/oauth-protected-resource/mcp"');
+    }
+
+    public function test_dynamic_registration_accepts_https_and_loopback_only(): void
+    {
+        $response = $this->postJson('/oauth/register', ['client_name' => 'Claude', 'redirect_uris' => [self::REDIRECT]])->assertCreated();
+        $this->assertSame('none', $response->json('token_endpoint_auth_method'));
+        $this->assertSame(McpOAuth::SCOPE, $response->json('scope'));
+
+        $this->postJson('/oauth/register', ['redirect_uris' => ['http://127.0.0.1:33418/callback']])->assertCreated();
+
+        foreach (['http://claude.example.test/cb', 'myapp://callback', 'https://user:pw@claude.ai/cb', 'javascript:alert(1)'] as $bad) {
+            $this->postJson('/oauth/register', ['redirect_uris' => [$bad]])
+                ->assertStatus(400)
+                ->assertJson(['error' => 'invalid_redirect_uri']);
+        }
+
+        config(['foundation.mcp.redirect_hosts' => ['claude.ai']]);
+        $this->postJson('/oauth/register', ['redirect_uris' => ['https://evil.example.test/cb']])->assertStatus(400);
+        $this->postJson('/oauth/register', ['redirect_uris' => [self::REDIRECT]])->assertCreated();
+    }
+
+    public function test_registration_is_rate_limited(): void
+    {
+        config(['foundation.mcp.throttle.register' => 2]);
+
+        $this->postJson('/oauth/register', ['redirect_uris' => [self::REDIRECT]])->assertCreated();
+        $this->postJson('/oauth/register', ['redirect_uris' => [self::REDIRECT]])->assertCreated();
+        $this->postJson('/oauth/register', ['redirect_uris' => [self::REDIRECT]])->assertStatus(429);
+    }
+
+    public function test_authorization_requires_pkce_with_s256(): void
+    {
+        $user = $this->user();
+        $clientId = $this->register();
+        $query = ['client_id' => $clientId, 'redirect_uri' => self::REDIRECT, 'response_type' => 'code', 'state' => 's'];
+
+        $this->actingAs($user)->get('/oauth/authorize?'.http_build_query($query))->assertStatus(400);
+        $this->actingAs($user)->get('/oauth/authorize?'.http_build_query($query + ['code_challenge' => 'abc', 'code_challenge_method' => 'plain']))->assertStatus(400);
+    }
+
+    public function test_a_guest_is_sent_to_the_app_login_first(): void
+    {
+        $clientId = $this->register();
+
+        $this->get('/oauth/authorize?'.http_build_query([
+            'client_id' => $clientId, 'redirect_uri' => self::REDIRECT, 'response_type' => 'code',
+            'code_challenge' => str_repeat('a', 43), 'code_challenge_method' => 'S256',
+        ]))->assertRedirect(self::APP_URL.'/login');
+    }
+
+    public function test_the_code_flow_issues_short_lived_tokens_that_call_the_mcp_server(): void
+    {
+        $user = $this->user(['email' => 'ann@example.test']);
+        $tokens = $this->authorize($user, $this->register());
+
+        $this->assertSame('Bearer', $tokens['token_type']);
+        $this->assertLessThanOrEqual(3600, $tokens['expires_in']);
+        $this->assertNotEmpty($tokens['refresh_token']);
+
+        $this->app['auth']->forgetGuards();
+        $this->callMcp($tokens['access_token'])->assertOk()->assertSee('ann@example.test');
+
+        $refreshed = $this->postJson('/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $tokens['refresh_token'],
+            'client_id' => Passport::token()->newQuery()->value('client_id'),
+        ])->assertOk()->json();
+        $this->assertNotSame($tokens['refresh_token'], $refreshed['refresh_token'], 'refresh tokens rotate');
+    }
+
+    public function test_sanctum_personal_access_tokens_still_work(): void
+    {
+        $user = $this->user(['email' => 'pat@example.test']);
+        $token = $user->createToken('Claude Code')->plainTextToken;
+
+        $this->callMcp($token)->assertOk()->assertSee('pat@example.test');
+        $this->app['auth']->forgetGuards();
+        $this->callMcp('not-a-token')->assertUnauthorized();
+    }
+
+    public function test_an_oauth_token_without_the_mcp_scope_is_refused(): void
+    {
+        $user = $this->user();
+        Passport::actingAs($user, ['other'], McpOAuth::guard());
+
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->assertForbidden();
+    }
+
+    public function test_users_see_and_revoke_their_connections_and_admins_see_everyone(): void
+    {
+        $ann = $this->user(['email' => 'ann@example.test']);
+        $clientId = $this->register();
+        $tokens = $this->authorize($ann, $clientId);
+
+        $this->assertCount(1, McpOAuth::connections($ann->id));
+
+        $this->actingAs($ann)->get('/connected-apps')->assertOk()->assertSee('Claude')->assertSee('Disconnect');
+
+        $admin = $this->user(['is_admin' => true]);
+        $this->actingAs($ann)->get('/admin/connected-apps')->assertNotFound();
+        $this->actingAs($admin)->get('/admin/connected-apps')->assertOk()->assertSee('ann@example.test')->assertSee('Claude');
+
+        $this->actingAs($ann)->delete('/connected-apps/'.$clientId)->assertRedirect();
+        $this->assertCount(0, McpOAuth::connections($ann->id));
+
+        $this->app['auth']->forgetGuards();
+        $this->callMcp($tokens['access_token'])->assertUnauthorized();
+        $this->postJson('/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => $clientId])->assertStatus(400);
+    }
+
+    public function test_an_admin_can_block_a_client(): void
+    {
+        $ann = $this->user();
+        $clientId = $this->register();
+        $this->authorize($ann, $clientId);
+
+        $this->actingAs($this->user(['is_admin' => true]))->delete('/admin/connected-apps/'.$clientId)->assertRedirect();
+
+        $this->assertCount(0, McpOAuth::connections());
+        $this->assertTrue((bool) Passport::client()->newQuery()->find($clientId)->revoked);
+    }
+
+    public function test_doctor_flags_a_setup_that_claude_cannot_use(): void
+    {
+        $this->assertSame(Result::OK, app(Doctor::class)->run()['MCP OAuth']->status);
+
+        config(['app.url' => 'http://haven.example.test', 'passport.private_key' => null]);
+        $this->app->detectEnvironment(fn () => 'production');
+        $result = app(Doctor::class)->run()['MCP OAuth'];
+
+        $this->assertSame(Result::FAIL, $result->status);
+        $this->assertStringContainsString('Passport keys', $result->message);
+        $this->assertStringContainsString('not https', $result->message);
+    }
+}
+
+class McpUser extends User
+{
+    use HasApiTokens;
+}
+
+class WhoAmIServer extends Server
+{
+    protected string $name = 'Test';
+
+    protected array $tools = [WhoAmITool::class];
+}
+
+class WhoAmITool extends Tool
+{
+    protected string $description = 'Who is calling.';
+
+    public function handle(Request $request): Response
+    {
+        return Response::text((string) $request->user()?->email);
+    }
+}

@@ -2,6 +2,17 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.7.0 - 2026-11-29
+
+MCP OAuth: Claude (claude.ai, desktop, mobile) can add a Sunlit app as a custom connector.
+
+- `Foundation::mcp($path, Server::class)` for `routes/ai.php`: a laravel/mcp server behind `auth:sanctum` (personal access tokens keep working), plus the Passport guard, an `mcp:use` scope check and a per-user throttle when OAuth is on.
+- `foundation.mcp.oauth` (env `MCP_OAUTH`, off by default): discovery documents (RFC 9728 / RFC 8414) through laravel/mcp, dynamic client registration (RFC 7591) limited to https or loopback redirect URIs, PKCE required (S256 only), 60-minute access tokens with 30-day rotating refresh tokens, per-IP rate limits, and a consent screen in the app's `guest-layout`.
+- Discovery and OAuth URLs come from `APP_URL`, never from the proxied request.
+- Connected apps: `<x-foundation::connected-apps />` and `/connected-apps` for each user, and `/admin/connected-apps` for admins (disconnect a person, or block a client everywhere). `McpOAuth::connections()`, `revoke()` and `revokeClient()` are public.
+- `foundation:install --mcp-oauth` publishes Passport's migrations and keys. Docker gets `fdn_passport_keys`, and `foundation:doctor` adds "MCP OAuth" and "MCP OAuth discovery" checks.
+- laravel/passport and laravel/mcp are suggested, not required.
+
 ## v1.6.0 - 2026-11-29
 
 Site extensions for single-site apps (first used by Printshop).

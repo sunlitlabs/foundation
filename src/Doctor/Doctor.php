@@ -110,6 +110,8 @@ class Doctor
                 filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key')) => Result::ok(),
                 default => Result::fail('Push is on but VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are empty: devices cannot subscribe.'),
             },
+            'MCP OAuth' => fn () => \Sunlit\Foundation\Mcp\McpOAuthDoctor::setup(),
+            'MCP OAuth discovery' => fn () => \Sunlit\Foundation\Mcp\McpOAuthDoctor::discovery(),
             'Setup complete' => fn () => match (true) {
                 ! app(SetupState::class)->isTracked() => Result::ok('not used'),
                 app(SetupState::class)->isComplete() => Result::ok(),

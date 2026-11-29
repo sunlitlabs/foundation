@@ -1,9 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Sunlit\Foundation\Http\Controllers\ConnectedAppsController;
 use Sunlit\Foundation\Http\Controllers\LegalController;
 use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
 use Sunlit\Foundation\Http\Controllers\SmsController;
+use Sunlit\Foundation\Http\Middleware\EnsureAdmin;
 
 if (config('foundation.sms.routes')) {
     $path = trim((string) config('foundation.sms.path', 'sms'), '/');
@@ -34,5 +36,20 @@ if (config('foundation.legal.routes')) {
     Route::middleware('web')->group(function () {
         Route::get((string) config('foundation.legal.privacy_path', 'privacy'), [LegalController::class, 'privacy'])->name('foundation.privacy');
         Route::get((string) config('foundation.legal.sms_terms_path', 'sms-terms'), [LegalController::class, 'smsTerms'])->name('foundation.sms-terms');
+    });
+}
+
+if (\Sunlit\Foundation\Mcp\McpOAuth::enabled()) {
+    Route::middleware(['web', 'auth'])->group(function () {
+        $path = trim((string) config('foundation.mcp.connections_path', 'connected-apps'), '/');
+        Route::get($path, [ConnectedAppsController::class, 'index'])->name('foundation.connected-apps');
+        Route::delete($path.'/{client}', [ConnectedAppsController::class, 'destroy'])->name('foundation.connected-apps.destroy');
+
+        Route::middleware(EnsureAdmin::class)->group(function () {
+            $admin = trim((string) config('foundation.mcp.admin_path', 'admin/connected-apps'), '/');
+            Route::get($admin, [ConnectedAppsController::class, 'admin'])->name('foundation.connected-apps.admin');
+            Route::delete($admin.'/{client}/users/{user}', [ConnectedAppsController::class, 'adminRevoke'])->name('foundation.connected-apps.admin.revoke');
+            Route::delete($admin.'/{client}', [ConnectedAppsController::class, 'adminRevokeClient'])->name('foundation.connected-apps.admin.block');
+        });
     });
 }
