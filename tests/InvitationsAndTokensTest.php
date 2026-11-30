@@ -24,6 +24,7 @@ class InvitationsAndTokensTest extends TestCase
     {
         parent::defineEnvironment($app);
         $app['config']->set('foundation.mcp.tokens.routes', true);
+        $app['config']->set('foundation.mcp.access', 'users');
         $app['config']->set('auth.providers.users.model', TokenUser::class);
     }
 

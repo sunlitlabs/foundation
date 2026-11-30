@@ -8,10 +8,10 @@
     $user = auth()->user();
     $tokens = $user && method_exists($user, 'tokens') ? $user->tokens()->latest()->get() : collect();
     $plainToken = session('foundation.access_token');
-    $endpoint ??= \Sunlit\Foundation\Mcp\McpOAuth::rootUrl().'/mcp';
+    $endpoint ??= \Sunlit\Foundation\Mcp\McpOAuth::serverUrl() ?? \Sunlit\Foundation\Mcp\McpOAuth::rootUrl().'/mcp';
     $writeAbility = 'write';
 @endphp
-@if ($user && \Illuminate\Support\Facades\Route::has('foundation.access-tokens.store'))
+@if ($user && \Illuminate\Support\Facades\Route::has('foundation.access-tokens.store') && \Sunlit\Foundation\Mcp\McpOAuth::allows($user))
 <section id="access-tokens" {{ $attributes->merge(['class' => 'scroll-mt-24 space-y-6']) }}>
     <header>
         <h2 class="text-lg font-medium text-gray-900">{{ $title }}</h2>

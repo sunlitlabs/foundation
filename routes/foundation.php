@@ -57,7 +57,7 @@ if (\Sunlit\Foundation\Mcp\McpOAuth::enabled()) {
     });
 }
 
-if (config('foundation.mcp.tokens.routes')) {
+if (config('foundation.mcp.tokens.routes') || \Sunlit\Foundation\Mcp\McpOAuth::adminPageEnabled()) {
     Route::middleware(['web', 'auth'])->group(function () {
         $path = trim((string) config('foundation.mcp.tokens.path', 'access-tokens'), '/');
         Route::post($path, [AccessTokenController::class, 'store'])->middleware('throttle:20,1')->name('foundation.access-tokens.store');
@@ -80,5 +80,12 @@ if (config('foundation.admin.routes')) {
         Route::get($path.'/users', [SystemAdminController::class, 'users'])->name('foundation.admin.users');
         Route::post($path.'/users/{user}/admin', [SystemAdminController::class, 'toggleAdmin'])->middleware('throttle:30,1')->name('foundation.admin.users.admin');
         Route::post($path.'/users/{user}/approve', [SystemAdminController::class, 'approve'])->middleware('throttle:30,1')->name('foundation.admin.users.approve');
+    });
+}
+
+if (\Sunlit\Foundation\Mcp\McpOAuth::adminPageEnabled()) {
+    Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
+        Route::get(trim((string) config('foundation.mcp.admin_page_path', 'admin/system/ai'), '/'), \Sunlit\Foundation\Http\Controllers\McpAdminController::class)
+            ->name('foundation.admin.mcp');
     });
 }

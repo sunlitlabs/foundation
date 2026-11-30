@@ -86,6 +86,10 @@ class FoundationServiceProvider extends ServiceProvider
 
         McpOAuth::configure($this->app->make('config'));
         McpOAuth::boot();
+
+        if (McpOAuth::adminPageEnabled()) {
+            $this->app->make(Admins::class)->link(__('AI access (MCP)'), 'foundation.admin.mcp', __('The MCP server address, your tokens, and how to connect Claude, ChatGPT and other AI agents.'));
+        }
         Event::listen(RouteMatched::class, function (RouteMatched $event) {
             $route = $event->route;
             if (McpOAuth::enabled() && (str_starts_with((string) $route->getName(), 'mcp.oauth.') || str_starts_with((string) $route->getName(), 'passport.') || in_array(EnsureMcpToken::class, $route->middleware(), true))) {
