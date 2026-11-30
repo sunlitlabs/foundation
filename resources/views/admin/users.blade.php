@@ -28,15 +28,15 @@
                 @forelse ($users as $user)
                     @php($isAdmin = $admins->check($user))
                     @php($waiting = $approval && $user->approved_at === null && ! $isAdmin)
-                    <li class="flex flex-wrap items-center gap-3 px-4 py-3">
-                        <div class="min-w-0 flex-1">
+                    <li class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+                        <div class="min-w-0 sm:flex-1">
                             <p class="truncate font-medium text-gray-900">
                                 {{ $user->name }}
                                 @if ($isAdmin)
-                                    <span class="ms-1 rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700">{{ __('System admin') }}</span>
+                                    <x-foundation::badge class="ms-1">{{ __('System admin') }}</x-foundation::badge>
                                 @endif
                                 @if ($waiting)
-                                    <span class="ms-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">{{ __('Waiting') }}</span>
+                                    <x-foundation::badge tone="warning" class="ms-1">{{ __('Waiting') }}</x-foundation::badge>
                                 @endif
                                 @if ($user->is(auth()->user()))
                                     <span class="ms-1 text-xs font-normal text-gray-500">{{ __('(you)') }}</span>
@@ -44,7 +44,7 @@
                             </p>
                             <p class="truncate text-sm text-gray-500">{{ $user->email }}</p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex shrink-0 flex-wrap gap-2">
                             @if ($waiting)
                                 <form method="POST" action="{{ route('foundation.admin.users.approve', $user->getKey()) }}">
                                     @csrf
