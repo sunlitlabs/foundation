@@ -41,11 +41,10 @@
             <div class="flex flex-wrap items-center gap-3">
                 <p @class(['font-mono text-2xl font-semibold tracking-widest', 'text-gray-900' => $enabled, 'text-gray-400 line-through' => ! $enabled])>{{ $code }}</p>
                 @if ($enabled)
-                    <button type="button"
-                            class="inline-flex min-h-11 items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2"
+                    <x-foundation::button variant="secondary"
                             x-on:click="navigator.share ? navigator.share({ title: {{ \Illuminate\Support\Js::from($shareTitle) }}, text: {{ \Illuminate\Support\Js::from($shareText ?? __('Join me on :app', ['app' => config('app.name')])) }}, url: {{ \Illuminate\Support\Js::from($url) }} }).catch(() => {}) : (navigator.clipboard?.writeText({{ \Illuminate\Support\Js::from($url) }}), copied = true, setTimeout(() => copied = false, 2000))">
                         <span x-show="! copied">{{ __('Share link') }}</span><span x-show="copied" x-cloak>{{ __('Link copied') }}</span>
-                    </button>
+                    </x-foundation::button>
                 @endif
             </div>
 

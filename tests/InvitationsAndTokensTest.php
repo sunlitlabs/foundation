@@ -130,6 +130,26 @@ class InvitationsAndTokensTest extends TestCase
         $this->assertSame(1, $ann->tokens()->count());
     }
 
+    public function test_buttons_use_the_apps_own_button_components_when_it_has_them(): void
+    {
+        $this->assertStringContainsString('bg-gray-800', Blade::render('<x-foundation::button>Go</x-foundation::button>'));
+
+        $dir = sys_get_temp_dir().'/foundation-views-'.uniqid();
+        mkdir($dir.'/components', 0777, true);
+        file_put_contents($dir.'/components/primary-button.blade.php', '<button {{ $attributes->merge([\'type\' => \'submit\', \'class\' => \'app-primary\']) }}>{{ $slot }}</button>');
+        file_put_contents($dir.'/components/secondary-button.blade.php', '<button {{ $attributes->merge([\'type\' => \'button\', \'class\' => \'app-secondary\']) }}>{{ $slot }}</button>');
+        app('view')->addLocation($dir);
+
+        $primary = Blade::render('<x-foundation::button>Go</x-foundation::button>');
+        $this->assertStringContainsString('app-primary', $primary);
+        $this->assertStringContainsString('type="submit"', $primary);
+
+        $secondary = Blade::render('<x-foundation::button variant="secondary" x-on:click="go()">Copy</x-foundation::button>');
+        $this->assertStringContainsString('app-secondary', $secondary);
+        $this->assertStringContainsString('x-on:click="go()"', $secondary);
+        $this->assertStringNotContainsString('bg-gray-800', $secondary);
+    }
+
     protected function defineRoutes($router): void
     {
         $router->get('/tokens-page', fn () => Blade::render('<x-foundation::access-tokens />'))->middleware('web');

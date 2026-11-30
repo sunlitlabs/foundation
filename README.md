@@ -69,6 +69,8 @@ Swap one piece at a time and keep the app's tests green:
 - The README says the app is built on sunlitlabs/foundation, and so does the GitHub description.
 - Nothing in the app duplicates the "What's inside" table. Leftovers are deleted or logged as shared candidates.
 - `php artisan foundation:sync --check` passes (CI can run it), and `foundation:doctor` is clean in the Docker image.
+- Tailwind scans the package's views, so the classes its components use get compiled. Add `'./vendor/sunlitlabs/foundation/resources/views/**/*.blade.php'` to `content` in `tailwind.config.js` (Tailwind 3), or `@source '../../vendor/sunlitlabs/foundation/resources/views';` to `app.css` (Tailwind 4).
+- Package screens render the app's own `x-primary-button` / `x-secondary-button` (Breeze names) when they exist, through `<x-foundation::button>`, so they pick up the app's theme. Without them they fall back to neutral gray buttons.
 
 ## Docker
 

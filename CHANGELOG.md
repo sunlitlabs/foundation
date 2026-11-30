@@ -2,6 +2,13 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.8.1 - 2026-11-29
+
+From Printshop adopting v1.8.
+
+- `<x-foundation::button variant="primary|secondary">` renders the app's own `x-primary-button` / `x-secondary-button` when they exist (neutral fallback otherwise). The access-tokens, invite-card and OAuth consent screens use it, so their buttons match each app's theme.
+- README adoption checklist: add the package views to Tailwind's content (or `@source`) so the components' classes compile.
+
 ## v1.8.0 - 2026-11-29
 
 Join codes and the personal access tokens UI, extracted from Haven and Tabletop Hub (shared-candidate #2, and the tokens part of #4).

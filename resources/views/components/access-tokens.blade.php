@@ -28,10 +28,9 @@
             <div class="flex items-center gap-2">
                 <input type="text" readonly value="{{ $plainToken }}" x-ref="token" aria-label="{{ __('New token') }}"
                        class="min-w-0 flex-1 rounded-md border-gray-200 bg-white font-mono text-xs">
-                <button type="button" x-on:click="navigator.clipboard.writeText($refs.token.value); copied = true"
-                        class="inline-flex min-h-11 items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm hover:bg-gray-50">
+                <x-foundation::button variant="secondary" x-on:click="navigator.clipboard.writeText($refs.token.value); copied = true">
                     <span x-show="! copied">{{ __('Copy') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
-                </button>
+                </x-foundation::button>
             </div>
         </div>
     @endif
@@ -58,9 +57,7 @@
                 <span class="block text-xs text-gray-500">{{ __('Without this the token is read-only.') }}</span>
             </span>
         </label>
-        <button type="submit" class="inline-flex min-h-11 items-center rounded-md border border-transparent bg-gray-800 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
-            {{ __('Create token') }}
-        </button>
+        <x-foundation::button>{{ __('Create token') }}</x-foundation::button>
     </form>
 
     @if ($tokens->isNotEmpty())
