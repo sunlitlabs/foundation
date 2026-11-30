@@ -11,7 +11,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 MCP becomes a system admin function by default, and admins get an AI access page.
 
-- **Behaviour change:** `foundation.mcp.access` defaults to `'admins'`. Only system admins can call the MCP endpoint (others get `403 access_denied`), create personal tokens, or approve an AI app on the OAuth consent screen. Apps whose MCP tools are for everyone set `'mcp' => ['access' => 'users']` to keep the previous behaviour (Haven does; Printshop chose admins only).
+- **Behaviour change:** `foundation.mcp.access` defaults to `'admins'`. Only system admins can call the MCP endpoint (others get `403 access_denied`), create personal tokens, or approve an AI app on the OAuth consent screen. Apps whose MCP tools are for everyone set `'mcp' => ['access' => 'users']` to keep the previous behaviour (Haven does; Printshop and Tabletop Hub chose admins only).
 - **System → AI access (MCP)** (`/admin/system/ai`, `foundation.admin.mcp`, on with `foundation.admin.routes`, off with `mcp.admin_page => false`): the server address, who can use it, OAuth status, connected apps, the admin's tokens, and copy-paste steps for Claude, Claude Code, ChatGPT, Codex CLI, Cursor, VS Code, Gemini CLI and other clients.
 - `<x-foundation::mcp-connect />`: the same connection steps, for apps that offer MCP on their own page.
 - `McpOAuth::access()`, `allows($user)`, `serverUrl()` and `adminPageEnabled()`. `foundation.mcp.url` overrides the address shown. `<x-foundation::access-tokens />` shows the real MCP address, and nothing at all for people who may not use MCP. The token routes are registered whenever the AI access page is on.
