@@ -78,6 +78,22 @@ class SystemAdminTest extends TestCase
         $this->artisan('foundation:admin', ['email' => $other->email])->assertFailed();
     }
 
+    public function test_apps_can_hide_the_users_card_and_theme_the_badges(): void
+    {
+        $admin = $this->makeUser(['is_admin' => true]);
+        config(['foundation.admin.users_link' => false]);
+        $this->actingAs($admin)->get('/admin/system')->assertOk()->assertDontSee('Users and system admins');
+
+        $this->assertStringContainsString('bg-gray-100', Blade::render('<x-foundation::badge>Admin</x-foundation::badge>'));
+
+        $dir = sys_get_temp_dir().'/foundation-badge-'.uniqid();
+        mkdir($dir.'/components', 0777, true);
+        file_put_contents($dir.'/components/badge.blade.php', '@props([\'tone\' => \'brand\'])<span class="app-badge-{{ $tone }}">{{ $slot }}</span>');
+        app('view')->addLocation($dir);
+
+        $this->actingAs($admin)->get('/admin/system/users')->assertSee('app-badge-brand', false)->assertDontSee('bg-indigo-50', false);
+    }
+
     public function test_the_command_grants_lists_and_revokes_but_keeps_one_admin(): void
     {
         $ann = $this->makeUser(['email' => 'ann@example.test']);

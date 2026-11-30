@@ -29,7 +29,9 @@ class SystemAdminController extends Controller
             array_unshift($links, ['label' => __('Connected apps'), 'url' => route('foundation.connected-apps.admin'), 'description' => __('AI apps people connected over OAuth, and blocking them.')]);
         }
 
-        array_unshift($links, ['label' => __('Users and system admins'), 'url' => route('foundation.admin.users'), 'description' => __('Everyone with an account, and who can manage the whole system.')]);
+        if (config('foundation.admin.users_link', true)) {
+            array_unshift($links, ['label' => __('Users and system admins'), 'url' => route('foundation.admin.users'), 'description' => __('Everyone with an account, and who can manage the whole system.')]);
+        }
 
         return view('foundation::admin.system', [
             'layout' => self::layout(),

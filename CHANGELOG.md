@@ -2,6 +2,14 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.9.1 - 2026-11-29
+
+From Printshop adopting v1.9.
+
+- `/admin/system/users` rows stack the buttons under the name on phones, so names and emails aren't cut off.
+- `<x-foundation::badge tone="brand|warning|neutral">` renders the app's own `x-badge` when it has one (neutral gray fallback, no more indigo). The users page uses it for "System admin" and "Waiting".
+- `foundation.admin.users_link => false` hides the package's "Users and system admins" card on the System page, for apps that link their own users page there.
+
 ## v1.9.0 - 2026-11-29
 
 System admin area and a version readout.
