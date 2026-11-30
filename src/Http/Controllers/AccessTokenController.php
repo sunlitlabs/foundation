@@ -14,6 +14,8 @@ class AccessTokenController
 {
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(\Sunlit\Foundation\Mcp\McpOAuth::allows($request->user()), 403);
+
         $validated = $request->validateWithBag('accessToken', [
             'token_name' => ['required', 'string', 'max:100'],
             'can_write' => ['nullable', 'boolean'],

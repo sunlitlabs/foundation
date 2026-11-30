@@ -204,6 +204,12 @@ The defaults are deliberately conservative:
 - Registration, token and authorization requests are rate limited per IP, and the MCP endpoint per user.
 - There is one scope, `mcp:use`, which is also the default when a client asks for none. An OAuth token without it gets `403 insufficient_scope`.
 
+### Who can use it, and the AI access page
+
+MCP is a **system admin function by default** (`foundation.mcp.access => 'admins'`). Only system admins can call the endpoint (others get `403 access_denied`), create personal tokens, or approve an AI app on the OAuth consent screen. Set `'mcp' => ['access' => 'users']` to let every signed-in person connect an agent as themselves. That suits apps whose tools work on each person's own data, such as Haven's homesteads.
+
+With `foundation.admin.routes` on, admins get **System → AI access (MCP)** at `/admin/system/ai` (`foundation.admin.mcp`). It shows the server address with a copy button, who can use the server, whether OAuth sign-in is on, a link to connected apps, and the admin's own tokens. It also has copy-paste steps for **Claude** (web, desktop, mobile), **Claude Code**, **ChatGPT**, **Codex CLI**, **Cursor**, **VS Code**, **Gemini CLI** and any other MCP client. The steps include the real address, and a token just created is filled into them. Apps that offer MCP somewhere else set `'mcp' => ['admin_page' => false]` and can use `<x-foundation::mcp-connect />` (the same instructions) on their own page. The address is `APP_URL` plus the path given to `Foundation::mcp()`, or `foundation.mcp.url`.
+
 Discovery and OAuth URLs are always built from `APP_URL`, never from the incoming request. Behind a TLS-terminating proxy or Cloudflare, the documents still say `https://your-host`. Set `TRUSTED_PROXIES` as usual (`Foundation::trustProxies()`) so the rest of the app sees https too.
 
 ### Opting in
@@ -233,6 +239,8 @@ The User model keeps Sanctum's `HasApiTokens`; Passport's trait isn't needed. Pa
 1. In Claude, open **Settings → Connectors → Add custom connector**.
 2. Enter `https://<app-host>/mcp` and choose **Connect**.
 3. Sign in to the app if asked, then choose **Authorize** on the consent screen.
+
+For other agents, see System → AI access in the app. It shows each one's steps with the real address filled in.
 
 To disconnect, remove the connector in Claude, or use **Disconnect** under Connected apps on your profile.
 

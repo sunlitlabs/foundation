@@ -199,6 +199,49 @@ final class McpOAuth
         $client?->forceFill(['revoked' => true])->save();
     }
 
+    /** Who may use the MCP server: 'admins' (default) or 'users'. */
+    public static function access(): string
+    {
+        return config('foundation.mcp.access', 'admins') === 'users' ? 'users' : 'admins';
+    }
+
+    /** May this person use the MCP server (call it, make tokens for it, connect an agent)? */
+    public static function allows(?object $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return self::access() === 'users' || app(\Sunlit\Foundation\Admin\Admins::class)->check($user);
+    }
+
+    /**
+     * The public address of the app's MCP server: foundation.mcp.url, else APP_URL plus the path of
+     * the first route registered with Foundation::mcp() (works with cached routes). Null if none.
+     */
+    public static function serverUrl(): ?string
+    {
+        $configured = trim((string) config('foundation.mcp.url', ''));
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        foreach (\Illuminate\Support\Facades\Route::getRoutes()->getRoutes() as $route) {
+            if (in_array(\Sunlit\Foundation\Http\Middleware\EnsureMcpToken::class, $route->middleware(), true)) {
+                return self::rootUrl().'/'.ltrim($route->uri(), '/');
+            }
+        }
+
+        return null;
+    }
+
+    /** Whether the System admin > AI access page is registered. */
+    public static function adminPageEnabled(): bool
+    {
+        return (bool) config('foundation.admin.routes') && (bool) config('foundation.mcp.admin_page', true) && class_exists(\Laravel\Mcp\Server::class);
+    }
+
     /** A Blade layout component from config (guest_layout / app_layout) if the app has it, else the package layout. */
     public static function layout(string $which): string
     {
