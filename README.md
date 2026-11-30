@@ -119,6 +119,18 @@ $sms->send($phone, 'Pickup moved to Friday.');   // only if confirmed
 $sms->optOut($phone, 'web');                     // a "texts off" switch
 ```
 
+**Answering replies.** To ask people questions by text ("Reply YES 12 to take the shift"), register a handler, for example in a service provider's `boot()`. It sees texts from confirmed numbers only, after STOP and HELP are handled, and START/UNSTOP never reach it. Return the reply text, `''` to claim the text without replying, or `null` to pass to the next handler (and finally to foundation's own YES/"already confirmed" reply). `$message->from` is E.164, `text()` is the trimmed body, and `keyword()` is the first word in capitals.
+
+```php
+app(Sms::class)->onReply(function (InboundMessage $message, SmsConsent $consent): ?string {
+    if (! in_array($message->keyword(), ['YES', 'NO'], true)) {
+        return null;
+    }
+    // find the open offer for $consent->owner, accept or decline it...
+    return 'Thanks, you have the 9am shift.';
+});
+```
+
 Give the User model `use Sunlit\Foundation\Sms\Concerns\ReceivesTexts;` (with `phone` fillable). It adds `smsConsent()`, `wantsText()` and `routeNotificationForSms()`, reading the `phone` column (set `$smsPhoneColumn` to use another).
 
 Set up: `php artisan foundation:install --sms` (publishes the `sms_consents` and `users.phone` migrations), then in `config/foundation.php` set `'sms' => ['routes' => true]` and point the provider's incoming-message webhook at `POST /sms/inbound`. Env: `SMS_DRIVER`, `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_FROM`), `SMS_PROGRAM_NAME`. Every message's wording is in `foundation.sms.messages`.

@@ -12,6 +12,12 @@ final class InboundMessage
         public readonly string $body,
     ) {}
 
+    /** The whole text, trimmed. */
+    public function text(): string
+    {
+        return trim($this->body);
+    }
+
     /** The first word, upper-cased and stripped of punctuation: "yes!" is YES. */
     public function keyword(): string
     {
