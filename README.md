@@ -12,7 +12,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 |---|---|
 | **Site admins** | `Admins` (boolean column, default `is_admin`, or a custom resolver), the `admin` gate, the `admin` middleware (404 for non-admins), the `HasAdminFlag` trait (`$user->isAdmin()`), `isLast()` to protect the last admin, an opt-in system admin area (versions, health checks, who is an admin) and `php artisan foundation:admin` (see [System admin](#system-admin-and-version-readout)) |
 | **Version readout** | `<x-foundation::version />`: which build of the app and of foundation is running |
-| **First-run setup** | `SetupState` + the `foundation.setup` middleware: every page redirects to `/setup` until an admin exists. Completion is cached forever once true and never cached while false. |
+| **First-run setup** | `SetupState` + the `foundation.setup` middleware: every page redirects to `/setup` until an admin exists. Completion is cached forever once true and never cached while false. An optional setup page (`setup.routes`) creates the first system admin, and apps add questions with `SetupWizard`. |
 | **Settings** | `SettingsStore`: an install-wide key/value table (JSON or raw values), config defaults, per-process and cache memoisation, and `flush()` for long-running loops |
 | **Extensions** | `HookRegistry`, `ExtensionHooks` and `SettingDefinition`: filter/action hooks for per-tenant modules and plugins, which run only where the extension is enabled (Haven's modules, Tabletop Hub's plugins) |
 | **Site extensions** | `SiteExtensionManager` and the `foundation.extension` middleware: install-wide modules for single-site apps (see [Site extensions](#site-extensions-single-site-apps)) |
@@ -256,12 +256,51 @@ Single-use invitation links that carry a role (Haven's `Invitation`) stay in the
 A **system admin** manages the whole install, above any homestead, campaign or team admin. It is the same flag the `admin` gate and middleware already check (`foundation.admin.column`, `is_admin` by default, or `Admins::resolveUsing()`).
 
 - **Turn on the pages**: `'admin' => ['routes' => true]`. Admins get `/admin/system` (`foundation.admin`): links to the app's admin screens, the app and foundation versions, PHP/Laravel/database facts, and the `foundation:doctor` checks. `/admin/system/users` (`foundation.admin.users`) lists everyone, with search, and grants or removes system admin. It never removes the last admin or your own rights. It also approves waiting accounts when the users table has `approved_at`. Everyone else gets a 404. Change the prefix with `foundation.admin.path` and the layout with `foundation.admin.layout`. An app that keeps its own users page links it with `Admins::link()` and sets `foundation.admin.users_link` to false. Badges use the app's `x-badge` (given a `tone` of brand, warning or neutral) when it has one.
+- **Grant and revoke in code** with `Admins::grant($user)` and `Admins::revoke($user, $actor)`. They are the same rules as the page and the command: never the last admin, never your own rights, and they approve the account. They throw `CannotChangeAdmin`, whose message is safe to show. An app's own users screen should call these rather than set the column itself.
 - **Link the app's own admin screens** there, in a service provider: `app(Admins::class)->link('Site settings', 'admin.settings', 'Sign-ups and mail.')` (a route name or a URL).
 - **From the command line**: `php artisan foundation:admin you@example.test` grants it (and approves the account), `--revoke` removes it and `--list` lists the admins. It is the way in on a fresh install and the way back in after a lockout. Apps with a custom resolver manage admins their own way, so the toggle and the command are disabled there.
 - **Apps without an admin column** (Tabletop Hub): `php artisan foundation:install --admin` publishes a migration that adds `users.is_admin`.
 - **Link it** from the account menu: `@can('admin') <a href="{{ route('foundation.admin') }}">System admin</a> @endcan`.
 
 `<x-foundation::version />` prints a small line such as "Haven main@3f2a91c · foundation v1.9.0", with the full detail in a tooltip. Put it at the bottom of the sidebar or footer (`name="Haven"`, `:foundation="false"`, plus a `class` for colour). The app version is `APP_VERSION` when it is set, otherwise the branch and commit read from `.git` (git is not run), otherwise the commit Composer recorded. Docker images have no `.git`, so build with `--build-arg APP_VERSION="$(git describe --tags --always)"`. The stubs pass it through, so `APP_VERSION=... docker compose up -d --build` works.
+
+## One-time setup page
+
+`'setup' => ['routes' => true]` serves the first-run page at `foundation.setup.path` (`/setup`, route `foundation.setup`). The `foundation.setup` middleware already sends every request there until an admin exists. The page:
+
+- creates the first account (name, email, password; the email counts as verified) and makes it a **system admin** through `Admins::grant()`;
+- optionally asks for a site name (`setup.site_name_key`, a SettingsStore key) and who can sign up (`setup.registration.key`, with `modes` to offer and a `default`). Leave a key null to skip that question;
+- runs the app's own questions, then signs in and goes to `setup.redirect` (a route name or path). With `close_when_complete`, `/setup` answers 404 afterwards. Otherwise it sends people home.
+
+Apps add questions in a service provider. The view gets `$step` for its heading, and the callback runs in the same transaction as the account:
+
+```php
+app(SetupWizard::class)->section('setup.units', ['units' => ['required', 'in:mm,in']],
+    fn (Model $admin, array $input) => Site::set('display.units', $input['units']));
+```
+
+```blade
+<fieldset>
+    <x-foundation::setup-step :number="$step">Sizes</x-foundation::setup-step>
+    <x-foundation::choice name="units" value="mm" label="Millimetres" :checked="old('units') === 'mm'" />
+</fieldset>
+```
+
+`afterSetup(fn ($admin, $input) => ...)` runs last. The page uses `setup.layout` (Breeze's `guest-layout` by default). It is off by default, so apps with their own `/setup` keep it until they switch. Apps that decide admins with `Admins::resolveUsing()` get a 404 and keep their own.
+
+## Package screens in the app's style
+
+The setup, System and users pages draw with the app's components when it has them, and fall back to neutral gray when it doesn't:
+
+| Package | Uses the app's |
+|---|---|
+| `x-foundation::card` | `x-card` |
+| `x-foundation::page-header` (title, subtitle, eyebrow, `actions` slot) | `x-page-header` |
+| `x-foundation::input`, `x-foundation::field` | `x-text-input` (Breeze) |
+| `x-foundation::button` | `x-primary-button` / `x-secondary-button` |
+| `x-foundation::badge` | `x-badge` (`tone`) |
+
+Two more settings: `--foundation-accent` in the app's CSS colours selected choices and step numbers, for example `:root { --foundation-accent: theme('colors.brand.600') }`. `foundation.ui.page_class` sets the width and padding inside the app layout; use `'max-w-5xl'` when the layout already pads. Package views are only styled once the app's Tailwind `content` includes `./vendor/sunlitlabs/foundation/resources/views/**/*.blade.php`. Rebuild with `npm run build` after updating.
 
 ## Privacy policy and SMS terms
 
