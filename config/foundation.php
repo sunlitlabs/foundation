@@ -60,6 +60,12 @@ return [
     |
     */
 
+    // With an https APP_URL, build every link (pages, Vite assets, mail) from it, so a proxy that
+    // forwards plain http (TRUSTED_PROXIES unset) can't produce http:// CSS links browsers block.
+    'url' => [
+        'force_app_url' => (bool) env('FOUNDATION_FORCE_APP_URL', true),
+    ],
+
     'ui' => [
         // Width and padding inside the app layout. Apps whose layout pads content: 'max-w-5xl'.
         'page_class' => 'mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8',
