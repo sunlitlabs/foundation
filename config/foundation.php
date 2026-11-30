@@ -51,6 +51,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Package screens
+    |--------------------------------------------------------------------------
+    |
+    | The System, users and setup pages use the app's own components when it has
+    | them (x-card, x-page-header, x-text-input, x-primary-button, x-badge). Set
+    | --foundation-accent in the app's CSS for selected states and step numbers.
+    |
+    */
+
+    'ui' => [
+        // Width and padding inside the app layout. Apps whose layout pads content: 'max-w-5xl'.
+        'page_class' => 'mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | First-run setup
     |--------------------------------------------------------------------------
     |
@@ -67,6 +83,25 @@ return [
         // After setup, answer 404 on the setup path instead of showing it again.
         'close_when_complete' => false,
         'cache_key' => 'foundation.setup.complete',
+
+        // The package's setup page at "path": creates the first account as a system admin
+        // (through Admins), saves the answers below, runs the app's SetupWizard sections and
+        // signs in. Off by default, so apps with their own /setup route keep it.
+        'routes' => false,
+        // Blade layout component (Breeze's guest-layout), else the package's plain layout.
+        'layout' => 'guest-layout',
+        // Where to go afterwards: a route name or a path.
+        'redirect' => 'dashboard',
+        // SettingsStore key for "Site name"; null leaves the question out.
+        'site_name_key' => null,
+        'registration' => [
+            // SettingsStore key for "Who can sign up?"; null leaves the question out.
+            'key' => null,
+            // RegistrationMode values to offer; null offers them all.
+            'modes' => null,
+            // Preselected mode; null uses RegistrationMode::default() (invite only).
+            'default' => null,
+        ],
     ],
 
     /*

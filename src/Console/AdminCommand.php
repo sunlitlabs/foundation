@@ -62,13 +62,8 @@ class AdminCommand extends Command
             return self::FAILURE;
         }
 
-        $user->forceFill([$admins->column() => $grant]);
-
-        if ($grant && \Illuminate\Support\Facades\Schema::hasColumn($user->getTable(), 'approved_at')) {
-            $user->approved_at ??= now();
-        }
-
-        $user->save();
+        // No actor: the command line is the way back in, so it may demote anyone but the last admin.
+        $grant ? $admins->grant($user) : $admins->revoke($user);
 
         $this->info($grant ? "{$email} is now a system admin." : "{$email} is no longer a system admin.");
 
