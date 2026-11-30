@@ -2,6 +2,17 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.9.0 - 2026-11-29
+
+System admin area and a version readout.
+
+- `'admin' => ['routes' => true]` adds `/admin/system` (versions, environment, the `foundation:doctor` checks, links to the app's admin screens) and `/admin/system/users` (search, grant or remove system admin, approve waiting accounts). Both are behind the `admin` middleware. Apps add their own screens with `Admins::link($label, $routeOrUrl, $description)`.
+- `php artisan foundation:admin {email} [--revoke] [--list]` grants or removes system admin from the command line. It keeps at least one admin.
+- `foundation:install --admin` publishes an `add_is_admin_to_users_table` migration (tag `foundation-admin-migrations`) for apps without an admin column.
+- `<x-foundation::version />` and `Support\AppVersion`: the app version comes from `APP_VERSION`, then the git checkout (branch@commit), then Composer's root reference. The foundation version is shown too. `foundation.version.app` is the config key.
+- `Doctor::run(except: [...])`, `Admins::hasResolver()`, `Admins::model()` and `McpOAuth::resolveLayout()`.
+- The Docker stubs take an `APP_VERSION` build arg.
+
 ## v1.8.1 - 2026-11-29
 
 From Printshop adopting v1.8.

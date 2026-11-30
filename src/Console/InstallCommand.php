@@ -19,6 +19,7 @@ class InstallCommand extends Command
         {--settings : Publish the settings table migration}
         {--sms : Publish the sms_consents table and users.phone migrations for text messaging}
         {--push : Add the service worker, the push.js device controls and the notification_preferences migration}
+        {--admin : Publish the users.is_admin migration (apps without a site admin column) and turn on the System pages}
         {--mcp-oauth : Publish the Passport tables and keys so Claude can connect to the MCP server with OAuth}
         {--no-dependabot : Skip .github/dependabot.yml}';
 
@@ -52,6 +53,13 @@ class InstallCommand extends Command
             $this->line('  Import ./push in resources/js/app.js, set foundation.push.routes to true, and give the User model');
             $this->line('  HasPushSubscriptions + Sunlit\Foundation\Notifications\Concerns\HasNotificationPreferences');
             $this->line('  (cast notification_preferences to array). Notifications extend Sunlit\Foundation\Notifications\AppNotification.');
+        }
+
+        if ($this->option('admin')) {
+            $this->call('vendor:publish', ['--tag' => 'foundation-admin-migrations']);
+            $this->line("  Set 'admin' => ['routes' => true] in config/foundation.php, run php artisan migrate,");
+            $this->line('  then php artisan foundation:admin you@example.test. Link route(\'foundation.admin\') from the');
+            $this->line("  account menu for @can('admin'), and put <x-foundation::version /> in the sidebar or footer.");
         }
 
         if ($this->option('mcp-oauth')) {

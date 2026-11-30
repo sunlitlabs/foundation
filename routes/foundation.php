@@ -6,6 +6,7 @@ use Sunlit\Foundation\Http\Controllers\ConnectedAppsController;
 use Sunlit\Foundation\Http\Controllers\LegalController;
 use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
 use Sunlit\Foundation\Http\Controllers\SmsController;
+use Sunlit\Foundation\Http\Controllers\SystemAdminController;
 use Sunlit\Foundation\Http\Middleware\EnsureAdmin;
 
 if (config('foundation.sms.routes')) {
@@ -60,5 +61,15 @@ if (config('foundation.mcp.tokens.routes')) {
         $path = trim((string) config('foundation.mcp.tokens.path', 'access-tokens'), '/');
         Route::post($path, [AccessTokenController::class, 'store'])->middleware('throttle:20,1')->name('foundation.access-tokens.store');
         Route::delete($path.'/{token}', [AccessTokenController::class, 'destroy'])->whereNumber('token')->name('foundation.access-tokens.destroy');
+    });
+}
+
+if (config('foundation.admin.routes')) {
+    Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
+        $path = trim((string) config('foundation.admin.path', 'admin/system'), '/');
+        Route::get($path, [SystemAdminController::class, 'index'])->name('foundation.admin');
+        Route::get($path.'/users', [SystemAdminController::class, 'users'])->name('foundation.admin.users');
+        Route::post($path.'/users/{user}/admin', [SystemAdminController::class, 'toggleAdmin'])->middleware('throttle:30,1')->name('foundation.admin.users.admin');
+        Route::post($path.'/users/{user}/approve', [SystemAdminController::class, 'approve'])->middleware('throttle:30,1')->name('foundation.admin.users.approve');
     });
 }

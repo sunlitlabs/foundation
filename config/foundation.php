@@ -20,6 +20,30 @@ return [
         'column' => 'is_admin',
         'gate' => 'admin',
         'deny_status' => 404,
+
+        // The system admin area: a System page (versions, health checks, links to the app's
+        // own admin screens) and Users (grant or remove system admin). Off until turned on.
+        'routes' => false,
+        'path' => 'admin/system',
+        // Null uses the "users" auth provider's model.
+        'user_model' => null,
+        // Blade layout component; null uses foundation.mcp.app_layout (Breeze's app-layout).
+        'layout' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Version readout
+    |--------------------------------------------------------------------------
+    |
+    | <x-foundation::version /> and the System page show this when set (a Docker
+    | build arg or the deploy sets APP_VERSION), else branch@commit read from the
+    | git checkout, else the commit Composer recorded when vendor/ was installed.
+    |
+    */
+
+    'version' => [
+        'app' => env('APP_VERSION'),
     ],
 
     /*
