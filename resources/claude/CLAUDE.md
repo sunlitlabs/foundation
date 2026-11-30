@@ -6,7 +6,7 @@ This app is built on **sunlitlabs/foundation**, the shared baseline for Sunlit L
 
 Before building any of these, use the package version (namespace `Sunlit\Foundation`). If it almost fits, improve the package instead of forking it in the app (see the `sunlit-foundation` skill):
 
-- **Site admins**: `Admins` (`config('foundation.admin.column')`, or `Admins::resolveUsing()`), the `admin` gate, the `admin` route middleware (404 for non-admins), and the `HasAdminFlag` trait.
+- **Site admins**: `Admins` (`config('foundation.admin.column')`, or `Admins::resolveUsing()`), the `admin` gate, the `admin` route middleware (404 for non-admins), the `HasAdminFlag` trait, the System pages (`foundation.admin.routes`, `/admin/system`; add app screens with `Admins::link()`) and `php artisan foundation:admin`. Version line: `<x-foundation::version />`.
 - **First-run setup**: `SetupState` + the `foundation.setup` middleware. "Complete" is cached forever once true and never cached while false.
 - **Install-wide settings**: `SettingsStore` (key/value table, JSON or raw values, config defaults). Use it for anything an admin changes at runtime, because hosted platforms cannot rewrite `.env`.
 - **Tenancy and extensions**: `Tenancy\PermissionRegistry` and the member/role/tenant traits for groups with roles; `Extensions\Extension` + `ExtensionManager` for per-tenant modules and plugins (enable, dependencies, default permissions, settings), with `HookRegistry`, `ExtensionHooks` and `SettingDefinition`. Single-site apps use `Extensions\SiteExtensionManager` instead (install-wide, `foundation.extension:{key}` middleware).

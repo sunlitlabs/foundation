@@ -5,6 +5,9 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile
+      args:
+        # Shown in the version readout: APP_VERSION=$(git describe --tags --always) docker compose up -d --build
+        APP_VERSION: ${APP_VERSION:-}
     image: {{name}}:latest
     restart: unless-stopped
     ports:

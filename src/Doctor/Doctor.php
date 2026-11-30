@@ -28,12 +28,19 @@ class Doctor
         $this->checks[$name] = $check;
     }
 
-    /** @return array<string, Result> */
-    public function run(): array
+    /**
+     * @param  list<string>  $except  check names to skip
+     * @return array<string, Result>
+     */
+    public function run(array $except = []): array
     {
         $results = [];
 
         foreach ($this->builtIn() + $this->checks as $name => $check) {
+            if (in_array($name, $except, true)) {
+                continue;
+            }
+
             try {
                 $outcome = $check();
             } catch (Throwable $e) {

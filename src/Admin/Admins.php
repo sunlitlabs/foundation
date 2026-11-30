@@ -12,12 +12,46 @@ class Admins
 {
     private ?Closure $resolver = null;
 
+    /** @var list<array{label: string, target: string, description: ?string}> */
+    private array $links = [];
+
     /**
      * @param  Closure(object): bool  $resolver
      */
     public function resolveUsing(?Closure $resolver): void
     {
         $this->resolver = $resolver;
+    }
+
+    /** Whether a custom rule decides admins (then the column cannot be toggled from the UI). */
+    public function hasResolver(): bool
+    {
+        return $this->resolver !== null;
+    }
+
+    /**
+     * Add a link to the system admin page (the app's own admin screens: site settings,
+     * modules, ...). $target is a route name or a URL.
+     */
+    public function link(string $label, string $target, ?string $description = null): void
+    {
+        $this->links[] = ['label' => $label, 'target' => $target, 'description' => $description];
+    }
+
+    /** @return list<array{label: string, url: string, description: ?string}> */
+    public function links(): array
+    {
+        return array_map(fn (array $l) => [
+            'label' => $l['label'],
+            'url' => \Illuminate\Support\Facades\Route::has($l['target']) ? route($l['target']) : url($l['target']),
+            'description' => $l['description'],
+        ], $this->links);
+    }
+
+    /** The user model class (foundation.admin.user_model, else the "users" auth provider's). */
+    public function model(): string
+    {
+        return (string) (config('foundation.admin.user_model') ?: config('auth.providers.users.model'));
     }
 
     public function check(?object $user): bool

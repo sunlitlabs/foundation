@@ -10,7 +10,8 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 
 | Area | What you get |
 |---|---|
-| **Site admins** | `Admins` (boolean column, default `is_admin`, or a custom resolver), the `admin` gate, the `admin` middleware (404 for non-admins), the `HasAdminFlag` trait (`$user->isAdmin()`), and `isLast()` to protect the last admin |
+| **Site admins** | `Admins` (boolean column, default `is_admin`, or a custom resolver), the `admin` gate, the `admin` middleware (404 for non-admins), the `HasAdminFlag` trait (`$user->isAdmin()`), `isLast()` to protect the last admin, an opt-in system admin area (versions, health checks, who is an admin) and `php artisan foundation:admin` (see [System admin](#system-admin-and-version-readout)) |
+| **Version readout** | `<x-foundation::version />`: which build of the app and of foundation is running |
 | **First-run setup** | `SetupState` + the `foundation.setup` middleware: every page redirects to `/setup` until an admin exists. Completion is cached forever once true and never cached while false. |
 | **Settings** | `SettingsStore`: an install-wide key/value table (JSON or raw values), config defaults, per-process and cache memoisation, and `flush()` for long-running loops |
 | **Extensions** | `HookRegistry`, `ExtensionHooks` and `SettingDefinition`: filter/action hooks for per-tenant modules and plugins, which run only where the extension is enabled (Haven's modules, Tabletop Hub's plugins) |
@@ -24,7 +25,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
 | **MCP + OAuth** | `Foundation::mcp()` for `routes/ai.php` (Sanctum tokens, plus opt-in OAuth 2.1 on Passport so Claude can add the app as a custom connector), a consent screen, and connected-apps pages for users and admins, and `<x-foundation::access-tokens />` for personal tokens (see [MCP servers and OAuth](#mcp-servers-and-oauth-connect-from-claude)) |
 | **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
-| **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
+| **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend (also shown on the System page) |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
 | **Claude Code** | `php artisan foundation:sync` keeps a managed block in `CLAUDE.md` (workflow, conventions, design, MCP and machine gotchas), the `sunlit-foundation`, `shared-services` and `feature-tracker` skills, and the Boost MCP entry in `.mcp.json` |
 | **Feature tracker** | a prompt for a claude.ai artifact where you add features and sub-features and Claude writes progress (see [Feature tracker](#feature-tracker)) |
@@ -249,6 +250,18 @@ Single-use invitation links that carry a role (Haven's `Invitation`) stay in the
 ## Personal access tokens
 
 `<x-foundation::access-tokens />` is a profile section where people create Sanctum tokens for the MCP server or scripts: read only, or read and write with "Allow changes". The plain token is shown once, and each token can be revoked. Turn on `'mcp' => ['tokens' => ['routes' => true]]`, which adds `POST /access-tokens` and `DELETE /access-tokens/{id}` (web + auth). The User model needs Sanctum's `HasApiTokens`. Abilities come from `foundation.mcp.tokens.read_abilities` / `write_abilities` (default `read` / `read`, `write`). In tools, check them with `McpOAuth::tokenCan($user, 'write')`.
+
+## System admin and version readout
+
+A **system admin** manages the whole install, above any homestead, campaign or team admin. It is the same flag the `admin` gate and middleware already check (`foundation.admin.column`, `is_admin` by default, or `Admins::resolveUsing()`).
+
+- **Turn on the pages**: `'admin' => ['routes' => true]`. Admins get `/admin/system` (`foundation.admin`): links to the app's admin screens, the app and foundation versions, PHP/Laravel/database facts, and the `foundation:doctor` checks. `/admin/system/users` (`foundation.admin.users`) lists everyone, with search, and grants or removes system admin. It never removes the last admin or your own rights. It also approves waiting accounts when the users table has `approved_at`. Everyone else gets a 404. Change the prefix with `foundation.admin.path` and the layout with `foundation.admin.layout`.
+- **Link the app's own admin screens** there, in a service provider: `app(Admins::class)->link('Site settings', 'admin.settings', 'Sign-ups and mail.')` (a route name or a URL).
+- **From the command line**: `php artisan foundation:admin you@example.test` grants it (and approves the account), `--revoke` removes it and `--list` lists the admins. It is the way in on a fresh install and the way back in after a lockout. Apps with a custom resolver manage admins their own way, so the toggle and the command are disabled there.
+- **Apps without an admin column** (Tabletop Hub): `php artisan foundation:install --admin` publishes a migration that adds `users.is_admin`.
+- **Link it** from the account menu: `@can('admin') <a href="{{ route('foundation.admin') }}">System admin</a> @endcan`.
+
+`<x-foundation::version />` prints a small line such as "Haven main@3f2a91c · foundation v1.9.0", with the full detail in a tooltip. Put it at the bottom of the sidebar or footer (`name="Haven"`, `:foundation="false"`, plus a `class` for colour). The app version is `APP_VERSION` when it is set, otherwise the branch and commit read from `.git` (git is not run), otherwise the commit Composer recorded. Docker images have no `.git`, so build with `--build-arg APP_VERSION="$(git describe --tags --always)"`. The stubs pass it through, so `APP_VERSION=... docker compose up -d --build` works.
 
 ## Privacy policy and SMS terms
 

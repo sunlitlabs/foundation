@@ -54,6 +54,11 @@ CMD ["vendor/bin/phpunit"]
 # ---------------------------------------------------------------- runtime (default target, keep last)
 FROM base AS runtime
 
+# The version readout and admin System page show this; .git is not in the image.
+#   docker build --build-arg APP_VERSION="$(git describe --tags --always)" ...
+ARG APP_VERSION=
+ENV APP_VERSION=${APP_VERSION}
+
 ENV APP_NAME="{{Name}}" \
     APP_ENV=production \
     APP_DEBUG=false \

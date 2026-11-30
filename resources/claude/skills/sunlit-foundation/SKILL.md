@@ -15,6 +15,8 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 |---|---|
 | Is this user a site admin? | `app(Admins::class)->check($user)`, `Gate::allows('admin')`, `$user->isAdmin()` (`HasAdminFlag`) |
 | Admin-only routes | `->middleware('admin')`: returns 404 to non-admins (`foundation.admin.deny_status`) |
+| System admin pages / grant an admin | `'admin' => ['routes' => true]` gives `/admin/system` and `/admin/system/users`. List app admin screens with `app(Admins::class)->link('Site settings', 'admin.settings')`. CLI: `php artisan foundation:admin you@example.test [--revoke\|--list]`. Don't build an app-level users/admins page. |
+| Which build is running | `<x-foundation::version name="App" />` in the sidebar or footer. Set `APP_VERSION` in Docker builds. |
 | Different admin rule | `app(Admins::class)->resolveUsing(fn ($user) => $user->role === 'admin')` in a provider |
 | First-run wizard | `foundation.setup` middleware on the web group, plus your own `/setup` page that creates the first admin. Call `SetupState::markComplete()` after creating it. `completeUsing()` changes the rule. |
 | Runtime settings | `app(SettingsStore::class)->get/set/many/forget/flush()`. Configure the table, encoding and defaults in `config/foundation.php`. |
