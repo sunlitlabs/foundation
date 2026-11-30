@@ -83,6 +83,7 @@ class Doctor
                     ? Result::warn("APP_URL is {$url}: links in e-mails and notifications will point at localhost.")
                     : Result::ok($url);
             },
+            'HTTPS links' => fn () => \Sunlit\Foundation\Support\PublicUrl::check(),
             'Database' => function () {
                 DB::connection()->getPdo();
 

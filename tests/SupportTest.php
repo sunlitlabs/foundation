@@ -34,6 +34,20 @@ class SupportTest extends TestCase
         $this->get('/page')->assertHeaderMissing('Content-Security-Policy');
     }
 
+    public function test_an_https_app_url_is_used_for_links_behind_a_plain_http_proxy(): void
+    {
+        config(['app.url' => 'https://app.example.test']);
+        \Sunlit\Foundation\Support\PublicUrl::apply();
+
+        // The request arrives as plain http (a proxy without TRUSTED_PROXIES).
+        $this->get('http://203.0.113.5/');
+        $this->assertSame('https://app.example.test/build/app.css', asset('build/app.css'));
+        $this->assertSame('ok', \Sunlit\Foundation\Support\PublicUrl::check()->status);
+
+        config(['foundation.url.force_app_url' => false]);
+        $this->assertSame('warn', \Sunlit\Foundation\Support\PublicUrl::check()->status);
+    }
+
     public function test_proxy_lists_are_parsed(): void
     {
         $this->assertNull(Foundation::proxies(''));
