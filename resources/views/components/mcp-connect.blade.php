@@ -136,7 +136,7 @@
                                 <span x-show="! copied">{{ __('Copy') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
                             </button>
                         </div>
-                        <pre class="overflow-x-auto rounded-lg bg-gray-900 p-3 text-xs leading-relaxed text-gray-100"><code x-ref="code">{{ $text }}</code></pre>
+                        <pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-3 text-xs leading-relaxed text-gray-100"><code x-ref="code">{{ $text }}</code></pre>
                     </div>
                 @endforeach
             </div>
