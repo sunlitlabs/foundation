@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.13.0 - 2026-11-30
+
+- **Apps can answer text replies:** `Sms::onReply(fn (InboundMessage $message, SmsConsent $consent) => ?string)`. Handlers see texts from confirmed numbers only, after STOP and HELP; START/UNSTOP never reach them. The first non-null answer is the reply (`''` claims the text without replying). Before, YES from a confirmed number always got the "already confirmed" reply, so an app couldn't ask its own YES/NO questions. For Haven's shift offers.
+- `InboundMessage::text()`: the trimmed body.
+
 ## v1.12.0 - 2026-11-30
 
 - **https links behind any proxy:** when `APP_URL` is https, every generated link (pages, Vite CSS and JS, mail) is built from it (`URL::forceRootUrl` + `forceScheme`). Before, a proxy forwarding plain http with `TRUSTED_PROXIES` unset made Laravel write `http://` asset links, which browsers block, so pages showed with no CSS (found on Printshop's setup page). `foundation.url.force_app_url` / `FOUNDATION_FORCE_APP_URL=false` turns it off. Apps with their own copy (Printshop's `PublicUrl`) can delete it.
