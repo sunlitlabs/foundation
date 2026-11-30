@@ -84,6 +84,63 @@ class Admins
     }
 
     /**
+     * Make an account a system admin. Apps that approve accounts also approve it, so a new
+     * admin can always sign in. Use this rather than setting the column yourself.
+     *
+     * @throws CannotChangeAdmin when the app decides admins with its own rule
+     */
+    public function grant(\Illuminate\Database\Eloquent\Model $user): void
+    {
+        $this->ensureToggleable();
+
+        $user->forceFill([$this->column() => true]);
+
+        if ($this->hasApproval($user)) {
+            $user->forceFill(['approved_at' => $user->getAttribute('approved_at') ?? now()]);
+        }
+
+        $user->save();
+    }
+
+    /**
+     * Remove system admin. Never removes the last admin, and never your own rights ($actor),
+     * so an install can't lock itself out from the web.
+     *
+     * @throws CannotChangeAdmin
+     */
+    public function revoke(\Illuminate\Database\Eloquent\Model $user, ?object $actor = null): void
+    {
+        $this->ensureToggleable();
+
+        if (! $this->check($user)) {
+            return;
+        }
+
+        if ($actor instanceof \Illuminate\Database\Eloquent\Model && $user->is($actor)) {
+            throw new CannotChangeAdmin(__('You cannot remove your own system admin rights. Ask another admin, or use php artisan foundation:admin.'));
+        }
+
+        if ($this->isLast($user, $user::class)) {
+            throw new CannotChangeAdmin(__('There must always be at least one system admin.'));
+        }
+
+        $user->forceFill([$this->column() => false])->save();
+    }
+
+    /** Whether the users table has approved_at (accounts wait for an admin before signing in). */
+    public function hasApproval(\Illuminate\Database\Eloquent\Model $user): bool
+    {
+        return \Illuminate\Support\Facades\Schema::hasColumn($user->getTable(), 'approved_at');
+    }
+
+    private function ensureToggleable(): void
+    {
+        if ($this->hasResolver()) {
+            throw new CannotChangeAdmin(__('This app decides who is a system admin with its own rule, so it is managed elsewhere.'));
+        }
+    }
+
+    /**
      * Whether removing admin rights from (or deleting) this user would leave no admin.
      *
      * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model

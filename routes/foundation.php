@@ -5,6 +5,7 @@ use Sunlit\Foundation\Http\Controllers\AccessTokenController;
 use Sunlit\Foundation\Http\Controllers\ConnectedAppsController;
 use Sunlit\Foundation\Http\Controllers\LegalController;
 use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
+use Sunlit\Foundation\Http\Controllers\SetupController;
 use Sunlit\Foundation\Http\Controllers\SmsController;
 use Sunlit\Foundation\Http\Controllers\SystemAdminController;
 use Sunlit\Foundation\Http\Middleware\EnsureAdmin;
@@ -61,6 +62,14 @@ if (config('foundation.mcp.tokens.routes')) {
         $path = trim((string) config('foundation.mcp.tokens.path', 'access-tokens'), '/');
         Route::post($path, [AccessTokenController::class, 'store'])->middleware('throttle:20,1')->name('foundation.access-tokens.store');
         Route::delete($path.'/{token}', [AccessTokenController::class, 'destroy'])->whereNumber('token')->name('foundation.access-tokens.destroy');
+    });
+}
+
+if (config('foundation.setup.routes')) {
+    Route::middleware('web')->group(function () {
+        $path = trim((string) config('foundation.setup.path', 'setup'), '/');
+        Route::get($path, [SetupController::class, 'show'])->name('foundation.setup');
+        Route::post($path, [SetupController::class, 'store'])->middleware('throttle:10,1')->name('foundation.setup.store');
     });
 }
 

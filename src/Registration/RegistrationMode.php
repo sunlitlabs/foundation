@@ -30,6 +30,17 @@ enum RegistrationMode: string
         };
     }
 
+    /** One plain sentence for choosing a mode (the setup page, settings screens). */
+    public function description(): string
+    {
+        return match ($this) {
+            self::Open => 'Anyone who finds the site can make an account.',
+            self::Approval => 'Anyone can ask for an account; an admin lets them in.',
+            self::InviteOnly => 'Only people with an invitation can make an account.',
+            self::Closed => 'Nobody can sign up. Admins add people themselves.',
+        };
+    }
+
     /** The safe default for a public deployment: never open by accident. */
     public static function default(): self
     {

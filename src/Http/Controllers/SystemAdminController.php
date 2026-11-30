@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Sunlit\Foundation\Admin\Admins;
+use Sunlit\Foundation\Admin\CannotChangeAdmin;
 use Sunlit\Foundation\Doctor\Doctor;
 use Sunlit\Foundation\Mcp\McpOAuth;
 use Sunlit\Foundation\Support\AppVersion;
@@ -86,28 +87,15 @@ class SystemAdminController extends Controller
         abort_if($admins->hasResolver(), 404);
 
         $target = $this->find($admins, $user);
-        $column = $admins->column();
+        $granting = ! $admins->check($target);
 
-        if ($admins->check($target)) {
-            if ($target->is($request->user())) {
-                return back()->withErrors(['users' => __('You cannot remove your own system admin rights. Ask another admin, or use php artisan foundation:admin.')]);
-            }
-
-            if ($admins->isLast($target, $admins->model())) {
-                return back()->withErrors(['users' => __('There must always be at least one system admin.')]);
-            }
+        try {
+            $granting ? $admins->grant($target) : $admins->revoke($target, $request->user());
+        } catch (CannotChangeAdmin $e) {
+            return back()->withErrors(['users' => $e->getMessage()]);
         }
 
-        $target->forceFill([$column => ! $admins->check($target)]);
-
-        // A new admin can always sign in, in apps that approve accounts.
-        if ($target->{$column} && Schema::hasColumn($target->getTable(), 'approved_at')) {
-            $target->approved_at ??= now();
-        }
-
-        $target->save();
-
-        return back()->with('status', $target->{$column}
+        return back()->with('status', $granting
             ? __(':name is now a system admin.', ['name' => $target->name])
             : __(':name is no longer a system admin.', ['name' => $target->name]));
     }

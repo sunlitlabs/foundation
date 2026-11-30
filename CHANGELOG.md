@@ -2,6 +2,16 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.10.0 - 2026-11-29
+
+One-time setup in the package, and the system admin screens redrawn.
+
+- **Setup page** (`'setup' => ['routes' => true]`, off by default): creates the first account as a system admin through `Admins::grant()`, optionally asks for the site name and sign-up mode (`setup.site_name_key`, `setup.registration.*`, both SettingsStore keys), runs the app's own questions (`SetupWizard::section()`, `afterSetup()`), signs in and closes. Refused (404) for apps with `Admins::resolveUsing()`.
+- **`Admins::grant()` / `Admins::revoke($user, $actor)`** and `CannotChangeAdmin`: one place for the rules (never the last admin, never your own rights, approve new admins). The System users page and `foundation:admin` use them.
+- **System page redesign**: a health summary at the top (problems listed first), the app's screens as tappable rows, the install facts in a compact grid and the checks with problems first. The users page has avatars and a back link, and both pages match the app's look.
+- **Components that take on the app's style**: `x-foundation::card`, `page-header`, `input`, `field`, `choice`, `setup-step`, `flash`, `page`. Each one uses the app's `x-card` / `x-page-header` / `x-text-input` when it has one. `--foundation-accent` sets the accent colour, and `foundation.ui.page_class` sets the width and padding.
+- `RegistrationMode::description()`.
+
 ## v1.9.1 - 2026-11-29
 
 From Printshop adopting v1.9.
