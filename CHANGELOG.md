@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.10.1 - 2026-11-29
+
+From Tabletop Hub's live deploy.
+
+- Dockerfile stub: the composer `vendor` stage now runs before `assets`, and `assets` copies the package views (and Laravel's pagination views) in before `npm run build`. `.dockerignore` keeps `vendor/` out of the build context, so Tailwind never saw the package views and left out classes only they use (the invite card's QR sizing, the admin pages). Apps with a copied `deploy/Dockerfile` should make the same change.
+
 ## v1.10.0 - 2026-11-29
 
 One-time setup in the package, and the system admin screens redrawn.
