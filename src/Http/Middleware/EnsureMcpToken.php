@@ -9,7 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * On an MCP endpoint, after authentication: an OAuth token must carry the MCP scope.
- * Personal access tokens (Sanctum) pass as before.
+ * Personal access tokens (Sanctum) pass as before. With foundation.mcp.access "admins" (the
+ * default) only system admins get through.
  */
 class EnsureMcpToken
 {
@@ -22,6 +23,13 @@ class EnsureMcpToken
                 'WWW-Authenticate',
                 'Bearer realm="mcp", error="insufficient_scope", scope="'.McpOAuth::SCOPE.'"'
             );
+        }
+
+        if (! McpOAuth::allows($request->user())) {
+            return response()->json([
+                'error' => 'access_denied',
+                'error_description' => 'Only system admins can use this MCP server.',
+            ], 403);
         }
 
         return $next($request);

@@ -293,6 +293,16 @@ return [
 
     'mcp' => [
         'oauth' => (bool) env('MCP_OAUTH', false),
+        // Who may use the MCP server: 'admins' (system admins only) or 'users' (every signed-in
+        // user, each as themselves). The endpoint, token creation and OAuth consent all follow it.
+        'access' => 'admins',
+        // System admin > AI access: the server address, the admin's tokens and how to connect
+        // Claude, ChatGPT, Cursor and other agents. Needs foundation.admin.routes. Set false when
+        // the app offers this elsewhere (for example <x-foundation::mcp-connect /> on the profile).
+        'admin_page' => true,
+        'admin_page_path' => 'admin/system/ai',
+        // The public MCP address shown to people; null means APP_URL plus the path given to Foundation::mcp().
+        'url' => null,
         // Guards tried in order on the MCP endpoint. "sanctum" keeps personal
         // access tokens working. With oauth on, oauth_guard is added after them.
         'guards' => ['sanctum'],
