@@ -2,6 +2,13 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.7.1 - 2026-11-29
+
+From Printshop adopting v1.7.
+
+- `McpOAuth::tokenCan($user, $ability)`: one check for MCP tools that change data. A session user may do anything. An OAuth token needs `mcp:use`. A Sanctum token needs the ability. It replaces the copies in Haven's `HomesteadTool` and Printshop's `PrintshopTool`.
+- `/admin/connected-apps` shows its own page title, so it has one in layouts without a `header` slot.
+
 ## v1.7.0 - 2026-11-29
 
 MCP OAuth: Claude (claude.ai, desktop, mobile) can add a Sunlit app as a custom connector.

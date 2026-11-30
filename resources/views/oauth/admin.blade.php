@@ -1,7 +1,8 @@
 @php($layout = \Sunlit\Foundation\Mcp\McpOAuth::layout('app'))
 <x-dynamic-component :component="$layout" :title="__('Connected apps')">
     <div class="py-12">
-        <div class="mx-auto max-w-5xl space-y-6 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
+            <h1 class="text-xl font-semibold leading-tight text-gray-800">{{ __('Connected apps') }}</h1>
             @if (session('status') === 'connected-app-revoked')
                 <p class="text-sm text-green-600">{{ __('Disconnected.') }}</p>
             @elseif (session('status') === 'connected-app-blocked')

@@ -213,6 +213,26 @@ final class McpOAuth
         return $exists ? $name : 'foundation::layout';
     }
 
+    /**
+     * May this MCP caller use an ability (for example "write")? No token means a session user, who
+     * has every ability. An OAuth token needs the MCP scope, which the user granted for everything
+     * their roles allow. A personal access token (Sanctum) needs the ability itself.
+     */
+    public static function tokenCan(object $user, string $ability): bool
+    {
+        $token = method_exists($user, 'currentAccessToken') ? $user->currentAccessToken() : null;
+
+        if ($token === null) {
+            return true;
+        }
+
+        if (str_starts_with($token::class, 'Laravel\\Passport\\')) {
+            return method_exists($token, 'can') && $token->can(self::SCOPE);
+        }
+
+        return method_exists($user, 'tokenCan') && $user->tokenCan($ability);
+    }
+
     /** Is this a loopback http URI or an https URI on an allowed host? Custom schemes are refused. */
     public static function allowsRedirect(string $uri): bool
     {

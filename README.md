@@ -220,6 +220,8 @@ Discovery and OAuth URLs are always built from `APP_URL`, never from the incomin
 6. Schedule `passport:purge` daily to clear expired and revoked tokens.
 7. Run `php artisan foundation:doctor`. It fails on missing keys, a guard without the passport driver, missing tables or routes, or a non-https `APP_URL`, and it fetches the discovery document through `APP_URL` to compare the issuer.
 
+For tools that change data, check `McpOAuth::tokenCan($user, 'write')`. A session user may do anything. An OAuth token needs `mcp:use`, which counts as everything the person's roles allow. A personal access token needs the ability itself.
+
 The User model keeps Sanctum's `HasApiTokens`; Passport's trait isn't needed. Passport's guard is defined as `api` when the app has none (`foundation.mcp.oauth_guard`). The consent screen renders inside the app's `guest-layout` and the admin page inside `app-layout`, falling back to the package layout. Publish `foundation-views` to restyle them, or call `Passport::authorizationView()` to use your own.
 
 ### Connect from Claude

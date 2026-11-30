@@ -237,6 +237,23 @@ class McpOAuthTest extends TestCase
         $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'])->assertForbidden();
     }
 
+    public function test_token_can_reads_oauth_scope_sanctum_abilities_and_sessions(): void
+    {
+        $session = $this->user();
+        $this->assertTrue(McpOAuth::tokenCan($session, 'write'));
+
+        $oauth = $this->user();
+        $oauth->withAccessToken(new \Laravel\Passport\AccessToken(['oauth_scopes' => [McpOAuth::SCOPE]]));
+        $this->assertTrue(McpOAuth::tokenCan($oauth, 'write'));
+        $oauth->withAccessToken(new \Laravel\Passport\AccessToken(['oauth_scopes' => ['other']]));
+        $this->assertFalse(McpOAuth::tokenCan($oauth, 'write'));
+
+        $pat = $this->user();
+        $pat->withAccessToken($pat->createToken('read only', ['read'])->accessToken);
+        $this->assertTrue(McpOAuth::tokenCan($pat, 'read'));
+        $this->assertFalse(McpOAuth::tokenCan($pat, 'write'));
+    }
+
     public function test_users_see_and_revoke_their_connections_and_admins_see_everyone(): void
     {
         $ann = $this->user(['email' => 'ann@example.test']);
@@ -249,7 +266,7 @@ class McpOAuthTest extends TestCase
 
         $admin = $this->user(['is_admin' => true]);
         $this->actingAs($ann)->get('/admin/connected-apps')->assertNotFound();
-        $this->actingAs($admin)->get('/admin/connected-apps')->assertOk()->assertSee('ann@example.test')->assertSee('Claude');
+        $this->actingAs($admin)->get('/admin/connected-apps')->assertOk()->assertSee('<h1', false)->assertSee('ann@example.test')->assertSee('Claude');
 
         $this->actingAs($ann)->delete('/connected-apps/'.$clientId)->assertRedirect();
         $this->assertCount(0, McpOAuth::connections($ann->id));
