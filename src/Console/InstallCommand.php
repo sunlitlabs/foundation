@@ -86,6 +86,7 @@ class InstallCommand extends Command
 
         $this->newLine();
         $this->line('Next: see vendor/sunlitlabs/foundation/README.md ("Adopting in an existing app").');
+        $this->line("Tailwind: add './vendor/sunlitlabs/foundation/resources/views/**/*.blade.php' to content, so the package components are styled.");
 
         return self::SUCCESS;
     }
