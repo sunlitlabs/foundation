@@ -68,5 +68,6 @@ While building anything here, watch for code that another Sunlit app has or will
   - `Set-Content -Encoding utf8` writes a BOM that breaks PHP. Use the Write tool or `[IO.File]::WriteAllText` with `UTF8Encoding($false)`.
   - `>` inside `tinker --execute` becomes a redirect. Put tinker code in a scratch file instead.
   - `git commit -F -` with a here-string fails. Write the message to a file and pass `-F <path>`.
+  - `composer` is a `.bat` that goes through cmd.exe, which strips `^`: `composer require "pkg:^1.9"` saves an exact `1.9`. To pick up a foundation release, run `composer update sunlitlabs/foundation` (apps have a `^1.x` constraint). To change a constraint, edit composer.json by hand or use `~`.
 - Heredocs with apostrophes and `sed` edits that contain PHP namespaces fail silently. Use the Edit/Write tools for code.
 - Don't use the connected Chrome (Claude in Chrome) unless asked, because it is the developer's work browser. Use headless Playwright for browser checks.

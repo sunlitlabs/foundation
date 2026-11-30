@@ -278,7 +278,7 @@ To create one, open Claude Code in the app and say *"Set up the feature tracker"
 1. Make the change on a `feature/…` branch, with tests (`vendor/bin/phpunit`), and merge to `main`.
 2. Update `CHANGELOG.md`. Keep changes backwards compatible within a major version, and make new behaviour opt-in.
 3. Tag and push: `git tag v1.2.0 && git push origin v1.2.0`.
-4. Apps get a Dependabot PR, or run `composer update sunlitlabs/foundation`.
+4. Apps get a Dependabot PR, or run `composer update sunlitlabs/foundation`. Apps require a caret constraint (`^1.x`), so updating is enough: don't run `composer require` to move to a new version. On Windows, `composer` is a `.bat` that goes through cmd.exe, which eats `^`. So `composer require "sunlitlabs/foundation:^1.9"` saves an exact `1.9` and stops further updates. If you must change the constraint, edit `composer.json` by hand or use `~1.9`. A `composer.json` that shows `"1.9"` without the caret is this bug.
 
 To try an unreleased change in an app, add `{ "type": "path", "url": "../foundation" }` above the `vcs` repository and run `composer update sunlitlabs/foundation`. Revert both before committing.
 
