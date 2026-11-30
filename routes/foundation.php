@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Sunlit\Foundation\Http\Controllers\AccessTokenController;
 use Sunlit\Foundation\Http\Controllers\ConnectedAppsController;
 use Sunlit\Foundation\Http\Controllers\LegalController;
 use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
@@ -51,5 +52,13 @@ if (\Sunlit\Foundation\Mcp\McpOAuth::enabled()) {
             Route::delete($admin.'/{client}/users/{user}', [ConnectedAppsController::class, 'adminRevoke'])->name('foundation.connected-apps.admin.revoke');
             Route::delete($admin.'/{client}', [ConnectedAppsController::class, 'adminRevokeClient'])->name('foundation.connected-apps.admin.block');
         });
+    });
+}
+
+if (config('foundation.mcp.tokens.routes')) {
+    Route::middleware(['web', 'auth'])->group(function () {
+        $path = trim((string) config('foundation.mcp.tokens.path', 'access-tokens'), '/');
+        Route::post($path, [AccessTokenController::class, 'store'])->middleware('throttle:20,1')->name('foundation.access-tokens.store');
+        Route::delete($path.'/{token}', [AccessTokenController::class, 'destroy'])->whereNumber('token')->name('foundation.access-tokens.destroy');
     });
 }

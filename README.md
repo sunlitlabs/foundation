@@ -19,9 +19,10 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
+| **Join codes and invites** | `HasJoinCode` for tenants, `Invitations\JoinCode`, `Invitations\PendingInvite` (an invite that waits through sign-up), `<x-foundation::invite-card>` (see [Join codes and invites](#join-codes-and-invites)) |
 | **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
 | **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
-| **MCP + OAuth** | `Foundation::mcp()` for `routes/ai.php` (Sanctum tokens, plus opt-in OAuth 2.1 on Passport so Claude can add the app as a custom connector), a consent screen, and connected-apps pages for users and admins (see [MCP servers and OAuth](#mcp-servers-and-oauth-connect-from-claude)) |
+| **MCP + OAuth** | `Foundation::mcp()` for `routes/ai.php` (Sanctum tokens, plus opt-in OAuth 2.1 on Passport so Claude can add the app as a custom connector), a consent screen, and connected-apps pages for users and admins, and `<x-foundation::access-tokens />` for personal tokens (see [MCP servers and OAuth](#mcp-servers-and-oauth-connect-from-claude)) |
 | **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
@@ -231,6 +232,21 @@ The User model keeps Sanctum's `HasApiTokens`; Passport's trait isn't needed. Pa
 3. Sign in to the app if asked, then choose **Authorize** on the consent screen.
 
 To disconnect, remove the connector in Claude, or use **Disconnect** under Connected apps on your profile.
+
+## Join codes and invites
+
+A tenant (homestead, campaign, team) with a join code lets people in through `/join/{code}`, a QR code, or the code read out loud. Haven and Tabletop Hub use it.
+
+- `Invitations\Concerns\HasJoinCode` goes on the tenant model, which needs a unique `invite_code` column and an `invites_enabled` boolean. Override `joinCodeColumn()` / `joinsEnabledColumn()` for other names. It provides `Model::newJoinCode()` for a new tenant, `Model::findByJoinCode($code)` (case-insensitive, and null while invites are off), `$model->regenerateJoinCode()` and `$model->joinsEnabled()`.
+- `Invitations\JoinCode`: `generate()`, `normalize()`, and `fromPasted($text)`, which takes a code or a whole `/join/…` link.
+- `Invitations\PendingInvite` is for someone who opens a join link before they have an account. `remember($code)` holds it in the session (several kinds can wait, e.g. `remember($token, 'token')`); after login or registration the app calls `pull()` and joins them. `get()` peeks without using it up, which suits a banner on the login page.
+- `<x-foundation::invite-card :url="route('teams.join', $team->invite_code)" :code="$team->invite_code" :enabled="$team->invites_enabled" class="card p-4">` shows the QR code, the code and a Share button (the share sheet on phones, otherwise copy the link). Put your own wording in the slot and your buttons (new code, turn invites off) in `<x-slot:actions>`. Needs `bacon/bacon-qr-code`.
+
+Single-use invitation links that carry a role (Haven's `Invitation`) stay in the app until a second app needs them.
+
+## Personal access tokens
+
+`<x-foundation::access-tokens />` is a profile section where people create Sanctum tokens for the MCP server or scripts: read only, or read and write with "Allow changes". The plain token is shown once, and each token can be revoked. Turn on `'mcp' => ['tokens' => ['routes' => true]]`, which adds `POST /access-tokens` and `DELETE /access-tokens/{id}` (web + auth). The User model needs Sanctum's `HasApiTokens`. Abilities come from `foundation.mcp.tokens.read_abilities` / `write_abilities` (default `read` / `read`, `write`). In tools, check them with `McpOAuth::tokenCan($user, 'write')`.
 
 ## Privacy policy and SMS terms
 
