@@ -20,7 +20,24 @@ use Sunlit\Foundation\Sms\Events\SmsConsentChanged;
  */
 class Sms
 {
+    /** @var list<callable(InboundMessage, SmsConsent): ?string> */
+    private array $replyHandlers = [];
+
     public function __construct(private SmsManager $manager) {}
+
+    /**
+     * Let the app answer texts from confirmed numbers (YES/NO to a question it asked, say).
+     * The handler gets (InboundMessage $message, SmsConsent $consent) and returns the reply text,
+     * '' to claim the text without replying, or null to pass. Handlers run in the order added and
+     * the first non-null answer wins. STOP and HELP are always handled first, START/UNSTOP never
+     * reach handlers, and texts from unknown, pending or opted-out numbers never do either.
+     *
+     * @param  callable(InboundMessage, SmsConsent): ?string  $handler
+     */
+    public function onReply(callable $handler): void
+    {
+        $this->replyHandlers[] = $handler;
+    }
 
     public function provider(): SmsProvider
     {
@@ -221,6 +238,19 @@ class Sms
 
         if (in_array($keyword, (array) ($keywords['help'] ?? []), true)) {
             return $reply('help');
+        }
+
+        if ($this->replyHandlers !== [] && ! in_array($keyword, ['START', 'UNSTOP'], true)) {
+            $consent = SmsConsent::forPhone($message->from);
+
+            if ($consent?->isConfirmed()) {
+                foreach ($this->replyHandlers as $handler) {
+                    $answer = $handler($message, $consent);
+                    if ($answer !== null) {
+                        return $answer === '' ? null : $answer;
+                    }
+                }
+            }
         }
 
         if (in_array($keyword, (array) ($keywords['confirm'] ?? []), true)) {

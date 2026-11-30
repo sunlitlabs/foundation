@@ -153,6 +153,45 @@ class SmsTest extends TestCase
         $this->get('/sms/confirm/nope')->assertOk()->assertSee('expired');
     }
 
+    public function test_the_app_can_answer_replies_from_confirmed_numbers(): void
+    {
+        $seen = [];
+        $this->sms()->onReply(function ($message, $consent) use (&$seen) {
+            $seen[] = $message->from;
+            $this->assertSame(self::PHONE, $consent->phone);
+
+            return match ($message->keyword()) {
+                'YES', 'NO' => 'Shift '.$message->text().' noted.',
+                'QUIET' => '',
+                default => null,
+            };
+        });
+        $this->sms()->onReply(fn ($message) => $message->keyword() === 'LATER' ? 'Second handler.' : null);
+
+        // A pending number confirms with YES as before; handlers never see it.
+        $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        $this->assertStringContainsString('Testapp', $this->reply('YES'));
+        $this->assertSame([], $seen);
+
+        // Confirmed: YES now goes to the app, not the "already confirmed" reply.
+        $this->assertSame('Shift YES 12 noted.', $this->reply(' YES 12 '));
+        $this->assertSame('Shift no noted.', $this->reply('no'));
+        $this->assertSame('', $this->reply('quiet'), 'claimed with no reply');
+        $this->assertSame('Second handler.', $this->reply('later'));
+        $this->assertSame('', $this->reply('hello'), 'unclaimed text gets no reply');
+
+        // STOP always wins, and an opted-out number never reaches handlers.
+        $count = count($seen);
+        $this->assertNotSame('', $this->reply('STOP'));
+        $this->assertTrue(SmsConsent::forPhone(self::PHONE)->isOptedOut());
+        $this->reply('YES');
+        $this->assertCount($count, $seen);
+
+        // Unknown numbers never reach handlers.
+        $this->reply('YES', '+15555550199');
+        $this->assertCount($count, $seen);
+    }
+
     public function test_inbound_without_the_secret_is_refused(): void
     {
         $this->post('/sms/inbound', ['From' => self::PHONE, 'Body' => 'YES'])->assertForbidden();
