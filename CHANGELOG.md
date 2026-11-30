@@ -2,6 +2,15 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.8.0 - 2026-11-29
+
+Join codes and the personal access tokens UI, extracted from Haven and Tabletop Hub (shared-candidate #2, and the tokens part of #4).
+
+- `Invitations\Concerns\HasJoinCode` (a tenant trait over `invite_code` / `invites_enabled`), `Invitations\JoinCode` (generate, normalise, read a code out of a pasted link) and `Invitations\PendingInvite` (a session-held invite, redeemed after sign-up or login).
+- `<x-foundation::invite-card>`: QR code, code and Share button, with the app's wording in the slot and its buttons in `actions`.
+- `<x-foundation::access-tokens />` with `foundation.mcp.tokens.routes` (`POST`/`DELETE /access-tokens`): create read-only or read-and-write Sanctum tokens, show the plain token once, and revoke. It is plain Blade, so the package doesn't need Livewire.
+- `bacon/bacon-qr-code` is a dev dependency for the tests. Apps still only get it as a suggestion.
+
 ## v1.7.1 - 2026-11-29
 
 From Printshop adopting v1.7.

@@ -256,6 +256,15 @@ return [
         'app_layout' => 'app-layout',
         'connections_path' => 'connected-apps',
         'admin_path' => 'admin/connected-apps',
+
+        // Personal access tokens (Sanctum) made on the profile page with <x-foundation::access-tokens />.
+        // routes: true registers POST /access-tokens and DELETE /access-tokens/{id} (web + auth).
+        'tokens' => [
+            'routes' => false,
+            'path' => 'access-tokens',
+            'read_abilities' => ['read'],
+            'write_abilities' => ['read', 'write'],
+        ],
     ],
 
 ];

@@ -10,11 +10,11 @@ Before building any of these, use the package version (namespace `Sunlit\Foundat
 - **First-run setup**: `SetupState` + the `foundation.setup` middleware. "Complete" is cached forever once true and never cached while false.
 - **Install-wide settings**: `SettingsStore` (key/value table, JSON or raw values, config defaults). Use it for anything an admin changes at runtime, because hosted platforms cannot rewrite `.env`.
 - **Tenancy and extensions**: `Tenancy\PermissionRegistry` and the member/role/tenant traits for groups with roles; `Extensions\Extension` + `ExtensionManager` for per-tenant modules and plugins (enable, dependencies, default permissions, settings), with `HookRegistry`, `ExtensionHooks` and `SettingDefinition`. Single-site apps use `Extensions\SiteExtensionManager` instead (install-wide, `foundation.extension:{key}` middleware).
-- **QR codes**: `Support\QrCode::svg()`. **Registration modes**: `Registration\RegistrationMode`.
+- **Join codes and invites**: `Invitations\Concerns\HasJoinCode`, `JoinCode`, `PendingInvite`, `<x-foundation::invite-card>`. **QR codes**: `Support\QrCode::svg()`. **Registration modes**: `Registration\RegistrationMode`.
 - **Security headers**: the `foundation.headers` middleware. **Proxies**: `Foundation::trustProxies($middleware)` in `bootstrap/app.php`, reading `TRUSTED_PROXIES`.
 - **Text messages**: `Sms\Sms` (double opt-in consent, STOP/HELP, swappable providers, `SmsChannel`). Never text a number any other way. **Privacy policy / SMS terms**: `foundation.legal.routes`.
 - **Notifications and web push**: `Notifications\AppNotification` (in-app list + push, per-kind switches via `HasNotificationPreferences`), `foundation.push.routes`, `<x-foundation::push-device />`.
-- **MCP servers**: `Foundation::mcp('/mcp', Server::class)` in `routes/ai.php` (Sanctum tokens always, and OAuth for Claude custom connectors with `MCP_OAUTH=true` and laravel/passport). Connected apps: `<x-foundation::connected-apps />`.
+- **MCP servers**: `Foundation::mcp('/mcp', Server::class)` in `routes/ai.php` (Sanctum tokens always, and OAuth for Claude custom connectors with `MCP_OAUTH=true` and laravel/passport). Connected apps: `<x-foundation::connected-apps />`. Personal tokens: `<x-foundation::access-tokens />`.
 - **Health**: `php artisan foundation:doctor`. Apps add checks with `app(Doctor::class)->check(...)`.
 - **Docker**: the entrypoint sources `vendor/sunlitlabs/foundation/docker/lib.sh`. The Caddyfile and base php.ini are copied from the package.
 
