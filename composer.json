@@ -19,6 +19,7 @@
         "illuminate/view": "^12.0|^13.0"
     },
     "require-dev": {
+        "bacon/bacon-qr-code": "^3.0",
         "laravel-notification-channels/webpush": "^10.0|^11.0|^12.0|^13.0",
         "laravel/mcp": "^1.0",
         "laravel/passport": "^13.0",
