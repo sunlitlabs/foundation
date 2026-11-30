@@ -202,8 +202,12 @@ final class McpOAuth
     /** A Blade layout component from config (guest_layout / app_layout) if the app has it, else the package layout. */
     public static function layout(string $which): string
     {
-        $name = (string) config("foundation.mcp.{$which}_layout", '');
+        return self::resolveLayout((string) config("foundation.mcp.{$which}_layout", ''));
+    }
 
+    /** A layout component name if the app has it, otherwise the package's plain layout. */
+    public static function resolveLayout(string $name): string
+    {
         $exists = $name !== '' && (
             class_exists('App\\View\\Components\\'.Str::studly($name))
             || view()->exists('components.'.$name)
