@@ -25,6 +25,9 @@ return [
         // own admin screens) and Users (grant or remove system admin). Off until turned on.
         'routes' => false,
         'path' => 'admin/system',
+        // false hides the "Users and system admins" card on the System page (for an app that links
+        // its own users page there); /admin/system/users still works.
+        'users_link' => true,
         // Null uses the "users" auth provider's model.
         'user_model' => null,
         // Blade layout component; null uses foundation.mcp.app_layout (Breeze's app-layout).
