@@ -5,6 +5,8 @@
     'title' => __('Invite people'),
     'shareTitle' => config('app.name'),
     'shareText' => null,
+    // Always QR above text, for narrow columns on wide screens (the row layout switches at sm: viewport width).
+    'stacked' => false,
 ])
 
 {{--
@@ -20,9 +22,9 @@
         <h2 class="font-semibold text-gray-900">{{ $title }}</h2>
     @endisset
 
-    <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+    <div @class(['flex flex-col gap-5', 'sm:flex-row sm:items-center' => ! $stacked])>
         @if ($enabled)
-            <div class="mx-auto w-48 shrink-0 rounded-xl border border-gray-200 bg-white p-2 sm:mx-0 [&_svg]:h-auto [&_svg]:w-full" role="img" aria-label="{{ __('QR code that opens the invite link') }}">
+            <div @class(['mx-auto w-48 shrink-0 rounded-xl border border-gray-200 bg-white p-2 [&_svg]:h-auto [&_svg]:w-full', 'sm:mx-0' => ! $stacked]) role="img" aria-label="{{ __('QR code that opens the invite link') }}">
                 {!! \Sunlit\Foundation\Support\QrCode::svg($url) !!}
             </div>
         @endif
@@ -39,7 +41,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-                <p @class(['font-mono text-2xl font-semibold tracking-widest', 'text-gray-900' => $enabled, 'text-gray-400 line-through' => ! $enabled])>{{ $code }}</p>
+                <p @class(['break-all font-mono text-2xl font-semibold tracking-widest', 'text-gray-900' => $enabled, 'text-gray-400 line-through' => ! $enabled])>{{ $code }}</p>
                 @if ($enabled)
                     <x-foundation::button variant="secondary"
                             x-on:click="navigator.share ? navigator.share({ title: {{ \Illuminate\Support\Js::from($shareTitle) }}, text: {{ \Illuminate\Support\Js::from($shareText ?? __('Join me on :app', ['app' => config('app.name')])) }}, url: {{ \Illuminate\Support\Js::from($url) }} }).catch(() => {}) : (navigator.clipboard?.writeText({{ \Illuminate\Support\Js::from($url) }}), copied = true, setTimeout(() => copied = false, 2000))">

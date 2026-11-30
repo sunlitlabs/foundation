@@ -99,6 +99,11 @@ class InvitationsAndTokensTest extends TestCase
         $off = Blade::render('<x-foundation::invite-card url="https://app.example.test/join/AB12" code="AB12" :enabled="false" />');
         $this->assertStringNotContainsString('<svg', $off);
         $this->assertStringContainsString('line-through', $off);
+
+        $this->assertStringContainsString('sm:flex-row', $on);
+        $stacked = Blade::render('<x-foundation::invite-card url="https://app.example.test/join/AB12" code="AB12" stacked />');
+        $this->assertStringNotContainsString('sm:flex-row', $stacked);
+        $this->assertStringNotContainsString('sm:mx-0', $stacked);
     }
 
     public function test_users_create_read_only_or_write_tokens_and_revoke_their_own(): void

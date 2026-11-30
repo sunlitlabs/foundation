@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.12.0 - 2026-11-30
+
+- **https links behind any proxy:** when `APP_URL` is https, every generated link (pages, Vite CSS and JS, mail) is built from it (`URL::forceRootUrl` + `forceScheme`). Before, a proxy forwarding plain http with `TRUSTED_PROXIES` unset made Laravel write `http://` asset links, which browsers block, so pages showed with no CSS (found on Printshop's setup page). `foundation.url.force_app_url` / `FOUNDATION_FORCE_APP_URL=false` turns it off. Apps with their own copy (Printshop's `PublicUrl`) can delete it.
+- `foundation:doctor` has an **HTTPS links** check: it warns when `APP_URL` is https, forcing is off and `TRUSTED_PROXIES` is empty.
+- `<x-foundation::invite-card stacked>` keeps the QR code above the text in a narrow column on wide screens (the row layout switches at the `sm:` viewport width). The code wraps instead of overflowing. From Haven.
+
 ## v1.11.1 - 2026-11-29
 
 - `<x-foundation::mcp-connect />`: long commands and config wrap instead of running off the right edge on phones.
