@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.14.2 - 2026-12-01
+
+- **SMS purpose names verification codes:** the default `foundation.sms.purpose` is now "account notices, reminders and sign-in verification codes". It shows in the opt-in box, the confirmation text and the legal pages, so one A2P 10DLC campaign that declares one-time passcodes can cover every app. Apps with their own `purpose` should add the codes too.
+
 ## v1.14.1 - 2026-11-30
 
 - **Privacy policy:** the SMS section now states word for word "We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.", the sentence A2P 10DLC campaign review asks for. The existing wording stays after it.
