@@ -2,7 +2,7 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
-## v1.14.1 - 2026-12-01
+## v1.14.3 - 2026-12-01
 
 - **Docker Caddyfile serves `/.well-known/`:** the dotfile rule (`path /.*`) also blocked it, so OAuth discovery (`/.well-known/oauth-authorization-server`, `oauth-protected-resource`), Let's Encrypt ACME challenges, OpenID discovery and `security.txt` returned 404. `.env`, `.git`, `.htaccess`, `/storage` and `/vendor` stay blocked. Apps pick it up on the next image build after `composer update` (the Dockerfile copies the Caddyfile from vendor); an app with its own copy of the rule needs the same change.
 
