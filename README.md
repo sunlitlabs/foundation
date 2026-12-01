@@ -20,6 +20,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
+| **Toasts** | `<x-foundation::toasts />` once in the layout, `SendsToasts` for Livewire (`$this->toast('Saved.')`) and `Toast::flash()` before a redirect (see [Toasts](#toasts)) |
 | **Join codes and invites** | `HasJoinCode` for tenants, `Invitations\JoinCode`, `Invitations\PendingInvite` (an invite that waits through sign-up), `<x-foundation::invite-card>` (see [Join codes and invites](#join-codes-and-invites)) |
 | **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
 | **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
@@ -307,6 +308,18 @@ app(SetupWizard::class)->section('setup.units', ['units' => ['required', 'in:mm,
 ```
 
 `afterSetup(fn ($admin, $input) => ...)` runs last. The page uses `setup.layout` (Breeze's `guest-layout` by default). It is off by default, so apps with their own `/setup` keep it until they switch. Apps that decide admins with `Admins::resolveUsing()` get a 404 and keep their own.
+
+## Toasts
+
+Short messages that pop up, say what happened ("Bought a rope.", "Could not save.") and go away by themselves.
+
+1. Put `<x-foundation::toasts />` once in the layout, near the end of `<body>`. It needs Alpine (Livewire and Breeze bring it). Apps with a bottom bar on phones move the stack up: `<x-foundation::toasts position="inset-x-0 bottom-20 lg:bottom-6" />`. The app's Tailwind `content` must include `./vendor/sunlitlabs/foundation/resources/views/**/*.blade.php`.
+2. Send one:
+   - From a Livewire component: `use Sunlit\Foundation\Support\Concerns\SendsToasts;` then `$this->toast('Saved.')`, `$this->toast('Could not save.', 'error')` or `$this->toast('Bought.', 'success', ['label' => 'View', 'url' => $url])`.
+   - Before a redirect (controllers, or a Livewire `redirectRoute`): `Toast::flash('Saved.')`. The next page shows it.
+   - From JavaScript: `window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Saved.', tone: 'success' } }))`.
+
+Tones are `success` (the default), `error`, `warning` and `info`. Errors stay twice as long and are announced as alerts; hovering or focusing a toast pauses it. The style is neutral (dark, with a coloured icon), so it suits any app.
 
 ## Package screens in the app's style
 
