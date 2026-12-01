@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.14.1 - 2026-11-30
+
+- **Privacy policy:** the SMS section now states word for word "We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.", the sentence A2P 10DLC campaign review asks for. The existing wording stays after it.
+
 ## v1.14.0 - 2026-11-30
 
 - **Toasts:** `<x-foundation::toasts />` (once in the layout, Alpine), `Support\Toast` (`make()`, `flash()` for the next page, `pending()`) and the `Support\Concerns\SendsToasts` trait for Livewire components (`$this->toast('Saved.')`). Tones success, error, warning and info, an optional link action, auto-dismiss that pauses on hover or focus, and `position` for apps with a bottom bar. From Tabletop Hub (buying from the shop). Opt-in: nothing shows until an app adds the component.
