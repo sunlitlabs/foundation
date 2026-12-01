@@ -30,7 +30,7 @@
 
         <h2>Text messages (SMS)</h2>
         <p>If you opt in, {{ $program }} sends text messages about {{ $purpose }} to the number you provide. You opt in by checking an unchecked box when you register or in your account settings, and then confirming by replying YES to our first text or tapping the link in it. If someone else adds your number, we send one text asking whether you agree, and nothing more unless you do. {{ $frequency }} Message and data rates may apply. Reply <strong>STOP</strong> to any text to opt out, or <strong>HELP</strong> for help. You can also turn texts off in your account.</p>
-        <p><strong>We do not share, sell or rent your mobile phone number or text messaging consent with third parties or affiliates for their marketing or promotional purposes.</strong> Text messaging originator opt-in data and consent are never shared with any third parties, except the messaging provider that delivers our texts on our behalf.</p>
+        <p><strong>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.</strong> We do not share, sell or rent your mobile phone number or text messaging consent with third parties or affiliates for their marketing or promotional purposes. Text messaging originator opt-in data and consent are never shared with any third parties, except the messaging provider that delivers our texts on our behalf.</p>
         @if ($smsTermsUrl)
             <p>See our <a href="{{ $smsTermsUrl }}">SMS Terms</a> for details.</p>
         @endif

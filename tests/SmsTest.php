@@ -262,6 +262,8 @@ class SmsTest extends TestCase
             ->assertSee('Privacy Policy')
             ->assertSee('Example Co')
             ->assertSee('privacy@example.test')
+            // Word for word what carriers' A2P 10DLC campaign review looks for.
+            ->assertSee('We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.')
             ->assertSee('We do not share, sell or rent your mobile phone number');
 
         $this->get('/sms-terms')->assertOk()
