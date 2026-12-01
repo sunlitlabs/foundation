@@ -57,7 +57,7 @@ class Sms
 
     public function purpose(): string
     {
-        return (string) config('foundation.sms.purpose', 'account notices and reminders');
+        return (string) config('foundation.sms.purpose', 'account notices, reminders and sign-in verification codes');
     }
 
     /**

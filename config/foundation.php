@@ -190,7 +190,9 @@ return [
         'table' => 'sms_consents',
         // Defaults to app.name. Shown at the start of every text and on the legal pages.
         'program' => env('SMS_PROGRAM_NAME'),
-        'purpose' => 'account notices and reminders',
+        // Named in the opt-in box, the confirmation text and the legal pages. List every kind of
+        // text the app sends (carriers compare it with the A2P campaign's samples).
+        'purpose' => 'account notices, reminders and sign-in verification codes',
         'frequency' => 'Message frequency varies.',
         // HELP replies point here; defaults to legal.contact_email, then app.url.
         'contact' => env('SMS_CONTACT'),
