@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.14.1 - 2026-12-01
+
+- **Docker Caddyfile serves `/.well-known/`:** the dotfile rule (`path /.*`) also blocked it, so OAuth discovery (`/.well-known/oauth-authorization-server`, `oauth-protected-resource`), Let's Encrypt ACME challenges, OpenID discovery and `security.txt` returned 404. `.env`, `.git`, `.htaccess`, `/storage` and `/vendor` stay blocked. Apps pick it up on the next image build after `composer update` (the Dockerfile copies the Caddyfile from vendor); an app with its own copy of the rule needs the same change.
+
 ## v1.14.2 - 2026-12-01
 
 - **SMS purpose names verification codes:** the default `foundation.sms.purpose` is now "account notices, reminders and sign-in verification codes". It shows in the opt-in box, the confirmation text and the legal pages, so one A2P 10DLC campaign that declares one-time passcodes can cover every app. Apps with their own `purpose` should add the codes too.
@@ -35,7 +39,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 MCP becomes a system admin function by default, and admins get an AI access page.
 
 - **Behaviour change:** `foundation.mcp.access` defaults to `'admins'`. Only system admins can call the MCP endpoint (others get `403 access_denied`), create personal tokens, or approve an AI app on the OAuth consent screen. Apps whose MCP tools are for everyone set `'mcp' => ['access' => 'users']` to keep the previous behaviour (Haven does; Printshop and Tabletop Hub chose admins only).
-- **System → AI access (MCP)** (`/admin/system/ai`, `foundation.admin.mcp`, on with `foundation.admin.routes`, off with `mcp.admin_page => false`): the server address, who can use it, OAuth status, connected apps, the admin's tokens, and copy-paste steps for Claude, Claude Code, ChatGPT, Codex CLI, Cursor, VS Code, Gemini CLI and other clients.
+- **System â†’ AI access (MCP)** (`/admin/system/ai`, `foundation.admin.mcp`, on with `foundation.admin.routes`, off with `mcp.admin_page => false`): the server address, who can use it, OAuth status, connected apps, the admin's tokens, and copy-paste steps for Claude, Claude Code, ChatGPT, Codex CLI, Cursor, VS Code, Gemini CLI and other clients.
 - `<x-foundation::mcp-connect />`: the same connection steps, for apps that offer MCP on their own page.
 - `McpOAuth::access()`, `allows($user)`, `serverUrl()` and `adminPageEnabled()`. `foundation.mcp.url` overrides the address shown. `<x-foundation::access-tokens />` shows the real MCP address, and nothing at all for people who may not use MCP. The token routes are registered whenever the AI access page is on.
 

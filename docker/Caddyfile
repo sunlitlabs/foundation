@@ -10,7 +10,12 @@
 	encode zstd gzip
 
 	# Never serve dotfiles or application source, even if something is misplaced under public/.
-	@forbidden path /.* /storage/* /vendor/*
+	# /.well-known/ is the exception: it is public by design (RFC 8615), for OAuth and OpenID
+	# discovery, ACME challenges, security.txt and the like.
+	@forbidden {
+		path /.* /storage/* /vendor/*
+		not path /.well-known/*
+	}
 	respond @forbidden 404
 
 	php_server
