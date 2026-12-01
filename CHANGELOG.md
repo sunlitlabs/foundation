@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.14.0 - 2026-11-30
+
+- **Toasts:** `<x-foundation::toasts />` (once in the layout, Alpine), `Support\Toast` (`make()`, `flash()` for the next page, `pending()`) and the `Support\Concerns\SendsToasts` trait for Livewire components (`$this->toast('Saved.')`). Tones success, error, warning and info, an optional link action, auto-dismiss that pauses on hover or focus, and `position` for apps with a bottom bar. From Tabletop Hub (buying from the shop). Opt-in: nothing shows until an app adds the component.
+
 ## v1.13.0 - 2026-11-30
 
 - **Apps can answer text replies:** `Sms::onReply(fn (InboundMessage $message, SmsConsent $consent) => ?string)`. Handlers see texts from confirmed numbers only, after STOP and HELP; START/UNSTOP never reach them. The first non-null answer is the reply (`''` claims the text without replying). Before, YES from a confirmed number always got the "already confirmed" reply, so an app couldn't ask its own YES/NO questions. For Haven's shift offers.

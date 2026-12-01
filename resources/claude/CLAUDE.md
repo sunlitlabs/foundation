@@ -54,7 +54,7 @@ While building anything here, watch for code that another Sunlit app has or will
 
 - Mobile-first: phones are a primary device (DMs, homestead chores, couch audiobooks). Use real tap targets and no hover-only controls.
 - Tailwind with a small token set per app: one brand color and a neutral (stone/gray). Use components (`x-…`) over repeated class soup. Give empty states a next action.
-- Give the UI some character, but clarity comes first. Use page titles, plain-language labels, toasts for saved/failed, and undo where deletes are cheap.
+- Give the UI some character, but clarity comes first. Use page titles, plain-language labels, toasts for saved/failed (`<x-foundation::toasts />` + `SendsToasts` / `Toast::flash()`), and undo where deletes are cheap.
 - Check UI changes in a real browser before calling them done (headless Chrome via Playwright works on this machine). PHP tests do not catch JS errors.
 
 ## MCP
