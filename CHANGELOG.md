@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.16.0 - 2026-12-02
+
+- **`<x-foundation::nav-badge :count="..." />`:** a count pill for a menu item that needs action. Shows nothing at zero or when missing, "99+" past 99, a screen-reader label, tones `attention` (red, default), `accent` (`--foundation-accent`) and `neutral`. `count` may be a closure, so a menu only works out counts for items it shows, and a closure that throws counts as zero. Give a menu item a `'badge' => fn () => $thing->needsAction()->count()` and render the badge at the end of its link.
+
 ## v1.15.0 - 2026-12-02
 
 Ask-first notification permission, and the bones to send and read notifications.
