@@ -20,6 +20,23 @@ trait HasNotificationPreferences
         return defined(static::class.'::NOTIFICATION_KINDS') ? static::NOTIFICATION_KINDS : ['push'];
     }
 
+    /**
+     * The words beside a kind's switch on the notification page. Override notificationKindLabels()
+     * with ['kind' => 'Label'] for the app's own; anything left out is made from the key.
+     *
+     * @return array<string, string>
+     */
+    public function notificationKindLabels(): array
+    {
+        return [];
+    }
+
+    public function notificationKindLabel(string $kind): string
+    {
+        return $this->notificationKindLabels()[$kind]
+            ?? ($kind === 'push' ? __('Push notifications on my devices') : \Illuminate\Support\Str::headline($kind));
+    }
+
     public function wantsNotification(string $kind): bool
     {
         return (bool) (($this->notification_preferences ?? [])[$kind] ?? true);

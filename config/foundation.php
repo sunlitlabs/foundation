@@ -282,6 +282,27 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Notification inbox
+    |--------------------------------------------------------------------------
+    |
+    | routes: true adds a signed-in user's notification page (the in-app list from
+    | Notifications\AppNotification, mark read, clear, per-kind switches, this device's
+    | push controls and a test button) at /notifications, plus POST /notifications/test.
+    | <x-foundation::notification-bell /> is the link with an unread count. Needs the
+    | notifications table: php artisan foundation:install --notifications.
+    | layout: a component name, or null to use the admin/MCP layout resolution.
+    |
+    */
+
+    'notifications' => [
+        'routes' => false,
+        'path' => 'notifications',
+        'layout' => null,
+        'per_page' => 20,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | MCP servers and OAuth (connect from Claude)
     |--------------------------------------------------------------------------
     |

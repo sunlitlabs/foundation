@@ -18,6 +18,7 @@ class InstallCommand extends Command
         {--docker : Add deploy/Dockerfile, deploy/entrypoint.sh and docker-compose.yml}
         {--settings : Publish the settings table migration}
         {--sms : Publish the sms_consents table and users.phone migrations for text messaging}
+        {--notifications : Add the notifications table (the in-app list) and show how to turn on the notification page}
         {--push : Add the service worker, the push.js device controls and the notification_preferences migration}
         {--admin : Publish the users.is_admin migration (apps without a site admin column) and turn on the System pages}
         {--mcp-oauth : Publish the Passport tables and keys so Claude can connect to the MCP server with OAuth}
@@ -42,6 +43,12 @@ class InstallCommand extends Command
             $this->call('vendor:publish', ['--tag' => 'foundation-sms-user-migrations']);
             $this->line('  Set foundation.sms.routes (and foundation.legal.routes) to true in config/foundation.php,');
             $this->line('  and add Sunlit\Foundation\Sms\Concerns\ReceivesTexts to the User model (with "phone" fillable).');
+        }
+
+        if ($this->option('notifications')) {
+            $this->call('make:notifications-table');
+            $this->line("  Set 'notifications' => ['routes' => true] in config/foundation.php and run php artisan migrate.");
+            $this->line('  Put <x-foundation::notification-bell /> in the header and, with --push set up, <x-foundation::push-prompt /> once in the layout.');
         }
 
         if ($this->option('push')) {

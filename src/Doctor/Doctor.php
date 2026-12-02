@@ -118,6 +118,11 @@ class Doctor
                 filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key')) => Result::ok(),
                 default => Result::fail('Push is on but VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are empty: devices cannot subscribe.'),
             },
+            'Notifications table' => fn () => match (true) {
+                ! config('foundation.notifications.routes') => Result::ok('not used'),
+                Schema::hasTable('notifications') => Result::ok(),
+                default => Result::fail('The notification page is on but there is no notifications table. Run php artisan foundation:install --notifications, then migrate.'),
+            },
             'MCP OAuth' => fn () => \Sunlit\Foundation\Mcp\McpOAuthDoctor::setup(),
             'MCP OAuth discovery' => fn () => \Sunlit\Foundation\Mcp\McpOAuthDoctor::discovery(),
             'Setup complete' => fn () => match (true) {
