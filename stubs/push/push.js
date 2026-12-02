@@ -35,6 +35,8 @@ if ('serviceWorker' in navigator) {
 window.pushDevice = (publicKey) => ({
     supported: false,
     subscribed: false,
+    // The browser has been told no (by the person, in its own prompt or settings). We cannot ask again.
+    denied: false,
     busy: false,
     message: '',
 
@@ -68,7 +70,9 @@ window.pushDevice = (publicKey) => ({
         const registration = await navigator.serviceWorker.ready;
         this.subscribed = Boolean(await registration.pushManager.getSubscription());
 
-        if (Notification.permission === 'denied') {
+        this.denied = Notification.permission === 'denied';
+
+        if (this.denied) {
             this.message = 'Notifications are blocked for this site in your browser settings.';
         } else {
             this.message = this.subscribed ? 'This device gets push notifications.' : 'This device does not get push notifications yet.';
@@ -80,7 +84,10 @@ window.pushDevice = (publicKey) => ({
 
         try {
             if ((await Notification.requestPermission()) !== 'granted') {
-                this.message = 'Permission was not given, so nothing was turned on.';
+                this.denied = Notification.permission === 'denied';
+                this.message = this.denied
+                    ? 'Notifications are blocked for this site in your browser settings.'
+                    : 'Permission was not given, so nothing was turned on.';
 
                 return;
             }

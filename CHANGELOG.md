@@ -2,6 +2,15 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.15.0 - 2026-12-02
+
+Ask-first notification permission, and the bones to send and read notifications.
+
+- **`<x-foundation::push-prompt />`:** explains in-app before the browser's permission prompt, which only appears after **Turn on**. **Not now** never touches the browser's permission (quiet 14 days, then 60, then never; **Don't ask again** stops at once), so a no can't become a permanent browser block. Ask at a good moment with `$dispatch('ask-notifications')`.
+- **Notification page:** `foundation.notifications.routes` adds `/notifications` (the in-app list, mark read / all read / delete, per-kind switches, this device's push controls, a **Send a test** button), `<x-foundation::notification-bell />` (unread count) and `Notifications\TestNotification`. `foundation:install --notifications` adds the table; `foundation:doctor` checks it. A notification's `url()` is only followed when it is a same-site path.
+- `<x-foundation::push-device>` explains how to unblock when the browser has blocked the site, and uses `<x-foundation::button>` instead of the app's `x-secondary-button`. `stubs/push/push.js` gains a `denied` state (re-copy it; older copies keep working without the blocked-state help).
+- `HasNotificationPreferences::notificationKindLabels()` / `notificationKindLabel()` for the words beside each switch.
+
 ## v1.14.3 - 2026-12-01
 
 - **Docker Caddyfile serves `/.well-known/`:** the dotfile rule (`path /.*`) also blocked it, so OAuth discovery (`/.well-known/oauth-authorization-server`, `oauth-protected-resource`), Let's Encrypt ACME challenges, OpenID discovery and `security.txt` returned 404. `.env`, `.git`, `.htaccess`, `/storage` and `/vendor` stay blocked. Apps pick it up on the next image build after `composer update` (the Dockerfile copies the Caddyfile from vendor); an app with its own copy of the rule needs the same change.
