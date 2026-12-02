@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Sunlit\Foundation\Http\Controllers\AccessTokenController;
 use Sunlit\Foundation\Http\Controllers\ConnectedAppsController;
 use Sunlit\Foundation\Http\Controllers\LegalController;
+use Sunlit\Foundation\Http\Controllers\NotificationController;
 use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
 use Sunlit\Foundation\Http\Controllers\SetupController;
 use Sunlit\Foundation\Http\Controllers\SmsController;
@@ -32,6 +33,19 @@ if (config('foundation.push.routes')) {
 
         Route::post($path, [PushSubscriptionController::class, 'store'])->name('push.subscribe');
         Route::delete($path, [PushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
+    });
+}
+
+if (config('foundation.notifications.routes')) {
+    Route::middleware(['web', 'auth'])->group(function () {
+        $path = trim((string) config('foundation.notifications.path', 'notifications'), '/');
+
+        Route::get($path, [NotificationController::class, 'index'])->name('foundation.notifications');
+        Route::post($path.'/test', [NotificationController::class, 'test'])->middleware('throttle:6,1')->name('foundation.notifications.test');
+        Route::patch($path.'/preferences', [NotificationController::class, 'preferences'])->name('foundation.notifications.preferences');
+        Route::post($path.'/read-all', [NotificationController::class, 'readAll'])->name('foundation.notifications.read-all');
+        Route::post($path.'/{id}/read', [NotificationController::class, 'read'])->name('foundation.notifications.read');
+        Route::delete($path.'/{id}', [NotificationController::class, 'destroy'])->name('foundation.notifications.destroy');
     });
 }
 
