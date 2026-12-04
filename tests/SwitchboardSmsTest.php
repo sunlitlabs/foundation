@@ -184,7 +184,60 @@ class SwitchboardSmsTest extends TestCase
 
         $this->webhook(['type' => 'consent', 'status' => 'opted_out', 'address' => 'sms:+15555550999'])->assertOk();
         $this->assertNull(SmsConsent::forPhone('+15555550999'), 'another app\'s contact is not added to this app');
-        Http::assertNothingSent();
+        Http::assertSentCount(1);
+        Http::assertSent(fn (HttpRequest $request) => $request->method() === 'DELETE' && $request['address'] === 'sms:'.self::PHONE);
+    }
+
+    public function test_people_who_agreed_are_shared_by_name_and_forgotten_when_they_stop_but_never_the_other_way(): void
+    {
+        (require __DIR__.'/../stubs/migrations/add_phone_to_users_table.php.stub')->up();
+        $this->fakeSwitchboard();
+        Http::fake(['switchboard.example.test/api/v1/contacts' => Http::response(['status' => 'ok'])]);
+
+        $ann = SwitchboardUser::query()->create(['name' => 'Ann Example', 'email' => 'ann@example.test', 'password' => 'x', 'phone' => self::PHONE]);
+        $this->sms()->requestConsent($ann->phone, ConsentSource::Profile, owner: $ann);
+        $this->assertSame([], $this->requestsTo('/contacts'), 'nobody is shared before they agree');
+
+        $this->webhook(['type' => 'consent', 'status' => 'agreed', 'address' => 'sms:'.self::PHONE, 'via' => 'sms'])->assertOk();
+        [$shared] = $this->requestsTo('/contacts');
+        $this->assertSame('PUT', $shared->method());
+        $this->assertSame(['address' => 'sms:'.self::PHONE, 'name' => 'Ann Example'], $shared->data(), 'a name only, not their email');
+
+        $ann->update(['name' => 'Ann Q. Example']);
+        $this->assertSame('Ann Q. Example', collect($this->requestsTo('/contacts'))->last()['name']);
+
+        $count = count($this->requestsTo('/contacts'));
+        $ann->update(['password' => 'y']);
+        $this->assertCount($count, $this->requestsTo('/contacts'), 'unrelated saves share nothing');
+
+        $ann->update(['phone' => '+15555550777']);
+        $last = collect($this->requestsTo('/contacts'))->last();
+        $this->assertSame('DELETE', $last->method());
+        $this->assertSame('sms:'.self::PHONE, $last['address']);
+
+        $this->webhook(['type' => 'consent', 'status' => 'opted_out', 'address' => 'sms:'.self::PHONE])->assertOk();
+        $this->assertSame('DELETE', collect($this->requestsTo('/contacts'))->last()->method());
+
+        $this->assertSame([], $this->requestsTo('/contacts/received'), 'there is no way for contacts to flow back');
+    }
+
+    public function test_email_is_only_shared_when_the_app_lists_it_and_the_disclosure_says_names_are_shared(): void
+    {
+        (require __DIR__.'/../stubs/migrations/add_phone_to_users_table.php.stub')->up();
+        config(['foundation.sms.switchboard.contact_fields' => ['name', 'email']]);
+        $this->fakeSwitchboard();
+        Http::fake(['switchboard.example.test/api/v1/contacts' => Http::response([])]);
+
+        $ann = SwitchboardUser::query()->create(['name' => 'Ann', 'email' => 'ann@example.test', 'password' => 'x', 'phone' => self::PHONE]);
+        $this->sms()->requestConsent($ann->phone, ConsentSource::Profile, owner: $ann);
+        $this->webhook(['type' => 'consent', 'status' => 'agreed', 'address' => 'sms:'.self::PHONE])->assertOk();
+
+        $this->assertSame('ann@example.test', collect($this->requestsTo('/contacts'))->last()['email']);
+        $this->assertStringContainsString('Your name and number are shared with the messaging service', $this->sms()->disclosure());
+
+        config(['foundation.sms.driver' => 'log']);
+        $this->app->make(\Sunlit\Foundation\Sms\SmsManager::class)->forgetDrivers();
+        $this->assertStringNotContainsString('shared with the messaging service', $this->sms()->disclosure());
     }
 
     public function test_doctor_and_the_command_report_the_connection_and_send_how_the_app_is_presented(): void
@@ -215,4 +268,9 @@ class SwitchboardSmsTest extends TestCase
         config(['foundation.sms.driver' => 'log']);
         $this->assertSame('not used', app(Doctor::class)->run()['Switchboard']->message);
     }
+}
+
+class SwitchboardUser extends User
+{
+    use \Sunlit\Foundation\Sms\Concerns\ReceivesTexts;
 }
