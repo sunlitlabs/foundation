@@ -12,6 +12,7 @@
     $detail = collect([
         ($name ?? config('app.name')).' '.$label,
         $app['version'] !== null && $app['commit'] !== null ? __('commit :commit', ['commit' => $app['commit']]) : null,
+        $app['built'] !== null && ! str_starts_with($label, 'built ') ? __('assets built :time UTC', ['time' => $app['built']]) : null,
         $foundation ? 'foundation '.$package : null,
     ])->filter()->implode(' · ');
 @endphp

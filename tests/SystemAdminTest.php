@@ -138,4 +138,15 @@ class SystemAdminTest extends TestCase
         $this->assertStringContainsString('text-stone-400', $html);
         $this->assertStringNotContainsString('foundation ', Blade::render('<x-foundation::version :foundation="false" />'));
     }
+
+    public function test_an_image_built_without_a_version_still_shows_when_it_was_built(): void
+    {
+        $app = sys_get_temp_dir().'/foundation-built-'.uniqid();
+        mkdir($app.'/public/build', 0777, true);
+        $this->assertNull(AppVersion::builtAt($app), 'nothing built yet');
+
+        file_put_contents($app.'/public/build/manifest.json', '{}');
+        touch($app.'/public/build/manifest.json', gmmktime(17, 20, 0, 12, 4, 2026));
+        $this->assertSame('Dec 4 17:20', AppVersion::builtAt($app));
+    }
 }
