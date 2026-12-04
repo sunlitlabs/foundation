@@ -115,6 +115,22 @@ final class SwitchboardClient
         return $this->accepted($response, 'contact removal', $phone);
     }
 
+    /**
+     * Forget this app's agreement for a number the person turned texts off for in the app. Only this
+     * app's: STOP stays Switchboard's, per number. An older Switchboard that has no such call
+     * answers 404 or 405, which is fine: the app's own record already refuses texts.
+     */
+    public function revokeConsent(string $phone): bool
+    {
+        $response = $this->call('delete', 'consent', ['to' => $this->address($phone)]);
+
+        if (in_array($response?->status(), [404, 405], true)) {
+            return false;
+        }
+
+        return $this->accepted($response, 'consent withdrawal', $phone);
+    }
+
     public function address(string $phone): string
     {
         return 'sms:'.$phone;

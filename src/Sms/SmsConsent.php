@@ -79,6 +79,15 @@ class SmsConsent extends Model
     }
 
     /** Add a dated entry to the evidence log (not saved). */
+    /**
+     * Whether they opted out by texting STOP (rather than switching texts off in the app). Only
+     * texting START to the number turns texts back on then, whatever the app's checkbox says.
+     */
+    public function optedOutByText(): bool
+    {
+        return $this->isOptedOut() && (collect($this->log ?? [])->last(fn (array $entry) => ($entry['event'] ?? null) === 'opted out')['via'] ?? null) === 'sms';
+    }
+
     public function record(string $event, ?string $via = null): static
     {
         $this->log = [...($this->log ?? []), array_filter(['at' => now()->toIso8601String(), 'event' => $event, 'via' => $via])];
