@@ -160,6 +160,14 @@ class Sms
             return $consent;
         }
 
+        // Someone who texted STOP is blocked at the carrier: a new request would never arrive, and only
+        // START to the number brings them back (see optedOutByText() and restartInstruction()).
+        if ($consent->exists && $consent->optedOutByText()) {
+            $consent->record('request skipped: opted out by STOP')->save();
+
+            return $consent;
+        }
+
         $resendAfter = (int) config('foundation.sms.resend_after_seconds', 60);
         if ($consent->exists && $consent->isPending() && $consent->requested_at?->gt(now()->subSeconds($resendAfter))) {
             return $consent;
