@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.21.1 - 2026-12-04
+
+- **The version line no longer reads "unknown" in a Docker image built without `APP_VERSION`:** it falls back to when the assets were built ("built Dec 4 17:20", from Vite's manifest, which the image keeps), so a new deploy still reads differently from the last. For the commit, pass the build argument (`--build-arg APP_VERSION="$(git describe --tags --always)"`, or `APP_VERSION` for compose); the hover text also shows the build time.
+
 ## v1.21.0 - 2026-12-04
 
 - **System → Texting** (`/admin/system/texting`): a page for system admins to check that texting works out and in. It shows how texts are sent and whether that works, the callback address, and when the provider last called the app; then ask a number to agree (the usual double opt-in, no way around consent), send it a test text, and watch for its `TEST` reply, so one page proves both directions. Needs `admin.routes` and `sms.routes`; `foundation.sms.admin_page` / `admin_path`. `SmsSelfTest`, `SmsAdminController`.
