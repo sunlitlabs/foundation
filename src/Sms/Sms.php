@@ -334,6 +334,18 @@ class Sms
             return $reply('help');
         }
 
+        // System > Texting: a TEST reply from a number an admin is testing.
+        if ($keyword === SmsSelfTest::KEYWORD) {
+            $consent = SmsConsent::forPhone($message->from);
+            $answer = $consent?->isConfirmed() ? SmsSelfTest::claims($message, $consent) : null;
+
+            if ($answer !== null) {
+                $this->claimed = true;
+
+                return $answer;
+            }
+        }
+
         if ($this->replyHandlers !== [] && ! in_array($keyword, ['START', 'UNSTOP'], true)) {
             $consent = SmsConsent::forPhone($message->from);
 

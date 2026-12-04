@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Sunlit\Foundation\Sms\Contracts\HandlesInboundEvents;
 use Sunlit\Foundation\Sms\Sms;
 use Sunlit\Foundation\Sms\SmsConsent;
+use Sunlit\Foundation\Sms\SmsSelfTest;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,8 +21,12 @@ class SmsController
         abort_unless($provider->verifyInbound($request), 403);
 
         if ($provider instanceof HandlesInboundEvents && ($event = $provider->handleEvent($request, $sms))) {
+            SmsSelfTest::received('event');
+
             return $event;
         }
+
+        SmsSelfTest::received('text');
 
         $message = $provider->parseInbound($request);
 

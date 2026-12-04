@@ -88,6 +88,9 @@ class FoundationServiceProvider extends ServiceProvider
         McpOAuth::boot();
         \Sunlit\Foundation\Support\PublicUrl::apply();
 
+        if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
+            $this->app->make(Admins::class)->link(__('Texting'), 'foundation.admin.texting', __('Send a test text and check that replies come back.'));
+        }
         if (McpOAuth::adminPageEnabled()) {
             $this->app->make(Admins::class)->link(__('AI access (MCP)'), 'foundation.admin.mcp', __('The MCP server address, your tokens, and how to connect Claude, ChatGPT and other AI agents.'));
         }
