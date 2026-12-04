@@ -81,6 +81,26 @@ final class SwitchboardClient
         return $this->accepted($response, 'consent confirmation', $phone);
     }
 
+    /**
+     * Tell Switchboard whose number this is (one way: it never sends contacts back).
+     *
+     * @param  array<string, string>  $contact  name, and email when the app shares it
+     */
+    public function syncContact(string $phone, array $contact): bool
+    {
+        $response = $this->call('put', 'contacts', ['address' => $this->address($phone)] + $contact);
+
+        return $this->accepted($response, 'contact', $phone);
+    }
+
+    /** Remove what this app told Switchboard about the number (its consent history stays). */
+    public function forgetContact(string $phone): bool
+    {
+        $response = $this->call('delete', 'contacts', ['address' => $this->address($phone)]);
+
+        return $this->accepted($response, 'contact removal', $phone);
+    }
+
     public function address(string $phone): string
     {
         return 'sms:'.$phone;

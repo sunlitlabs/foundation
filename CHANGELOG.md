@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.18.0 - 2026-12-04
+
+- **Contacts sync to Switchboard, one way:** with `SMS_DRIVER=switchboard`, someone who agrees to texts is shared with Switchboard by name (`PUT /api/v1/contacts`) so its inbox shows a name instead of a bare number, and removed when they opt out or replace their number. Nothing flows back. `foundation.sms.switchboard.contact_fields` (default `['name']`; add `'email'` only if the privacy policy says so), a `smsContact()` hook on the person model, `ReceivesTexts::syncSmsContact()` (also runs on its own when name, email or number is saved), and a queued `SyncSwitchboardContact` job that checks consent when it runs.
+- The opt-in disclosure gains "Your name and number are shared with the messaging service that delivers our texts." when texts go through Switchboard (`messages.disclosure_shared`).
+
 ## v1.17.0 - 2026-12-04
 
 Texting through Switchboard.

@@ -220,6 +220,10 @@ return [
             // With Sms::onReply() handlers, how long after a text replies from that number are
             // routed to the app.
             'listen_ttl_seconds' => 172800,
+            // What the app tells Switchboard about someone who agreed to texts, so its inbox shows
+            // a name instead of a bare number. One way: Switchboard never sends contacts back.
+            // Add 'email' only if the app's privacy policy says so.
+            'contact_fields' => ['name'],
         ],
 
         'log' => [
@@ -236,6 +240,8 @@ return [
         // Placeholders: :program :purpose :contact, plus :inviter and :confirm where noted.
         'messages' => [
             'disclosure' => 'By checking this box, you agree to receive text messages from :program about :purpose at the number provided. You will get a text to confirm. Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out at any time. Consent is not a condition of using :program.',
+            // Added to the disclosure when texts go through Switchboard, which is shown a name beside the number.
+            'disclosure_shared' => 'Your name and number are shared with the messaging service that delivers our texts.',
             'request' => ':program: Please confirm you want texts about :purpose. :confirm Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.',
             // Someone else added this number. :inviter is their name.
             'invite' => ':program: :inviter added this number to get texts about :purpose. Nothing more will be sent unless you agree. :confirm Msg & data rates may apply. Reply STOP to opt out.',
