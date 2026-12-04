@@ -139,6 +139,23 @@ class SystemAdminTest extends TestCase
         $this->assertStringNotContainsString('foundation ', Blade::render('<x-foundation::version :foundation="false" />'));
     }
 
+    public function test_a_docker_build_can_write_the_version_it_found_in_git(): void
+    {
+        $dir = sys_get_temp_dir().'/foundation-version-'.uniqid();
+        mkdir($dir);
+
+        $this->assertSame('', AppVersion::fromFile($dir.'/.version'), 'no file');
+
+        file_put_contents($dir.'/.version', "v1.4.0-3-g3f2a91c\n");
+        $this->assertSame('v1.4.0-3-g3f2a91c', AppVersion::fromFile($dir.'/.version'));
+
+        file_put_contents($dir.'/.version', '');
+        $this->assertSame('', AppVersion::fromFile($dir.'/.version'), 'a build without history writes nothing');
+
+        file_put_contents($dir.'/.version', str_repeat('x', 200));
+        $this->assertSame('', AppVersion::fromFile($dir.'/.version'), 'never a stray file\'s contents');
+    }
+
     public function test_an_image_built_without_a_version_still_shows_when_it_was_built(): void
     {
         $app = sys_get_temp_dir().'/foundation-built-'.uniqid();
