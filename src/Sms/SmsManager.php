@@ -6,6 +6,7 @@ use Illuminate\Support\Manager;
 use Sunlit\Foundation\Sms\Contracts\SmsProvider;
 use Sunlit\Foundation\Sms\Providers\GatewayProvider;
 use Sunlit\Foundation\Sms\Providers\LogProvider;
+use Sunlit\Foundation\Sms\Providers\SwitchboardProvider;
 use Sunlit\Foundation\Sms\Providers\TwilioProvider;
 
 /**
@@ -34,6 +35,13 @@ class SmsManager extends Manager
     protected function createTwilioDriver(): SmsProvider
     {
         return new TwilioProvider((array) $this->config->get('foundation.sms.twilio', []));
+    }
+
+    protected function createSwitchboardDriver(): SmsProvider
+    {
+        $config = (array) $this->config->get('foundation.sms.switchboard', []);
+
+        return new SwitchboardProvider(new SwitchboardClient($config), $config);
     }
 
     protected function createGatewayDriver(): SmsProvider

@@ -118,6 +118,7 @@ class Doctor
                 filled(config('webpush.vapid.public_key')) && filled(config('webpush.vapid.private_key')) => Result::ok(),
                 default => Result::fail('Push is on but VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are empty: devices cannot subscribe.'),
             },
+            'Switchboard' => fn () => \Sunlit\Foundation\Sms\SwitchboardSetup::doctor(),
             'Notifications table' => fn () => match (true) {
                 ! config('foundation.notifications.routes') => Result::ok('not used'),
                 Schema::hasTable('notifications') => Result::ok(),

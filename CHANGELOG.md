@@ -2,6 +2,14 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.17.0 - 2026-12-04
+
+Texting through Switchboard.
+
+- **`SMS_DRIVER=switchboard`:** texts go through a Switchboard install (the homelab's shared messaging service) instead of a messaging service of the app's own. The opt-in box, the confirmation page and link, the terms and the privacy policy stay the app's own, so people never see Switchboard. New: `Providers\SwitchboardProvider`, `SwitchboardClient`, `foundation.sms.switchboard` (`SWITCHBOARD_URL`, `SWITCHBOARD_TOKEN`, `SWITCHBOARD_CALLBACK_SECRET`), `php artisan foundation:switchboard [--sync]` and a **Switchboard** check in `foundation:doctor`. See "Texting through Switchboard" in the README, including what Switchboard's client API must offer (consent request with the app's own text and evidence, confirm on the app's page, consent-change webhooks, terms and privacy URLs).
+- Providers can implement `Contracts\HandlesInboundEvents` (answer webhook requests that are not texts, before they are parsed) and `Contracts\TracksConsent` (told when someone confirms on the app's own page). `Sms::hasReplyHandlers()`.
+- `Sms::requestConsent()` passes `kind` => `consent_request` and an `evidence` array (the words agreed to, confirm/terms/privacy URLs, IP, browser) in the options it hands the provider. Existing providers ignore them.
+
 ## v1.16.0 - 2026-12-02
 
 - **`<x-foundation::nav-badge :count="..." />`:** a count pill for a menu item that needs action. Shows nothing at zero or when missing, "99+" past 99, a screen-reader label, tones `attention` (red, default), `accent` (`--foundation-accent`) and `neutral`. `count` may be a closure, so a menu only works out counts for items it shows, and a closure that throws counts as zero. Give a menu item a `'badge' => fn () => $thing->needsAction()->count()` and render the badge at the end of its link.

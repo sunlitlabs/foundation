@@ -136,6 +136,34 @@ Give the User model `use Sunlit\Foundation\Sms\Concerns\ReceivesTexts;` (with `p
 
 Set up: `php artisan foundation:install --sms` (publishes the `sms_consents` and `users.phone` migrations), then in `config/foundation.php` set `'sms' => ['routes' => true]` and point the provider's incoming-message webhook at `POST /sms/inbound`. Env: `SMS_DRIVER`, `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID` (or `TWILIO_FROM`), `SMS_PROGRAM_NAME`. Every message's wording is in `foundation.sms.messages`.
 
+### Texting through Switchboard
+
+Switchboard is the homelab's shared messaging service: it owns the number, and apps send and receive through it instead of holding a messaging service each. Set `SMS_DRIVER=switchboard` and the rest of this section is all an app does. Everything else (`Sms::requestConsent()`, `send()`, `onReply()`, the opt-in checkbox, the confirmation page, `/sms-terms` and `/privacy`) is unchanged, and **people never see Switchboard**: every text opens with the app's own name, its confirmation link is on the app's own site, and the terms and privacy pages are the app's own.
+
+```
+SMS_DRIVER=switchboard
+SWITCHBOARD_URL=https://switchboard.example.test
+SWITCHBOARD_TOKEN=sb_...             # this app's client token (an admin makes it in Switchboard, Apps)
+SWITCHBOARD_CALLBACK_SECRET=...      # the secret Switchboard signs its webhooks to this app with
+```
+
+Also set `'sms' => ['routes' => true]` and `'legal' => ['routes' => true]` in `config/foundation.php` (and fill in `legal.company` and `legal.contact_email`, `sms.program` and `sms.purpose`, as for any app), then run `php artisan foundation:install --sms` and migrate. In Switchboard an admin sets the app's callback URL to `https://your-app.example.test/sms/inbound` and its callback secret. `php artisan foundation:switchboard` checks the connection and prints that URL; `--sync` sends Switchboard the app's name, purpose, site, terms and privacy URLs. `foundation:doctor` has a **Switchboard** check.
+
+How it works:
+
+- **Consent stays the app's.** The person ticks the app's own box and gets a text in the app's words with the app's own confirm link (`/sms/confirm/{token}`); the app keeps the evidence. The request goes to Switchboard as a consent request (`POST /api/v1/consent`) carrying that text and the evidence (the words agreed to, confirm, terms and privacy URLs, IP, browser). A YES reply, or a tap on the app's confirm page, makes them agreed both in the app and in Switchboard. `Sms::send()` still texts only people who agreed *in this app*, so one app's opt-in never lets another app text them.
+- **Out:** each text is `POST /api/v1/messages` with the app's token. With `Sms::onReply()` handlers registered, the text also asks Switchboard to route that number's replies to the app for `listen_ttl_seconds` (48 hours); pass `['listen' => false]` to skip or an array for your own listener, and `['reference' => ...]` to get it back with the reply.
+- **In:** Switchboard posts replies the app is listening for, and consent changes, to `POST /sms/inbound` with `X-Switchboard-Signature: sha256=<HMAC of the body with the callback secret>`. A reply is handled like any text (`onReply()` handlers run for people who agreed) and the answer is sent back as a message. STOP, START and HELP belong to Switchboard: the app is only told someone opted out, which updates its own record. Unsigned requests are refused, and so are all of them while the callback secret is empty.
+
+What Switchboard's client API needs for this (the contract an install must meet before an app can use it end to end):
+
+| Call | Meaning |
+|---|---|
+| `POST /api/v1/consent` with `to`, `body`, `evidence` | Send exactly `body` as the opt-in request, from the app, to an address that has not agreed or opted out, and record `evidence` (and the app) on the pending consent. The reply YES then agrees them in Switchboard. |
+| `POST /api/v1/consent/confirm` with `to`, `via`, `evidence` | The person confirmed on the app's own page: mark them agreed, only when this app asked them. No text is sent; the app sends its own welcome as an ordinary message. |
+| Webhook `{"type": "consent", "status": "agreed" or "opted_out", "address": "sms:+1...", "via": "sms"}` | Posted to the apps that asked or texted that address when they reply YES or STOP at the number. Replies keep the shape `{"message": {"address", "body", ...}}`. |
+| `PATCH /api/v1/client` with `program_name`, `purpose`, `site_url`, `terms_url`, `privacy_url` | How the app is presented. `GET /api/v1/client` echoes what it kept. |
+
 ## Tenancy kit: members, roles and per-tenant extensions
 
 For apps where people belong to groups (a homestead, a campaign, a team) and each group turns modules or plugins on for itself. Haven and Tabletop Hub run on it.
