@@ -1,0 +1,218 @@
+<?php
+
+namespace Sunlit\Foundation\Tests;
+
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Sunlit\Foundation\Doctor\Doctor;
+use Sunlit\Foundation\Doctor\Result;
+use Sunlit\Foundation\Sms\ConsentSource;
+use Sunlit\Foundation\Sms\Sms;
+use Sunlit\Foundation\Sms\SmsConsent;
+
+class SwitchboardSmsTest extends TestCase
+{
+    private const PHONE = '+15555550123';
+
+    private const SECRET = 'callback-secret';
+
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+        $app['config']->set('app.name', 'Testapp');
+        $app['config']->set('foundation.sms.routes', true);
+        $app['config']->set('foundation.legal.routes', true);
+        $app['config']->set('foundation.sms.driver', 'switchboard');
+        $app['config']->set('foundation.sms.switchboard.url', 'https://switchboard.example.test');
+        $app['config']->set('foundation.sms.switchboard.token', 'sb_token');
+        $app['config']->set('foundation.sms.switchboard.callback_secret', self::SECRET);
+    }
+
+    protected function defineDatabaseMigrations(): void
+    {
+        parent::defineDatabaseMigrations();
+        (require __DIR__.'/../stubs/migrations/create_sms_consents_table.php.stub')->up();
+    }
+
+    private function sms(): Sms
+    {
+        return $this->app->make(Sms::class);
+    }
+
+    private function fakeSwitchboard(): void
+    {
+        Http::fake([
+            'switchboard.example.test/api/v1/messages' => Http::response(['id' => 1, 'status' => 'sent'], 201),
+            'switchboard.example.test/api/v1/consent' => Http::response(['status' => 'requested'], 202),
+            'switchboard.example.test/api/v1/consent/confirm' => Http::response(['status' => 'agreed'], 200),
+            'switchboard.example.test/api/v1/client' => Http::response(['slug' => 'haven', 'program_name' => 'Testapp', 'purpose' => 'x', 'site_url' => 'https://example.test']),
+        ]);
+    }
+
+    /** @return list<HttpRequest> */
+    private function requestsTo(string $path): array
+    {
+        return Http::recorded()
+            ->map(fn (array $pair) => $pair[0])
+            ->filter(fn (HttpRequest $request) => str_ends_with(parse_url($request->url(), PHP_URL_PATH), $path))
+            ->values()
+            ->all();
+    }
+
+    private function confirmed(): SmsConsent
+    {
+        $consent = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        $this->sms()->confirm($consent, 'sms', sendWelcome: false);
+        Http::fake();
+
+        return $consent->fresh();
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function webhook(array $payload, ?string $signature = null)
+    {
+        $body = json_encode($payload);
+        $signature ??= 'sha256='.hash_hmac('sha256', $body, self::SECRET);
+
+        return $this->call('POST', '/sms/inbound', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_SWITCHBOARD_SIGNATURE' => $signature], $body);
+    }
+
+    public function test_the_opt_in_request_goes_out_in_the_apps_words_with_its_own_pages_as_evidence(): void
+    {
+        $this->fakeSwitchboard();
+
+        $consent = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+
+        [$request] = $this->requestsTo('/consent');
+        $this->assertSame('Bearer sb_token', $request->header('Authorization')[0]);
+        $this->assertSame('sms:'.self::PHONE, $request['to']);
+        $this->assertStringContainsString('Testapp', $request['body']);
+        $this->assertStringContainsString('/sms/confirm/'.$consent->token, $request['body'], 'the confirmation link is the app\'s own');
+        $this->assertStringNotContainsStringIgnoringCase('switchboard', $request['body']);
+
+        $evidence = $request['evidence'];
+        $this->assertSame(url('/sms/confirm/'.$consent->token), $evidence['confirm_url']);
+        $this->assertSame(url('/sms-terms'), $evidence['terms_url']);
+        $this->assertSame(url('/privacy'), $evidence['privacy_url']);
+        $this->assertSame('profile', $evidence['source']);
+        $this->assertStringContainsString('By checking this box', $evidence['text']);
+        $this->assertTrue($consent->isPending());
+        $this->assertSame([], $this->requestsTo('/messages'), 'nothing goes out as an ordinary message before they agree');
+    }
+
+    public function test_only_numbers_that_agreed_in_the_app_are_texted_and_replies_are_listened_for_when_the_app_answers_them(): void
+    {
+        $this->fakeSwitchboard();
+
+        $this->assertFalse($this->sms()->send(self::PHONE, 'Hello'), 'the app gates first');
+        $this->assertSame([], $this->requestsTo('/messages'));
+
+        $this->confirmed();
+        $this->fakeSwitchboard();
+
+        $this->assertTrue($this->sms()->send(self::PHONE, 'Pickup moved.', ['reference' => 'pickup-1']));
+        [$plain] = $this->requestsTo('/messages');
+        $this->assertSame(['to' => 'sms:'.self::PHONE, 'body' => 'Pickup moved.', 'reference' => 'pickup-1'], $plain->data());
+
+        $this->sms()->onReply(fn () => null);
+        $this->sms()->send(self::PHONE, 'Shift open. Reply YES to take it.');
+        $this->sms()->send(self::PHONE, 'No replies wanted.', ['listen' => false]);
+
+        [, $offer, $quiet] = $this->requestsTo('/messages');
+        $this->assertSame(['type' => 'any', 'expiry' => 'at', 'ttl_seconds' => 172800], $offer['listen']);
+        $this->assertArrayNotHasKey('listen', $quiet->data());
+    }
+
+    public function test_confirming_on_the_apps_own_page_tells_switchboard_before_the_welcome_goes_out(): void
+    {
+        $this->fakeSwitchboard();
+        $consent = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+
+        $this->post('/sms/confirm/'.$consent->token)->assertOk();
+
+        $this->assertTrue($consent->fresh()->isConfirmed());
+        $this->assertSame('link', $consent->fresh()->confirmed_via);
+
+        $paths = Http::recorded()->map(fn ($pair) => parse_url($pair[0]->url(), PHP_URL_PATH))->values()->all();
+        $this->assertSame(['/api/v1/consent', '/api/v1/consent/confirm', '/api/v1/messages'], $paths);
+        [$confirm] = $this->requestsTo('/consent/confirm');
+        $this->assertSame(['to' => 'sms:'.self::PHONE, 'via' => 'link'], array_intersect_key($confirm->data(), ['to' => 1, 'via' => 1]));
+    }
+
+    public function test_replies_must_be_signed_and_the_apps_answer_goes_back_as_a_message(): void
+    {
+        $this->confirmed();
+        $this->fakeSwitchboard();
+        $this->sms()->onReply(fn ($message) => $message->keyword() === 'YES' ? 'Shift '.$message->text().' is yours.' : null);
+
+        $payload = ['delivery_id' => 7, 'message' => ['id' => 9, 'channel' => 'sms', 'address' => 'sms:'.self::PHONE, 'body' => 'yes 12']];
+
+        $this->webhook($payload, 'sha256=wrong')->assertForbidden();
+        $this->post('/sms/inbound', $payload)->assertForbidden();
+        $this->assertSame([], $this->requestsTo('/messages'));
+
+        $this->webhook($payload)->assertOk()->assertJson(['ok' => true]);
+
+        [$reply] = $this->requestsTo('/messages');
+        $this->assertSame('sms:'.self::PHONE, $reply['to']);
+        $this->assertSame('Shift yes 12 is yours.', $reply['body']);
+    }
+
+    public function test_replies_are_refused_when_no_callback_secret_is_set(): void
+    {
+        config(['foundation.sms.switchboard.callback_secret' => null]);
+        $this->app->make(\Sunlit\Foundation\Sms\SmsManager::class)->forgetDrivers();
+
+        $body = json_encode(['message' => ['address' => 'sms:'.self::PHONE, 'body' => 'YES']]);
+        $this->call('POST', '/sms/inbound', [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_SWITCHBOARD_SIGNATURE' => 'sha256='.hash_hmac('sha256', $body, '')], $body)->assertForbidden();
+    }
+
+    public function test_yes_and_stop_at_the_number_update_the_apps_own_record_of_its_people_only(): void
+    {
+        $this->fakeSwitchboard();
+        $consent = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        Http::fake();
+
+        $this->webhook(['type' => 'consent', 'status' => 'agreed', 'address' => 'sms:'.self::PHONE, 'via' => 'sms'])->assertOk();
+        $this->assertTrue($consent->fresh()->isConfirmed());
+        $this->assertSame('sms', $consent->fresh()->confirmed_via);
+        Http::assertNothingSent();
+
+        $this->webhook(['type' => 'consent', 'status' => 'opted_out', 'address' => 'sms:'.self::PHONE])->assertOk();
+        $this->assertTrue($consent->fresh()->isOptedOut());
+
+        $this->webhook(['type' => 'consent', 'status' => 'opted_out', 'address' => 'sms:+15555550999'])->assertOk();
+        $this->assertNull(SmsConsent::forPhone('+15555550999'), 'another app\'s contact is not added to this app');
+        Http::assertNothingSent();
+    }
+
+    public function test_doctor_and_the_command_report_the_connection_and_send_how_the_app_is_presented(): void
+    {
+        $this->fakeSwitchboard();
+
+        $check = app(Doctor::class)->run()['Switchboard'];
+        $this->assertSame(Result::OK, $check->status);
+        $this->assertStringContainsString('connected as haven', $check->message);
+
+        $this->assertSame(0, Artisan::call('foundation:switchboard', ['--sync' => true]));
+        $patch = collect($this->requestsTo('/client'))->last();
+        $this->assertSame('PATCH', $patch->method());
+        $this->assertSame('Testapp', $patch['program_name']);
+        $this->assertSame(url('/sms-terms'), $patch['terms_url']);
+        $this->assertSame(url('/privacy'), $patch['privacy_url']);
+        $output = Artisan::output();
+        $this->assertStringContainsString('did not keep: terms_url, privacy_url', $output);
+        $this->assertStringContainsString(url('/sms/inbound'), $output);
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(['switchboard.example.test/*' => Http::response([], 401)]);
+        $this->assertSame(Result::FAIL, app(Doctor::class)->run()['Switchboard']->status);
+
+        config(['foundation.sms.switchboard.token' => null]);
+        $this->assertStringContainsString('SWITCHBOARD_TOKEN', app(Doctor::class)->run()['Switchboard']->message);
+
+        config(['foundation.sms.driver' => 'log']);
+        $this->assertSame('not used', app(Doctor::class)->run()['Switchboard']->message);
+    }
+}

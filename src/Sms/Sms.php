@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Sunlit\Foundation\Sms\Contracts\SmsProvider;
+use Sunlit\Foundation\Sms\Contracts\TracksConsent;
 use Sunlit\Foundation\Sms\Events\SmsConsentChanged;
 
 /**
@@ -37,6 +38,12 @@ class Sms
     public function onReply(callable $handler): void
     {
         $this->replyHandlers[] = $handler;
+    }
+
+    /** Whether the app answers replies itself (a provider that routes replies, like Switchboard, then listens for them). */
+    public function hasReplyHandlers(): bool
+    {
+        return $this->replyHandlers !== [];
     }
 
     public function provider(): SmsProvider
@@ -155,10 +162,32 @@ class Sms
         $consent->consent_text = $invited ? $text : $this->disclosure();
         $consent->record('requested', $source->value)->save();
 
-        $this->provider()->send($phone, $text, $options);
+        $this->provider()->send($phone, $text, $options + ['kind' => 'consent_request', 'evidence' => $this->consentEvidence($consent)]);
         SmsConsentChanged::dispatch($consent);
 
         return $consent;
+    }
+
+    /**
+     * What a provider that keeps its own record needs to know about how this person was asked: the
+     * words agreed to, the app's own confirmation, terms and privacy pages, and the browser.
+     *
+     * @return array<string, mixed>
+     */
+    private function consentEvidence(SmsConsent $consent): array
+    {
+        return [
+            'source' => $consent->source?->value,
+            'program' => $this->program(),
+            'purpose' => $this->purpose(),
+            'text' => $consent->consent_text,
+            'confirm_url' => $this->confirmUrl($consent),
+            'terms_url' => Route::has('foundation.sms-terms') ? route('foundation.sms-terms') : null,
+            'privacy_url' => Route::has('foundation.privacy') ? route('foundation.privacy') : null,
+            'requested_at' => $consent->requested_at?->toIso8601String(),
+            'ip' => $consent->ip,
+            'user_agent' => $consent->user_agent,
+        ];
     }
 
     /**
@@ -179,6 +208,11 @@ class Sms
             'confirmed_via' => $via,
             'token' => null,
         ])->record('confirmed', $via)->save();
+
+        // Someone who replied YES reached the provider first; only the app's own pages need telling.
+        if ($this->provider() instanceof TracksConsent && $via !== 'sms') {
+            $this->provider()->consentConfirmed($consent, $via);
+        }
 
         if ($sendWelcome) {
             $this->provider()->send($consent->phone, $this->message('welcome'), $options);

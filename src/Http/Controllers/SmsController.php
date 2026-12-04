@@ -4,6 +4,7 @@ namespace Sunlit\Foundation\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Sunlit\Foundation\Sms\Contracts\HandlesInboundEvents;
 use Sunlit\Foundation\Sms\Sms;
 use Sunlit\Foundation\Sms\SmsConsent;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,10 @@ class SmsController
     {
         $provider = $sms->provider();
         abort_unless($provider->verifyInbound($request), 403);
+
+        if ($provider instanceof HandlesInboundEvents && ($event = $provider->handleEvent($request, $sms))) {
+            return $event;
+        }
 
         $message = $provider->parseInbound($request);
 

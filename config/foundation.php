@@ -207,6 +207,21 @@ return [
             'verify_signature' => true,
         ],
 
+        // SMS_DRIVER=switchboard: texts go through a Switchboard install (the homelab's shared
+        // messaging service) instead of a messaging service of the app's own. The opt-in box,
+        // confirmation page, terms and privacy policy stay the app's; people never see Switchboard.
+        // Point the app's callback URL in Switchboard at POST {APP_URL}/sms/inbound.
+        'switchboard' => [
+            'url' => env('SWITCHBOARD_URL'),
+            // This app's client token, and the secret Switchboard signs its webhooks with.
+            'token' => env('SWITCHBOARD_TOKEN'),
+            'callback_secret' => env('SWITCHBOARD_CALLBACK_SECRET'),
+            'timeout' => 10,
+            // With Sms::onReply() handlers, how long after a text replies from that number are
+            // routed to the app.
+            'listen_ttl_seconds' => 172800,
+        ],
+
         'log' => [
             // Lets you try replies locally: curl -H "X-Sms-Secret: ..." -d From=... -d Body=YES
             'inbound_secret' => env('SMS_LOG_INBOUND_SECRET'),
