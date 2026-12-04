@@ -59,14 +59,28 @@ final class SwitchboardClient
     /**
      * Ask a number to agree, with the app's own words (which carry its confirmation link) and the
      * evidence of how the person signed up (the box they ticked, terms and privacy pages, IP).
+     * Returns Switchboard's answer (requested, agreed or opted_out), or null when it refused.
      *
      * @param  array<string, mixed>  $evidence
      */
-    public function requestConsent(string $phone, string $body, array $evidence): bool
+    public function requestConsent(string $phone, string $body, array $evidence): ?string
     {
         $response = $this->call('post', 'consent', ['to' => $this->address($phone), 'body' => $body, 'evidence' => $evidence]);
 
-        return $this->accepted($response, 'consent request', $phone);
+        return $this->accepted($response, 'consent request', $phone) ? (string) ($response->json('status') ?: 'requested') : null;
+    }
+
+    /**
+     * Where Switchboard says this app's consent for a number stands: status (agreed, pending, opted_out
+     * or none), since, via and asked_by_you. Null when it cannot be asked.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function consentStatus(string $phone): ?array
+    {
+        $response = $this->call('get', 'consent', ['to' => $this->address($phone)]);
+
+        return $response?->successful() ? (array) $response->json() : null;
     }
 
     /**

@@ -7,9 +7,26 @@ use Sunlit\Foundation\Sms\SwitchboardSetup;
 
 class SwitchboardCommand extends Command
 {
-    protected $signature = 'foundation:switchboard {--sync : Send this app\'s name, purpose, site, terms and privacy pages to Switchboard}';
+    protected $signature = 'foundation:switchboard {--sync : Send this app\'s name, purpose, site, terms and privacy pages to Switchboard} {--reconcile : Catch up on YES and STOP replies whose webhook was lost}';
 
     protected $description = 'Check the connection to Switchboard, and tell it how this app is presented to the people it texts';
+
+    private function reconcile(): int
+    {
+        $result = SwitchboardSetup::reconcile();
+
+        $this->line(sprintf('Checked %d: %d confirmed, %d opted out here.', $result['checked'], $result['confirmed'], $result['opted_out']));
+
+        if ($result['attention'] !== []) {
+            $this->warn('Confirmed here but not agreed in Switchboard (left alone): '.implode(', ', $result['attention']));
+        }
+
+        if ($result['unreachable'] > 0) {
+            $this->error($result['unreachable'].' could not be checked: Switchboard did not answer.');
+        }
+
+        return $result['unreachable'] > 0 && $result['checked'] === 0 ? self::FAILURE : self::SUCCESS;
+    }
 
     public function handle(): int
     {
@@ -17,6 +34,10 @@ class SwitchboardCommand extends Command
             $this->warn('SMS_DRIVER is not "switchboard", so texts do not go through Switchboard.');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('reconcile')) {
+            return $this->reconcile();
         }
 
         $result = SwitchboardSetup::doctor();

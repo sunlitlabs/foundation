@@ -17,6 +17,11 @@ services:
       # Behind a reverse proxy that terminates HTTPS, set this to the proxy's address (or *).
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       TZ: ${TZ:-UTC}
+      # Texting through Switchboard (the homelab's shared messaging service), instead of an own service:
+      # SMS_DRIVER: switchboard
+      # SWITCHBOARD_URL: https://switchboard.example.test
+      # SWITCHBOARD_TOKEN: ${SWITCHBOARD_TOKEN:-}
+      # SWITCHBOARD_CALLBACK_SECRET: ${SWITCHBOARD_CALLBACK_SECRET:-}
     volumes:
       # Database, generated APP_KEY, uploads and logs live here.
       - {{name}}-data:/data

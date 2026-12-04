@@ -24,6 +24,8 @@ class Sms
     /** @var list<callable(InboundMessage, SmsConsent): ?string> */
     private array $replyHandlers = [];
 
+    private bool $claimed = false;
+
     public function __construct(private SmsManager $manager) {}
 
     /**
@@ -46,6 +48,16 @@ class Sms
         return $this->replyHandlers !== [];
     }
 
+    /**
+     * Whether the last inbound text was something the app dealt with (STOP, HELP, a YES that
+     * confirmed someone, or a reply handler's answer) rather than something nobody here wanted.
+     * A provider that shares a number between apps hands unclaimed texts to someone else.
+     */
+    public function wasClaimed(): bool
+    {
+        return $this->claimed;
+    }
+
     public function provider(): SmsProvider
     {
         return $this->manager->provider();
@@ -57,9 +69,17 @@ class Sms
         return $this->manager->getDefaultDriver() !== 'log';
     }
 
+    /**
+     * The name that opens every text. With foundation.sms.brand set (the company the A2P campaign is
+     * registered to) it reads "Haven by Sunlit Labs", so opt-in pages and texts match the registered
+     * brand, which carriers compare.
+     */
     public function program(): string
     {
-        return (string) (config('foundation.sms.program') ?: config('app.name', 'This app'));
+        $program = (string) (config('foundation.sms.program') ?: config('app.name', 'This app'));
+        $brand = (string) config('foundation.sms.brand');
+
+        return $brand !== '' && ! str_contains(strtolower($program), strtolower($brand)) ? $program.' by '.$brand : $program;
     }
 
     public function purpose(): string
@@ -162,13 +182,32 @@ class Sms
             'inviter' => $inviter ?: __('Someone'),
             'confirm' => $this->confirmInstruction($consent),
         ]);
+
+        if ($this->termsInRequest()) {
+            $text .= ' '.$this->message('terms_line', ['terms' => route('foundation.sms-terms')]);
+        }
         $consent->consent_text = $invited ? $text : $this->disclosure();
         $consent->record('requested', $source->value)->save();
 
         $this->provider()->send($phone, $text, $options + ['kind' => 'consent_request', 'evidence' => $this->consentEvidence($consent)]);
+
+        // The provider may already have settled it (Switchboard says the number opted out).
+        $consent = $consent->fresh() ?? $consent;
         SmsConsentChanged::dispatch($consent);
 
         return $consent;
+    }
+
+    /**
+     * Whether the opt-in text links the app's SMS terms (foundation.sms.terms_in_request: true or false;
+     * by default only when texts go through a provider that keeps its own record, like Switchboard,
+     * where the person otherwise has nothing but the number to go on).
+     */
+    private function termsInRequest(): bool
+    {
+        $setting = config('foundation.sms.terms_in_request');
+
+        return Route::has('foundation.sms-terms') && ($setting ?? $this->provider() instanceof TracksConsent);
     }
 
     /**
@@ -266,14 +305,18 @@ class Sms
         $providerAnswers = $this->provider()->answersStandardKeywords();
         $standard = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'START', 'UNSTOP', 'HELP', 'INFO'];
         $reply = fn (string $key) => $providerAnswers && in_array($keyword, $standard, true) ? null : $this->message($key);
+        $this->claimed = false;
 
         if (in_array($keyword, (array) ($keywords['stop'] ?? []), true)) {
             $this->optOut($message->from, 'sms');
+            $this->claimed = true;
 
             return $reply('stopped');
         }
 
         if (in_array($keyword, (array) ($keywords['help'] ?? []), true)) {
+            $this->claimed = true;
+
             return $reply('help');
         }
 
@@ -284,6 +327,8 @@ class Sms
                 foreach ($this->replyHandlers as $handler) {
                     $answer = $handler($message, $consent);
                     if ($answer !== null) {
+                        $this->claimed = true;
+
                         return $answer === '' ? null : $answer;
                     }
                 }
@@ -293,9 +338,12 @@ class Sms
         if (in_array($keyword, (array) ($keywords['confirm'] ?? []), true)) {
             $consent = SmsConsent::forPhone($message->from);
 
+            // A YES from someone who already agreed answers nothing here, so it stays unclaimed.
             if ($consent?->isConfirmed()) {
                 return $reply('already');
             }
+
+            $this->claimed = true;
 
             // YES answers a request we sent. START from an unknown or opted-out number is the
             // person signing up by texting us themselves.
