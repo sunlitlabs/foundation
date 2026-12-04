@@ -240,7 +240,7 @@ class SwitchboardSmsTest extends TestCase
         $this->assertStringNotContainsString('shared with the messaging service', $this->sms()->disclosure());
     }
 
-    public function test_a_number_that_opted_out_is_opted_out_here_at_once_and_a_failed_request_changes_nothing(): void
+    public function test_a_number_that_opted_out_is_opted_out_here_at_once_and_one_this_app_already_has_is_confirmed(): void
     {
         Http::fake(['switchboard.example.test/api/v1/consent' => Http::response(['status' => 'opted_out'], 200)]);
 
@@ -250,7 +250,7 @@ class SwitchboardSmsTest extends TestCase
         Http::swap(new \Illuminate\Http\Client\Factory);
         Http::fake(['switchboard.example.test/api/v1/consent' => Http::response(['status' => 'agreed'], 200)]);
         $other = $this->sms()->requestConsent('+15555550222', ConsentSource::Profile);
-        $this->assertTrue($other->isPending(), 'agreed is left to the webhook or reconcile, which know whether it was this app');
+        $this->assertTrue($other->isConfirmed(), 'Switchboard says this app already has them, so the app catches up');
     }
 
     public function test_a_text_nobody_here_wanted_is_reported_unclaimed_so_switchboard_can_pass_it_on(): void

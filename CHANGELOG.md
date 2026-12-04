@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.19.1 - 2026-12-04
+
+- Switchboard now keeps consent per app (and STOP per number), so a consent request it answers `agreed` means *this* app already has the person: the app confirms them at once instead of waiting for the reconcile run. Checked against a live Switchboard.
+
 ## v1.19.0 - 2026-12-04
 
 Closing the gaps found in the Switchboard integration.
