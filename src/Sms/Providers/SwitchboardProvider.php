@@ -44,12 +44,14 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
         if (($options['kind'] ?? null) === 'consent_request') {
             $status = $this->client->requestConsent($to, $body, (array) ($options['evidence'] ?? []));
 
-            // The number opted out (STOP) while the app was not looking: take that to heart at once.
-            // An "agreed" answer is left to the consent webhook or the reconcile run, which know
-            // whether it was this app they agreed to.
-            if ($status === 'opted_out') {
-                app(Sms::class)->optOut($to, 'sms');
-            }
+            // Switchboard keeps consent per app and STOP per number. "opted_out": the number said STOP
+            // while the app was not looking. "agreed": this app already has them, and a webhook was
+            // lost. Either way the app's own record catches up at once.
+            match ($status) {
+                'opted_out' => app(Sms::class)->optOut($to, 'sms'),
+                'agreed' => app(Sms::class)->confirm($to, 'sms', sendWelcome: false),
+                default => null,
+            };
 
             return $status !== null;
         }
