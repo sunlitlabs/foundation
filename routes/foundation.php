@@ -97,6 +97,17 @@ if (config('foundation.admin.routes')) {
     });
 }
 
+if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
+    Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
+        $path = trim((string) config('foundation.sms.admin_path', 'admin/system/texting'), '/');
+
+        Route::get($path, [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'index'])->name('foundation.admin.texting');
+        Route::get($path.'/status', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'status'])->middleware('throttle:60,1')->name('foundation.admin.texting.status');
+        Route::post($path.'/ask', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'ask'])->middleware('throttle:6,1')->name('foundation.admin.texting.ask');
+        Route::post($path.'/send', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'send'])->middleware('throttle:6,1')->name('foundation.admin.texting.send');
+    });
+}
+
 if (\Sunlit\Foundation\Mcp\McpOAuth::adminPageEnabled()) {
     Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
         Route::get(trim((string) config('foundation.mcp.admin_page_path', 'admin/system/ai'), '/'), \Sunlit\Foundation\Http\Controllers\McpAdminController::class)
