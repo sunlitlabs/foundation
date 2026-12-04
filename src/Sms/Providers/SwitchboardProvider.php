@@ -42,7 +42,16 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
     public function send(string $to, string $body, array $options = []): bool
     {
         if (($options['kind'] ?? null) === 'consent_request') {
-            return $this->client->requestConsent($to, $body, (array) ($options['evidence'] ?? []));
+            $status = $this->client->requestConsent($to, $body, (array) ($options['evidence'] ?? []));
+
+            // The number opted out (STOP) while the app was not looking: take that to heart at once.
+            // An "agreed" answer is left to the consent webhook or the reconcile run, which know
+            // whether it was this app they agreed to.
+            if ($status === 'opted_out') {
+                app(Sms::class)->optOut($to, 'sms');
+            }
+
+            return $status !== null;
         }
 
         return $this->client->sendMessage($to, $body, [
@@ -85,11 +94,14 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
 
     public function inboundResponse(?string $reply): Response
     {
-        if (filled($reply) && $this->replyTo) {
+        $claimed = app(Sms::class)->wasClaimed();
+
+        if ($claimed && filled($reply) && $this->replyTo) {
             $this->client->sendMessage($this->replyTo, $reply);
         }
 
-        return new JsonResponse(['ok' => true]);
+        // Switchboard shares the number between apps: a text nobody here wanted is passed on.
+        return new JsonResponse(['ok' => true, 'claimed' => $claimed]);
     }
 
     /**

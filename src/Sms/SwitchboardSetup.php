@@ -67,6 +67,48 @@ final class SwitchboardSetup
         );
     }
 
+    /**
+     * Compare this app's people with what Switchboard says, to catch a YES or STOP whose webhook was
+     * lost (Switchboard retries a few times, then gives up). Someone who opted out is opted out here
+     * too; someone Switchboard says this app has agreed is confirmed here. A person this app has as
+     * confirmed but Switchboard does not is only reported: it never takes consent away.
+     *
+     * @return array{checked: int, confirmed: int, opted_out: int, unreachable: int, attention: list<string>}
+     */
+    public static function reconcile(): array
+    {
+        $client = self::client();
+        $sms = app(Sms::class);
+        $result = ['checked' => 0, 'confirmed' => 0, 'opted_out' => 0, 'unreachable' => 0, 'attention' => []];
+
+        SmsConsent::query()
+            ->whereIn('status', [ConsentStatus::Pending, ConsentStatus::Confirmed])
+            ->each(function (SmsConsent $consent) use ($client, $sms, &$result): void {
+                $status = $client->consentStatus($consent->phone);
+
+                if ($status === null) {
+                    $result['unreachable']++;
+
+                    return;
+                }
+
+                $result['checked']++;
+                $remote = (string) ($status['status'] ?? 'none');
+
+                if ($remote === 'opted_out') {
+                    $sms->optOut($consent, 'sms');
+                    $result['opted_out']++;
+                } elseif ($remote === 'agreed' && ($status['asked_by_you'] ?? false) && $consent->isPending()) {
+                    $sms->confirm($consent, (string) (($status['via'] ?? null) ?: 'sms'), sendWelcome: false);
+                    $result['confirmed']++;
+                } elseif ($remote !== 'agreed' && $consent->isConfirmed()) {
+                    $result['attention'][] = PhoneNumber::mask($consent->phone);
+                }
+            });
+
+        return $result;
+    }
+
     /** Where Switchboard should post replies and consent changes (the app's callback URL). */
     public static function callbackUrl(): ?string
     {

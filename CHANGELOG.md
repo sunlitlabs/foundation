@@ -2,6 +2,18 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.19.0 - 2026-12-04
+
+Closing the gaps found in the Switchboard integration.
+
+- **Opted out is opted out here at once:** a consent request Switchboard answers `opted_out` marks the person opted out locally (before, the app kept a pending record forever). `SwitchboardClient::requestConsent()` now returns Switchboard's answer, and there is `consentStatus()`.
+- **`php artisan foundation:switchboard --reconcile`**, scheduled hourly while the driver is switchboard: confirms people Switchboard says agreed to this app, opts out people who opted out, and reports (never revokes) people confirmed here but not there. Catches YES/STOP webhooks Switchboard gave up retrying.
+- **Unclaimed texts are passed on:** the webhook answer carries `claimed`. A text nobody in the app wanted (and a YES from someone who already agreed) is `claimed: false` and gets no reply, so a number shared by several apps can hand it to the next listener or the inbox. `Sms::wasClaimed()`.
+- **`foundation.sms.brand` / `SMS_BRAND_NAME`:** every text and page names "{program} by {brand}", to match the company the A2P campaign is registered to.
+- **Terms link in the opt-in text** (`Terms: <app>/sms-terms`) when texts go through Switchboard; `foundation.sms.terms_in_request` forces it on or off for any driver.
+- Commented `SWITCHBOARD_*` lines in the Docker compose stub; a per-app setup checklist and the per-app-consent / per-number-STOP rules in the README.
+- The contract for Switchboard is now per app: the opt-in request must be sent even when another app's people already agreed the number.
+
 ## v1.18.0 - 2026-12-04
 
 - **Contacts sync to Switchboard, one way:** with `SMS_DRIVER=switchboard`, someone who agrees to texts is shared with Switchboard by name (`PUT /api/v1/contacts`) so its inbox shows a name instead of a bare number, and removed when they opt out or replace their number. Nothing flows back. `foundation.sms.switchboard.contact_fields` (default `['name']`; add `'email'` only if the privacy policy says so), a `smsContact()` hook on the person model, `ReceivesTexts::syncSmsContact()` (also runs on its own when name, email or number is saved), and a queued `SyncSwitchboardContact` job that checks consent when it runs.

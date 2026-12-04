@@ -194,6 +194,11 @@ return [
         // text the app sends (carriers compare it with the A2P campaign's samples).
         'purpose' => 'account notices, reminders and sign-in verification codes',
         'frequency' => 'Message frequency varies.',
+        // The company the A2P campaign is registered to. When set, every text and opt-in page names
+        // "{program} by {brand}" (Haven by Sunlit Labs) so they match the registered brand.
+        'brand' => env('SMS_BRAND_NAME'),
+        // Add "Terms: <url>" to the opt-in text. Null (default) = only with Switchboard.
+        'terms_in_request' => null,
         // HELP replies point here; defaults to legal.contact_email, then app.url.
         'contact' => env('SMS_CONTACT'),
         'resend_after_seconds' => 60,
@@ -242,6 +247,7 @@ return [
             'disclosure' => 'By checking this box, you agree to receive text messages from :program about :purpose at the number provided. You will get a text to confirm. Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out at any time. Consent is not a condition of using :program.',
             // Added to the disclosure when texts go through Switchboard, which is shown a name beside the number.
             'disclosure_shared' => 'Your name and number are shared with the messaging service that delivers our texts.',
+            'terms_line' => 'Terms: :terms',
             'request' => ':program: Please confirm you want texts about :purpose. :confirm Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.',
             // Someone else added this number. :inviter is their name.
             'invite' => ':program: :inviter added this number to get texts about :purpose. Nothing more will be sent unless you agree. :confirm Msg & data rates may apply. Reply STOP to opt out.',
