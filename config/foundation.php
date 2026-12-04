@@ -199,6 +199,9 @@ return [
         'brand' => env('SMS_BRAND_NAME'),
         // Add "Terms: <url>" to the opt-in text. Null (default) = only with Switchboard.
         'terms_in_request' => null,
+        // System > Texting (needs admin.routes): send a test text and check that replies come back.
+        'admin_page' => true,
+        'admin_path' => 'admin/system/texting',
         // HELP replies point here; defaults to legal.contact_email, then app.url.
         'contact' => env('SMS_CONTACT'),
         'resend_after_seconds' => 60,
@@ -248,6 +251,9 @@ return [
             // Added to the disclosure when texts go through Switchboard, which is shown a name beside the number.
             'disclosure_shared' => 'Your name and number are shared with the messaging service that delivers our texts.',
             'terms_line' => 'Terms: :terms',
+            // The System > Texting test.
+            'selftest_out' => ':program: Test text. If you can read this, texting out works. Reply TEST to check that replies come back.',
+            'selftest_reply' => ':program: Got your TEST reply. Texting works both ways.',
             'request' => ':program: Please confirm you want texts about :purpose. :confirm Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.',
             // Someone else added this number. :inviter is their name.
             'invite' => ':program: :inviter added this number to get texts about :purpose. Nothing more will be sent unless you agree. :confirm Msg & data rates may apply. Reply STOP to opt out.',
