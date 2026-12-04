@@ -10,14 +10,16 @@ use Throwable;
  * admin System page. The app version comes from, in order:
  *   1. foundation.version.app (APP_VERSION), set by a Docker build arg or the deploy;
  *   2. the git checkout (branch and short commit), read from .git without running git;
- *   3. the commit Composer recorded for the root package when vendor/ was installed.
+ *   3. the commit Composer recorded for the root package when vendor/ was installed;
+ *   4. when none of those exist (a Docker image built without a version), when the assets were
+ *      built, so a new deploy still reads differently from the last one.
  */
 final class AppVersion
 {
-    /** @var array{version: ?string, commit: ?string, branch: ?string}|null */
+    /** @var array{version: ?string, commit: ?string, branch: ?string, built: ?string}|null */
     private static ?array $app = null;
 
-    /** @return array{version: ?string, commit: ?string, branch: ?string} */
+    /** @return array{version: ?string, commit: ?string, branch: ?string, built: ?string} */
     public static function app(): array
     {
         if (self::$app !== null) {
@@ -32,10 +34,11 @@ final class AppVersion
             'version' => $configured !== '' ? $configured : null,
             'commit' => $commit,
             'branch' => $git['branch'] ?? null,
+            'built' => self::builtAt(base_path()),
         ];
     }
 
-    /** One short label for the app: "v1.2.0", "dev@3f2a91c", "3f2a91c" or "unknown". */
+    /** One short label for the app: "v1.2.0", "dev@3f2a91c", "3f2a91c", "built Dec 4 17:20" or "unknown". */
     public static function label(): string
     {
         $app = self::app();
@@ -48,7 +51,24 @@ final class AppVersion
             return $app['branch'] !== null ? $app['branch'].'@'.$app['commit'] : $app['commit'];
         }
 
-        return 'unknown';
+        return $app['built'] !== null ? 'built '.$app['built'] : 'unknown';
+    }
+
+    /**
+     * When the front-end assets were built (UTC, "Dec 4 17:20"): the modification time of Vite's
+     * manifest, which a Docker image keeps from its build. Null without a build.
+     */
+    public static function builtAt(string $path): ?string
+    {
+        foreach (['public/build/manifest.json', 'public/build/.vite/manifest.json'] as $file) {
+            $time = @filemtime($path.DIRECTORY_SEPARATOR.$file);
+
+            if ($time) {
+                return gmdate('M j H:i', $time);
+            }
+        }
+
+        return null;
     }
 
     /** The installed sunlitlabs/foundation version, e.g. "v1.9.0" or "dev-main@3f2a91c". */
