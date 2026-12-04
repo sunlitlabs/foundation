@@ -240,6 +240,88 @@ class SwitchboardSmsTest extends TestCase
         $this->assertStringNotContainsString('shared with the messaging service', $this->sms()->disclosure());
     }
 
+    public function test_a_number_that_opted_out_is_opted_out_here_at_once_and_a_failed_request_changes_nothing(): void
+    {
+        Http::fake(['switchboard.example.test/api/v1/consent' => Http::response(['status' => 'opted_out'], 200)]);
+
+        $consent = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        $this->assertTrue($consent->isOptedOut());
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(['switchboard.example.test/api/v1/consent' => Http::response(['status' => 'agreed'], 200)]);
+        $other = $this->sms()->requestConsent('+15555550222', ConsentSource::Profile);
+        $this->assertTrue($other->isPending(), 'agreed is left to the webhook or reconcile, which know whether it was this app');
+    }
+
+    public function test_a_text_nobody_here_wanted_is_reported_unclaimed_so_switchboard_can_pass_it_on(): void
+    {
+        $this->confirmed();
+        $this->fakeSwitchboard();
+        $payload = ['message' => ['id' => 9, 'address' => 'sms:'.self::PHONE, 'body' => 'what time is it']];
+
+        $this->webhook($payload)->assertOk()->assertJson(['ok' => true, 'claimed' => false]);
+
+        $this->sms()->onReply(fn ($message) => str_contains($message->text(), 'time') ? 'Noon.' : null);
+        $this->webhook($payload)->assertOk()->assertJson(['claimed' => true]);
+        [$reply] = $this->requestsTo('/messages');
+        $this->assertSame('Noon.', $reply['body']);
+
+        $this->webhook(['message' => ['address' => 'sms:'.self::PHONE, 'body' => 'YES']])->assertJson(['claimed' => false]);
+        $this->assertCount(1, $this->requestsTo('/messages'), 'an unclaimed text gets no reply');
+    }
+
+    public function test_the_opt_in_text_links_the_apps_terms_and_the_program_can_carry_the_registered_brand(): void
+    {
+        $this->fakeSwitchboard();
+        config(['foundation.sms.brand' => 'Sunlit Labs']);
+
+        $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        [$request] = $this->requestsTo('/consent');
+        $this->assertStringStartsWith('Testapp by Sunlit Labs:', $request['body']);
+        $this->assertStringEndsWith('Terms: '.url('/sms-terms'), $request['body']);
+
+        config(['foundation.sms.brand' => 'Testapp Labs']);
+        $this->assertSame('Testapp by Testapp Labs', $this->sms()->program());
+        config(['foundation.sms.brand' => 'testapp']);
+        $this->assertSame('Testapp', $this->sms()->program(), 'no doubling when the name already says it');
+
+        config(['foundation.sms.driver' => 'log', 'foundation.sms.brand' => null]);
+        $this->app->make(\Sunlit\Foundation\Sms\SmsManager::class)->forgetDrivers();
+        $this->sms()->requestConsent('+15555550333', ConsentSource::Profile);
+        $this->assertStringNotContainsString('Terms:', $this->app->make(\Sunlit\Foundation\Sms\SmsManager::class)->provider()->sent[0]['body'], 'only Switchboard texts carry it by default');
+    }
+
+    public function test_reconcile_catches_up_on_lost_webhooks_without_ever_taking_consent_away(): void
+    {
+        $this->fakeSwitchboard();
+        $pending = $this->sms()->requestConsent('+15555550401', ConsentSource::Profile);
+        $stopped = $this->sms()->requestConsent('+15555550402', ConsentSource::Profile);
+        $this->sms()->confirm($stopped, 'sms', sendWelcome: false);
+        $unknown = $this->sms()->requestConsent('+15555550403', ConsentSource::Profile);
+        $this->sms()->confirm($unknown, 'link', sendWelcome: false);
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'switchboard.example.test/api/v1/consent*' => function (HttpRequest $request) {
+                return Http::response(match ($request['to']) {
+                    'sms:+15555550401' => ['status' => 'agreed', 'via' => 'sms', 'asked_by_you' => true],
+                    'sms:+15555550402' => ['status' => 'opted_out', 'via' => 'sms', 'asked_by_you' => true],
+                    default => ['status' => 'none', 'asked_by_you' => false],
+                });
+            },
+            'switchboard.example.test/api/v1/contacts' => Http::response([]),
+        ]);
+
+        $this->assertSame(0, Artisan::call('foundation:switchboard', ['--reconcile' => true]));
+        $output = Artisan::output();
+
+        $this->assertTrue($pending->fresh()->isConfirmed());
+        $this->assertTrue($stopped->fresh()->isOptedOut());
+        $this->assertTrue($unknown->fresh()->isConfirmed(), 'consent is never taken away');
+        $this->assertStringContainsString('Checked 3: 1 confirmed, 1 opted out here.', $output);
+        $this->assertStringContainsString('left alone', $output);
+    }
+
     public function test_doctor_and_the_command_report_the_connection_and_send_how_the_app_is_presented(): void
     {
         $this->fakeSwitchboard();

@@ -102,6 +102,15 @@ class FoundationServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
         $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
 
+        // With Switchboard, catch a YES or STOP whose webhook was lost.
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule): void {
+            $schedule->command('foundation:switchboard --reconcile')
+                ->hourly()
+                ->withoutOverlapping()
+                ->runInBackground()
+                ->when(fn () => \Sunlit\Foundation\Sms\SwitchboardSetup::enabled());
+        });
+
         // With Switchboard, people who agree to texts are shared by name (and forgotten when they stop).
         \Illuminate\Support\Facades\Event::listen(\Sunlit\Foundation\Sms\Events\SmsConsentChanged::class, function ($event): void {
             if (! \Sunlit\Foundation\Sms\SwitchboardSetup::enabled()) {
