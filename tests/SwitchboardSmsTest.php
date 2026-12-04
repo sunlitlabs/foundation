@@ -322,6 +322,42 @@ class SwitchboardSmsTest extends TestCase
         $this->assertStringContainsString('left alone', $output);
     }
 
+    public function test_someone_who_texted_stop_is_told_the_way_back_and_turning_texts_off_in_the_app_withdraws_this_apps_agreement(): void
+    {
+        $this->fakeSwitchboard();
+        Http::fake(['switchboard.example.test/api/v1/consent' => fn (HttpRequest $request) => Http::response($request->method() === 'DELETE' ? ['status' => 'revoked'] : ['status' => 'requested'], $request->method() === 'DELETE' ? 200 : 202)]);
+
+        // STOP at the number: only START to the number turns texts back on.
+        $stopped = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        $this->webhook(['type' => 'consent', 'status' => 'agreed', 'address' => 'sms:'.self::PHONE, 'via' => 'sms'])->assertOk();
+        $this->webhook(['type' => 'consent', 'status' => 'opted_out', 'address' => 'sms:'.self::PHONE, 'via' => 'sms'])->assertOk();
+        $this->assertTrue($stopped->fresh()->optedOutByText());
+        $this->assertSame([], collect($this->requestsTo('/consent'))->filter(fn ($r) => $r->method() === 'DELETE')->all(), 'STOP is Switchboard\'s, nothing to withdraw');
+        $this->assertStringContainsString('text START to the number', $this->sms()->restartInstruction());
+        $this->assertStringContainsString('text START to the number', \Illuminate\Support\Facades\Blade::render('<x-foundation::sms-restart class="hint" />'));
+
+        // Switched off in the app: this app's agreement is withdrawn, and START is not needed.
+        $other = $this->sms()->requestConsent('+15555550444', ConsentSource::Profile);
+        $this->sms()->confirm($other, 'link', sendWelcome: false);
+        $this->sms()->optOut($other, 'web');
+
+        $this->assertTrue($other->fresh()->isOptedOut());
+        $this->assertFalse($other->fresh()->optedOutByText());
+        $delete = collect($this->requestsTo('/consent'))->filter(fn ($r) => $r->method() === 'DELETE')->last();
+        $this->assertSame('sms:+15555550444', $delete['to']);
+    }
+
+    public function test_an_older_switchboard_without_the_withdraw_call_does_not_get_in_the_way(): void
+    {
+        $this->fakeSwitchboard();
+        Http::fake(['switchboard.example.test/api/v1/consent' => fn (HttpRequest $request) => $request->method() === 'DELETE' ? Http::response([], 405) : Http::response(['status' => 'requested'], 202)]);
+
+        $consent = $this->sms()->requestConsent(self::PHONE, ConsentSource::Profile);
+        $this->sms()->optOut($consent, 'web');
+
+        $this->assertTrue($consent->fresh()->isOptedOut());
+    }
+
     public function test_doctor_and_the_command_report_the_connection_and_send_how_the_app_is_presented(): void
     {
         $this->fakeSwitchboard();

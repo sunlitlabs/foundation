@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.20.0 - 2026-12-04
+
+- **Someone who texted STOP is told the way back:** `SmsConsent::optedOutByText()`, `Sms::restartInstruction()` and `<x-foundation::sms-restart />` ("text START to the number that texted you"). Before, an app showed "we sent a text, reply YES" to someone who could only come back by texting START.
+- **Turning texts off in the app withdraws this app's agreement at Switchboard** (`DELETE /api/v1/consent`, `TracksConsent::consentRevoked()`), so ticking the box again asks and confirms again. STOP stays Switchboard's, per number. An install without the call answers 404/405 and is left alone.
+
 ## v1.19.1 - 2026-12-04
 
 - Switchboard now keeps consent per app (and STOP per number), so a consent request it answers `agreed` means *this* app already has the person: the app confirms them at once instead of waiting for the reconcile run. Checked against a live Switchboard.
