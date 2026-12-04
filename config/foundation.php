@@ -257,6 +257,7 @@ return [
             'welcome' => ':program: You are signed up for texts about :purpose. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.',
             'already' => ':program: You are already signed up. Reply STOP to opt out.',
             'help' => ':program: texts about :purpose. Help: :contact. Msg & data rates may apply. Reply STOP to opt out.',
+            'restart' => 'You replied STOP, so no texts can be sent. To turn them back on, text START to the number that texted you.',
             'stopped' => ':program: You are unsubscribed and will get no more texts. Reply START to sign up again.',
         ],
     ],

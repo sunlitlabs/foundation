@@ -289,6 +289,12 @@ class Sms
             'token' => null,
         ])->record('opted out', $via)->save();
 
+        // Turned off in the app (not STOP, which Switchboard already knows): it forgets the agreement
+        // too, so turning texts back on asks again instead of silently counting the old yes.
+        if ($this->provider() instanceof TracksConsent && $via !== 'sms') {
+            $this->provider()->consentRevoked($consent, $via);
+        }
+
         SmsConsentChanged::dispatch($consent);
 
         return $consent;
@@ -360,6 +366,12 @@ class Sms
         }
 
         return null;
+    }
+
+    /** What to tell someone who texted STOP and now wants texts again (only START to the number does it). */
+    public function restartInstruction(): string
+    {
+        return $this->message('restart');
     }
 
     public function confirmUrl(SmsConsent $consent): ?string

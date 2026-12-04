@@ -15,4 +15,11 @@ interface TracksConsent
      * @param  string  $via  how they agreed: "link" or "web" (a YES text reaches the provider first, so it is not passed back)
      */
     public function consentConfirmed(SmsConsent $consent, string $via): void;
+
+    /**
+     * The person turned texts off in the app (not by texting STOP, which the provider already knows).
+     *
+     * @param  string  $via  how: "web" or the app's own word for it
+     */
+    public function consentRevoked(SmsConsent $consent, string $via): void;
 }

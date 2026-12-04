@@ -139,6 +139,11 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
         ]);
     }
 
+    public function consentRevoked(SmsConsent $consent, string $via): void
+    {
+        $this->client->revokeConsent($consent->phone);
+    }
+
     /**
      * Whether Switchboard should hold replies for the app after this text. An app that registered
      * reply handlers (Sms::onReply) listens for any reply from the number for a while; others
