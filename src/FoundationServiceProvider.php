@@ -102,6 +102,19 @@ class FoundationServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
         $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
 
+        // With Switchboard, people who agree to texts are shared by name (and forgotten when they stop).
+        \Illuminate\Support\Facades\Event::listen(\Sunlit\Foundation\Sms\Events\SmsConsentChanged::class, function ($event): void {
+            if (! \Sunlit\Foundation\Sms\SwitchboardSetup::enabled()) {
+                return;
+            }
+
+            if ($event->consent->isConfirmed()) {
+                \Sunlit\Foundation\Sms\Jobs\SyncSwitchboardContact::dispatch($event->consent->phone);
+            } elseif ($event->consent->isOptedOut()) {
+                \Sunlit\Foundation\Sms\Jobs\SyncSwitchboardContact::dispatch($event->consent->phone, forget: true);
+            }
+        });
+
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../config/foundation.php' => config_path('foundation.php')], 'foundation-config');
             $this->publishes([__DIR__.'/../stubs/migrations/create_settings_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_create_settings_table.php')], 'foundation-migrations');

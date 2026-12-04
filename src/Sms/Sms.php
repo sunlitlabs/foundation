@@ -72,7 +72,10 @@ class Sms
      */
     public function disclosure(): string
     {
-        return $this->message('disclosure');
+        // A provider that keeps its own record (Switchboard) is also told the person's name.
+        return $this->provider() instanceof TracksConsent
+            ? $this->message('disclosure').' '.$this->message('disclosure_shared')
+            : $this->message('disclosure');
     }
 
     public function canText(?string $phone): bool

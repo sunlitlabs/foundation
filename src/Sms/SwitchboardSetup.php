@@ -45,6 +45,28 @@ final class SwitchboardSetup
         ];
     }
 
+    /**
+     * What this app shares about a person who agreed to texts: their name, and their email only
+     * when foundation.sms.switchboard.contact_fields lists it. A person model can shape it with
+     * a smsContact() method returning ['name' => ..., 'email' => ...].
+     *
+     * @return array<string, string>
+     */
+    public static function contactFor(SmsConsent $consent): array
+    {
+        $owner = $consent->owner;
+        $fields = (array) config('foundation.sms.switchboard.contact_fields', ['name']);
+
+        $contact = $owner && method_exists($owner, 'smsContact')
+            ? (array) $owner->smsContact()
+            : ['name' => $owner?->getAttribute('name'), 'email' => $owner?->getAttribute('email')];
+
+        return array_filter(
+            array_intersect_key($contact, array_flip($fields)),
+            fn ($value) => is_string($value) && trim($value) !== '',
+        );
+    }
+
     /** Where Switchboard should post replies and consent changes (the app's callback URL). */
     public static function callbackUrl(): ?string
     {
