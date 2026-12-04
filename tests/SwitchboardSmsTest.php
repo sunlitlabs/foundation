@@ -333,6 +333,9 @@ class SwitchboardSmsTest extends TestCase
         $this->webhook(['type' => 'consent', 'status' => 'opted_out', 'address' => 'sms:'.self::PHONE, 'via' => 'sms'])->assertOk();
         $this->assertTrue($stopped->fresh()->optedOutByText());
         $this->assertSame([], collect($this->requestsTo('/consent'))->filter(fn ($r) => $r->method() === 'DELETE')->all(), 'STOP is Switchboard\'s, nothing to withdraw');
+        $before = count($this->requestsTo('/consent'));
+        $this->assertTrue($this->sms()->requestConsent(self::PHONE, ConsentSource::Profile)->isOptedOut(), 'ticking the box again asks nothing: only START brings them back');
+        $this->assertCount($before, $this->requestsTo('/consent'));
         $this->assertStringContainsString('text START to the number', $this->sms()->restartInstruction());
         $this->assertStringContainsString('text START to the number', \Illuminate\Support\Facades\Blade::render('<x-foundation::sms-restart class="hint" />'));
 

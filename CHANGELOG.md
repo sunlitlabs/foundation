@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.20.1 - 2026-12-04
+
+- A number that texted STOP is no longer sent a new opt-in request when the person ticks the box again (it was blocked at the carrier and never arrived); the app shows the START hint instead. Switching texts off in the app is unchanged: ticking the box again asks.
+
 ## v1.20.0 - 2026-12-04
 
 - **Someone who texted STOP is told the way back:** `SmsConsent::optedOutByText()`, `Sms::restartInstruction()` and `<x-foundation::sms-restart />` ("text START to the number that texted you"). Before, an app showed "we sent a text, reply YES" to someone who could only come back by texting START.
