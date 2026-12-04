@@ -16,7 +16,18 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --no-scripts --no-autoloader \
       --prefer-dist --ignore-platform-reqs
 COPY . .
-RUN composer dump-autoload --no-dev --optimize --no-scripts --ignore-platform-reqs
+# .git is in the build context for the version stage below; it must not end up in the image.
+RUN rm -rf .git \
+ && composer dump-autoload --no-dev --optimize --no-scripts --ignore-platform-reqs
+
+# ---------------------------------------------------------------- version (from git, when there is history)
+# What the version readout shows when APP_VERSION is not passed in: `git describe`, so a tagged commit
+# reads "v1.4.0" and later ones "v1.4.0-3-g3f2a91c" (the short commit when there is no tag yet). It needs .git
+# in the build context (a CI or Coolify checkout has it; .dockerignore must not exclude it) and
+# is simply empty without it. An explicit APP_VERSION build argument always wins.
+FROM alpine/git:latest AS version
+ARG APP_VERSION=
+RUN --mount=type=bind,target=/ctx sh -c 'cd /ctx && git config --global --add safe.directory /ctx && { if [ -n "$APP_VERSION" ]; then printf %s "$APP_VERSION"; else git describe --tags --always 2>/dev/null || true; fi; } > /version'
 
 # ---------------------------------------------------------------- front-end assets (Vite)
 # After the vendor stage: Tailwind scans the package views (and Laravel's pagination views), which
@@ -58,8 +69,9 @@ CMD ["vendor/bin/phpunit"]
 # ---------------------------------------------------------------- runtime (default target, keep last)
 FROM base AS runtime
 
-# The version readout and admin System page show this; .git is not in the image.
-#   docker build --build-arg APP_VERSION="$(git describe --tags --always)" ...
+# The version readout and admin System page show this. Pass it to set it yourself:
+#   docker build --build-arg APP_VERSION="v1.4.0" ...
+# Otherwise the version stage derives it from git (see above), written to /app/.version.
 ARG APP_VERSION=
 ENV APP_VERSION=${APP_VERSION}
 
@@ -78,6 +90,7 @@ ENV APP_NAME="{{Name}}" \
     XDG_DATA_HOME=/tmp
 
 COPY --from=vendor /app /app
+COPY --from=version /version /app/.version
 COPY --from=assets /app/public/build /app/public/build
 COPY --from=vendor /app/vendor/sunlitlabs/foundation/docker/Caddyfile /etc/caddy/Caddyfile
 COPY --from=vendor /app/vendor/sunlitlabs/foundation/docker/php.ini "$PHP_INI_DIR/conf.d/foundation.ini"

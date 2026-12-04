@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.22.0 - 2026-12-04
+
+- **The version line can show the git tag:** the Docker stub gains a `version` stage that runs `git describe --tags --always` over the build context's `.git`, so a tagged commit reads `v1.4.0` and later ones `v1.4.0-3-g3f2a91c` (the short commit when there is no tag), written to `/app/.version`, which `AppVersion` reads when `APP_VERSION` is empty. An explicit `APP_VERSION` build argument still wins. It needs `.git` in the build context: the `.dockerignore` stub no longer excludes it, and the vendor stage deletes it before the image is assembled. Without `.git` it is empty and the line falls back to the build time. Existing apps copy the three changes into their `deploy/Dockerfile` and `.dockerignore`.
+
 ## v1.21.1 - 2026-12-04
 
 - **The version line no longer reads "unknown" in a Docker image built without `APP_VERSION`:** it falls back to when the assets were built ("built Dec 4 17:20", from Vite's manifest, which the image keeps), so a new deploy still reads differently from the last. For the commit, pass the build argument (`--build-arg APP_VERSION="$(git describe --tags --always)"`, or `APP_VERSION` for compose); the hover text also shows the build time.

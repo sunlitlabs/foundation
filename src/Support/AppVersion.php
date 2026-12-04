@@ -8,7 +8,9 @@ use Throwable;
 /**
  * Which build of the app (and of this package) is running, for the version readout and the
  * admin System page. The app version comes from, in order:
- *   1. foundation.version.app (APP_VERSION), set by a Docker build arg or the deploy;
+ *   1. foundation.version.app (APP_VERSION), set by a Docker build arg or the deploy, else the
+ *      .version file in the app's root (a Docker build writes it from `git describe`, so a tag
+ *      reads "v1.4.0" and anything after it "v1.4.0-3-g3f2a91c");
  *   2. the git checkout (branch and short commit), read from .git without running git;
  *   3. the commit Composer recorded for the root package when vendor/ was installed;
  *   4. when none of those exist (a Docker image built without a version), when the assets were
@@ -27,6 +29,7 @@ final class AppVersion
         }
 
         $configured = trim((string) config('foundation.version.app', ''));
+        $configured = $configured !== '' ? $configured : self::fromFile(base_path('.version'));
         $git = self::fromGit(base_path());
         $commit = $git['commit'] ?? self::short(self::rootReference());
 
@@ -52,6 +55,14 @@ final class AppVersion
         }
 
         return $app['built'] !== null ? 'built '.$app['built'] : 'unknown';
+    }
+
+    /** What a build wrote to a version file (one short line), or an empty string. */
+    public static function fromFile(string $path): string
+    {
+        $text = trim((string) @file_get_contents($path));
+
+        return $text !== '' && strlen($text) <= 100 && ! str_contains($text, "\n") ? $text : '';
     }
 
     /**
