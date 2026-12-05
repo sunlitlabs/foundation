@@ -32,7 +32,7 @@ class SmsAdminController
             'layout' => SystemAdminController::layout(),
             'driver' => (string) config('foundation.sms.driver'),
             'sends' => $sms->sends(),
-            'connection' => SwitchboardSetup::enabled() ? SwitchboardSetup::doctor() : Result::ok($sms->sends() ? 'sending through '.config('foundation.sms.driver') : 'the log driver: texts are written to the log, not sent'),
+            'connectionUrl' => route('foundation.admin.texting.connection'),
             'callback' => SwitchboardSetup::callbackUrl(),
             'last' => SmsSelfTest::lastReceived(),
             'phone' => $phone,
@@ -40,6 +40,14 @@ class SmsAdminController
             'test' => $phone ? SmsSelfTest::state($phone) : null,
             'restart' => $consent?->optedOutByText() ? $sms->restartInstruction() : null,
         ]);
+    }
+
+    /** The connection check, fetched after the page loads because it calls the text service. */
+    public function connection(Sms $sms): JsonResponse
+    {
+        $result = SwitchboardSetup::enabled() ? SwitchboardSetup::doctor() : Result::ok($sms->sends() ? 'sending through '.config('foundation.sms.driver') : 'the log driver: texts are written to the log, not sent');
+
+        return response()->json(['status' => $result->status, 'message' => $result->message]);
     }
 
     /** Ask the number to agree, exactly as for anyone else (double opt-in, in the app's own words). */

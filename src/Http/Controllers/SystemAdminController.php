@@ -12,6 +12,7 @@ use Illuminate\View\View;
 use Sunlit\Foundation\Admin\Admins;
 use Sunlit\Foundation\Admin\CannotChangeAdmin;
 use Sunlit\Foundation\Doctor\Doctor;
+use Sunlit\Foundation\Doctor\Result;
 use Sunlit\Foundation\Mcp\McpOAuth;
 use Sunlit\Foundation\Support\AppVersion;
 
@@ -21,13 +22,32 @@ use Sunlit\Foundation\Support\AppVersion;
  */
 class SystemAdminController extends Controller
 {
-    public function index(Admins $admins, Doctor $doctor): View
+    /**
+     * The health checks, as JSON, fetched by the System page after it has loaded: some checks call
+     * other services (Switchboard), and the page should not wait for them.
+     */
+    public function checks(Doctor $doctor): \Illuminate\Http\JsonResponse
+    {
+        // The discovery check calls this app over HTTP, which can deadlock a single-worker server.
+        $results = $doctor->run(except: ['MCP OAuth discovery']);
+        $rank = fn ($r) => match ($r->status) { Result::FAIL => 0, Result::WARN => 1, default => 2 };
+
+        $list = collect($results)->map(fn ($r, $name) => ['name' => $name, 'status' => $r->status, 'message' => $r->message])->sortBy(fn ($r) => $rank((object) $r))->values();
+
+        return response()->json(['checks' => $list, 'failing' => $list->where('status', Result::FAIL)->count(), 'warning' => $list->where('status', Result::WARN)->count()]);
+    }
+
+    public function index(Admins $admins): View
     {
         $model = $admins->model();
         $links = $admins->links();
 
         if (McpOAuth::enabled()) {
             array_unshift($links, ['label' => __('Connected apps'), 'url' => route('foundation.connected-apps.admin'), 'description' => __('AI apps people connected over OAuth, and blocking them.')]);
+        }
+
+        if (config('foundation.admin.setup_page', true) && \Sunlit\Foundation\Settings\SystemSetup::groups() !== []) {
+            array_unshift($links, ['label' => __('Setup'), 'url' => route('foundation.admin.setup'), 'description' => __('Keys and connections: texting, push notifications.')]);
         }
 
         if (config('foundation.admin.users_link', true)) {
@@ -50,8 +70,7 @@ class SystemAdminController extends Controller
             ],
             'userCount' => $model::query()->count(),
             'adminCount' => $admins->hasResolver() ? null : $admins->query($model)->count(),
-            // The discovery check calls this app over HTTP, which can deadlock a single-worker server.
-            'checks' => $doctor->run(except: ['MCP OAuth discovery']),
+            'checksUrl' => route('foundation.admin.checks'),
             'links' => $links,
         ]);
     }
