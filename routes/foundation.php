@@ -91,7 +91,13 @@ if (config('foundation.admin.routes')) {
     Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
         $path = trim((string) config('foundation.admin.path', 'admin/system'), '/');
         Route::get($path, [SystemAdminController::class, 'index'])->name('foundation.admin');
+        Route::get($path.'/checks', [SystemAdminController::class, 'checks'])->middleware('throttle:20,1')->name('foundation.admin.checks');
         Route::get($path.'/users', [SystemAdminController::class, 'users'])->name('foundation.admin.users');
+        if (config('foundation.admin.setup_page', true)) {
+            Route::get($path.'/setup', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'index'])->name('foundation.admin.setup');
+            Route::post($path.'/setup/{group}', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'save'])->middleware('throttle:20,1')->name('foundation.admin.setup.save');
+            Route::delete($path.'/setup/{group}', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'clear'])->middleware('throttle:20,1')->name('foundation.admin.setup.clear');
+        }
         Route::post($path.'/users/{user}/admin', [SystemAdminController::class, 'toggleAdmin'])->middleware('throttle:30,1')->name('foundation.admin.users.admin');
         Route::post($path.'/users/{user}/approve', [SystemAdminController::class, 'approve'])->middleware('throttle:30,1')->name('foundation.admin.users.approve');
     });
@@ -102,6 +108,7 @@ if (config('foundation.admin.routes') && config('foundation.sms.routes') && conf
         $path = trim((string) config('foundation.sms.admin_path', 'admin/system/texting'), '/');
 
         Route::get($path, [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'index'])->name('foundation.admin.texting');
+        Route::get($path.'/connection', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'connection'])->middleware('throttle:20,1')->name('foundation.admin.texting.connection');
         Route::get($path.'/status', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'status'])->middleware('throttle:60,1')->name('foundation.admin.texting.status');
         Route::post($path.'/ask', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'ask'])->middleware('throttle:6,1')->name('foundation.admin.texting.ask');
         Route::post($path.'/send', [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'send'])->middleware('throttle:6,1')->name('foundation.admin.texting.send');

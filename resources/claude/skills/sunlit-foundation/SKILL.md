@@ -15,7 +15,7 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 |---|---|
 | Is this user a site admin? | `app(Admins::class)->check($user)`, `Gate::allows('admin')`, `$user->isAdmin()` (`HasAdminFlag`) |
 | Admin-only routes | `->middleware('admin')`: returns 404 to non-admins (`foundation.admin.deny_status`) |
-| System admin pages / grant an admin | `'admin' => ['routes' => true]` gives `/admin/system` and `/admin/system/users`. List app admin screens with `app(Admins::class)->link('Site settings', 'admin.settings')`. CLI: `php artisan foundation:admin you@example.test [--revoke\|--list]`. Don't build an app-level users/admins page. |
+| System admin pages / grant an admin | `'admin' => ['routes' => true]` gives `/admin/system` and `/admin/system/users`. List app admin screens with `app(Admins::class)->link('Site settings', 'admin.settings')`. CLI: `php artisan foundation:admin you@example.test [--revoke\|--list]`. Don't build an app-level users/admins page. Link "System admin" from the account area at the bottom of the sidebar (above Profile and Log out, admins only), the same place in every app. Keys and connections (Switchboard, Twilio, push) live on System → Setup (`SystemSetup::group()` to add more), not in `.env` instructions. |
 | Which build is running | `<x-foundation::version name="App" />` in the sidebar or footer. Set `APP_VERSION` in Docker builds. |
 | Different admin rule | `app(Admins::class)->resolveUsing(fn ($user) => $user->role === 'admin')` in a provider |
 | First-run wizard | `foundation.setup` middleware on the web group, plus your own `/setup` page that creates the first admin. Call `SetupState::markComplete()` after creating it. `completeUsing()` changes the rule. |

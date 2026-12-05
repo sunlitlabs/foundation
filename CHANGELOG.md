@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.23.0 - 2026-12-04
+
+- **System opens at once; the checks load after it:** `/admin/system` no longer waits for the health checks (the Switchboard one called out over HTTP and could hang the page). It renders, then fetches `/admin/system/checks` (JSON, route `foundation.admin.checks`) and fills in the banner and list, with a spinner and a "Try again" if the fetch fails. The Switchboard check now gives up after 4 seconds. System → Texting loads its connection status the same way (`foundation.admin.texting.connection`).
+- **System → Setup:** keys and connections on a page instead of in the environment (`foundation.admin.setup`, `'admin' => ['setup_page' => true]`): the texting provider, Switchboard (address, token, callback secret), Twilio and the web push keys. A saved value wins over the environment and an empty box falls back to it, so existing env-based deploys are unchanged. Secrets are encrypted at rest and never shown again; one button forgets a group's saved values. Stored in the `SettingsStore` table. Apps add groups with `SystemSetup::group()`. Linked first on the System page.
+- **One place for System admin:** documented and in the synced guidelines: the account area at the bottom of the sidebar, above Profile and Log out, admins only, in every app.
+
 ## v1.22.0 - 2026-12-04
 
 - **The version line can show the git tag:** the Docker stub gains a `version` stage that runs `git describe --tags --always` over the build context's `.git`, so a tagged commit reads `v1.4.0` and later ones `v1.4.0-3-g3f2a91c` (the short commit when there is no tag), written to `/app/.version`, which `AppVersion` reads when `APP_VERSION` is empty. An explicit `APP_VERSION` build argument still wins. It needs `.git` in the build context: the `.dockerignore` stub no longer excludes it, and the vendor stage deletes it before the image is assembled. Without `.git` it is empty and the line falls back to the build time. Existing apps copy the three changes into their `deploy/Dockerfile` and `.dockerignore`.

@@ -131,7 +131,8 @@ final class SwitchboardSetup
             return Result::fail("Replies and consent changes cannot arrive: set 'sms' => ['routes' => true] in config/foundation.php.");
         }
 
-        $profile = self::client()->profile();
+        // A page waiting on this must not hang: a few seconds is enough to know it is unreachable.
+        $profile = (new SwitchboardClient(array_replace($config, ['timeout' => 4])))->profile();
         if ($profile === null) {
             return Result::fail('Switchboard did not answer, or refused this app\'s token.');
         }

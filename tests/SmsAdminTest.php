@@ -70,8 +70,10 @@ class SmsAdminTest extends TestCase
         $this->actingAs($this->admin())->get('/admin/system/texting')
             ->assertOk()
             ->assertSee('Texts are sent through')
-            ->assertSee('the log driver')
             ->assertSee('Nothing has arrived yet');
+
+        // The connection check is asked for after the page loads, so a slow text service never holds the page.
+        $this->actingAs($this->admin())->getJson('/admin/system/texting/connection')->assertOk()->assertJsonPath('status', 'ok')->assertJsonFragment(['message' => 'the log driver: texts are written to the log, not sent']);
     }
 
     public function test_it_asks_a_number_to_agree_and_refuses_to_text_one_that_has_not(): void

@@ -84,6 +84,9 @@ class FoundationServiceProvider extends ServiceProvider
             }
         }
 
+        \Sunlit\Foundation\Settings\SystemSetup::registerDefaults();
+        $this->app->booted(fn () => \Sunlit\Foundation\Settings\SystemSetup::apply());
+
         McpOAuth::configure($this->app->make('config'));
         McpOAuth::boot();
         \Sunlit\Foundation\Support\PublicUrl::apply();
