@@ -20,11 +20,23 @@
                     <dt class="text-gray-500">{{ __('Texts are sent through') }}</dt>
                     <dd class="mt-1 font-medium text-gray-900">{{ $driver ?: 'log' }}</dd>
                 </div>
-                <div class="sm:col-span-2">
+                {{-- Asks the text service, which can be slow or down, so it loads after the page. --}}
+                <div class="sm:col-span-2" x-data="{
+                    state: 'loading', message: '',
+                    labels: { ok: @js(__('OK')), warn: @js(__('Check')), fail: @js(__('Not working')), loading: @js(__('Checking…')) },
+                    init() {
+                        fetch(@js($connectionUrl), { headers: { Accept: 'application/json' } })
+                            .then((r) => { if (! r.ok) throw new Error(r.status); return r.json(); })
+                            .then((d) => { this.state = d.status; this.message = d.message || ''; })
+                            .catch(() => { this.state = 'fail'; this.message = @js(__('The check could not be run.')); });
+                    },
+                }">
                     <dt class="text-gray-500">{{ __('Status') }}</dt>
-                    <dd class="mt-1 flex flex-wrap items-center gap-2">
-                        <x-foundation::badge :tone="$connection->status === 'ok' ? 'brand' : ($connection->status === 'warn' ? 'warning' : 'neutral')">{{ $connection->status === 'ok' ? __('OK') : ($connection->status === 'warn' ? __('Check') : __('Not working')) }}</x-foundation::badge>
-                        <span class="text-gray-700">{{ $connection->message }}</span>
+                    <dd class="mt-1 flex flex-wrap items-center gap-2" aria-live="polite">
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                              x-bind:class="{ 'bg-green-100 text-green-800': state === 'ok', 'bg-amber-100 text-amber-800': state === 'warn', 'bg-red-100 text-red-800': state === 'fail', 'bg-gray-100 text-gray-600': state === 'loading' }"
+                              x-text="labels[state]">{{ __('Checking…') }}</span>
+                        <span class="text-gray-700" x-text="message"></span>
                     </dd>
                 </div>
                 @if ($callback)

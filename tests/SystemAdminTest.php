@@ -43,7 +43,7 @@ class SystemAdminTest extends TestCase
             ->assertSee('Site settings')
             ->assertSee(url('/app-settings'), false)
             ->assertSee('Health checks')
-            ->assertSee('Application key')
+            ->assertDontSee('Application key', false)
             ->assertSee(PHP_VERSION);
     }
 

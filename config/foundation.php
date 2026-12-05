@@ -32,6 +32,9 @@ return [
         'user_model' => null,
         // Blade layout component; null uses foundation.mcp.app_layout (Breeze's app-layout).
         'layout' => null,
+        // System > Setup: keys and connections (Switchboard, Twilio, push) set on a page instead of
+        // in the environment. A saved value wins; blank falls back to the environment.
+        'setup_page' => true,
     ],
 
     /*
