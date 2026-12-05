@@ -107,6 +107,12 @@ final class SwitchboardClient
         return $this->accepted($response, 'contact', $phone);
     }
 
+    /** Stop listening for replies (a one-off listener that has done its job). Failing is harmless: it expires anyway. */
+    public function endListener(int $id): bool
+    {
+        return (bool) $this->call('delete', 'listeners/'.$id)?->successful();
+    }
+
     /** Remove what this app told Switchboard about the number (its consent history stays). */
     public function forgetContact(string $phone): bool
     {

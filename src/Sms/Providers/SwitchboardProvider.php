@@ -10,6 +10,7 @@ use Sunlit\Foundation\Sms\Contracts\TracksConsent;
 use Sunlit\Foundation\Sms\InboundMessage;
 use Sunlit\Foundation\Sms\Sms;
 use Sunlit\Foundation\Sms\SmsConsent;
+use Sunlit\Foundation\Sms\SmsSelfTest;
 use Sunlit\Foundation\Sms\SwitchboardClient;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,6 +31,10 @@ use Symfony\Component\HttpFoundation\Response;
 class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksConsent
 {
     private ?string $replyTo = null;
+
+    private ?int $listenerId = null;
+
+    private ?string $reference = null;
 
     /** @param array<string, mixed> $config */
     public function __construct(private SwitchboardClient $client, private array $config = []) {}
@@ -90,6 +95,8 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
         $message = (array) $request->json('message', []);
         $from = SwitchboardClient::phoneFrom($message['address'] ?? null);
         $this->replyTo = $from;
+        $this->listenerId = $request->json('listener_id') !== null ? (int) $request->json('listener_id') : null;
+        $this->reference = $request->json('reference');
 
         return $from ? new InboundMessage($from, (string) ($message['body'] ?? '')) : null;
     }
@@ -97,6 +104,11 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
     public function inboundResponse(?string $reply): Response
     {
         $claimed = app(Sms::class)->wasClaimed();
+
+        // The test is done: stop listening instead of letting the listener run out on its own.
+        if ($claimed && $this->listenerId && $this->reference === SmsSelfTest::REFERENCE) {
+            $this->client->endListener($this->listenerId);
+        }
 
         if ($claimed && filled($reply) && $this->replyTo) {
             $this->client->sendMessage($this->replyTo, $reply);
