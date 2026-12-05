@@ -15,7 +15,21 @@ final class SmsSelfTest
 {
     public const KEYWORD = 'TEST';
 
+    /** Marks the test text, so the reply can be recognised (and the listener ended) wherever it comes back. */
+    public const REFERENCE = 'foundation.selftest';
+
     private const HOURS = 3;
+
+    /**
+     * What a provider that routes replies (Switchboard) should listen for after the test text: only the
+     * word TEST, and only as long as the test is remembered. Not every reply for days.
+     *
+     * @return array<string, mixed>
+     */
+    public static function listenSpec(): array
+    {
+        return ['type' => 'keyword', 'keyword' => self::KEYWORD, 'expiry' => 'at', 'ttl_seconds' => self::HOURS * 3600];
+    }
 
     public static function begin(string $phone): void
     {

@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.23.1 - 2026-12-05
+
+- **The texting test listens for TEST only, and stops when it is answered:** through Switchboard, System → Texting used to register a listener for *any* reply from the number for two days, and each test text added another. It now asks for the word TEST (any capitalisation) for as long as the test is remembered (3 hours), and ends that listener itself once the TEST reply arrives (`SwitchboardClient::endListener()`). Apps' own reply handlers (`Sms::onReply`) still listen for any reply, because they can't say in advance which words they want.
+
 ## v1.23.0 - 2026-12-04
 
 - **System opens at once; the checks load after it:** `/admin/system` no longer waits for the health checks (the Switchboard one called out over HTTP and could hang the page). It renders, then fetches `/admin/system/checks` (JSON, route `foundation.admin.checks`) and fills in the banner and list, with a spinner and a "Try again" if the fetch fails. The Switchboard check now gives up after 4 seconds. System → Texting loads its connection status the same way (`foundation.admin.texting.connection`).

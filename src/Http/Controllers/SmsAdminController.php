@@ -75,7 +75,7 @@ class SmsAdminController
         }
 
         SmsSelfTest::begin($phone);
-        $sent = $sms->send($phone, $sms->message('selftest_out'), ['listen' => true]);
+        $sent = $sms->send($phone, $sms->message('selftest_out'), ['listen' => SmsSelfTest::listenSpec(), 'reference' => SmsSelfTest::REFERENCE]);
 
         return $this->back($phone, $sent
             ? __('Sent. If it arrives, reply TEST to it to check that replies come back.')
