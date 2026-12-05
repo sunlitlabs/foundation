@@ -10,6 +10,7 @@ use Sunlit\Foundation\Doctor\Result;
 use Sunlit\Foundation\Sms\ConsentSource;
 use Sunlit\Foundation\Sms\Sms;
 use Sunlit\Foundation\Sms\SmsConsent;
+use Sunlit\Foundation\Sms\SmsSelfTest;
 
 class SwitchboardSmsTest extends TestCase
 {
@@ -157,6 +158,43 @@ class SwitchboardSmsTest extends TestCase
         [$reply] = $this->requestsTo('/messages');
         $this->assertSame('sms:'.self::PHONE, $reply['to']);
         $this->assertSame('Shift yes 12 is yours.', $reply['body']);
+    }
+
+    public function test_the_texting_test_listens_for_the_word_test_only_and_stops_listening_once_it_is_answered(): void
+    {
+        $this->confirmed();
+        Http::fake(['switchboard.example.test/api/v1/listeners/*' => Http::response('', 204)]);
+        $this->fakeSwitchboard();
+
+        $this->sms()->send(self::PHONE, 'Test text', ['listen' => SmsSelfTest::listenSpec(), 'reference' => SmsSelfTest::REFERENCE]);
+        SmsSelfTest::begin(self::PHONE);
+
+        [$sent] = $this->requestsTo('/messages');
+        $this->assertSame('keyword', $sent['listen']['type']);
+        $this->assertSame('TEST', $sent['listen']['keyword']);
+        $this->assertSame(3 * 3600, $sent['listen']['ttl_seconds']);
+        $this->assertSame(SmsSelfTest::REFERENCE, $sent['reference']);
+
+        // Any capitalisation counts as the same word.
+        $payload = ['delivery_id' => 7, 'listener_id' => 41, 'reference' => SmsSelfTest::REFERENCE, 'message' => ['id' => 9, 'channel' => 'sms', 'address' => 'sms:'.self::PHONE, 'body' => 'tEsT!']];
+        $this->webhook($payload)->assertOk()->assertJson(['ok' => true, 'claimed' => true]);
+
+        $this->assertNotNull(SmsSelfTest::state(self::PHONE)['replied_at']);
+        $ended = collect(Http::recorded())->map(fn ($pair) => $pair[0])->filter(fn (HttpRequest $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/listeners/41'));
+        $this->assertCount(1, $ended);
+    }
+
+    public function test_an_ordinary_reply_never_ends_a_listener(): void
+    {
+        $this->confirmed();
+        $this->fakeSwitchboard();
+        $this->sms()->onReply(fn ($message) => 'Thanks');
+
+        $this->webhook(['delivery_id' => 7, 'listener_id' => 41, 'reference' => 'slot-9', 'message' => ['id' => 9, 'channel' => 'sms', 'address' => 'sms:'.self::PHONE, 'body' => 'yes']])
+            ->assertOk()->assertJson(['claimed' => true]);
+
+        $deletes = collect(Http::recorded())->map(fn ($pair) => $pair[0])->filter(fn (HttpRequest $r) => $r->method() === 'DELETE');
+        $this->assertCount(0, $deletes);
     }
 
     public function test_replies_are_refused_when_no_callback_secret_is_set(): void
