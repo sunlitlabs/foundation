@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.24.0 - 2026-12-05
+
+- **Roles can sit under other roles:** give the role model a `parent()` relation (a belongs-to over a nullable `parent_id`) and a role holds everything its parents grant, so a Babysitter under Staff has Staff's permissions plus its own. `HasRolePermissions` gains `effectivePermissions()`, `roleChain()` and `isOrInherits($key)`; `hasPermission()` uses them, and `HoldsRoles::permissions()` and `hasRole($key)` follow the chain (a member holding Babysitter also `hasRole('staff')`). Parents never gain what a child grants. A loop, or a chain deeper than ten, stops quietly. Without a `parent()` relation nothing changes, so existing apps are unaffected.
+
 ## v1.23.1 - 2026-12-05
 
 - **The texting test listens for TEST only, and stops when it is answered:** through Switchboard, System → Texting used to register a listener for *any* reply from the number for two days, and each test text added another. It now asks for the word TEST (any capitalisation) for as long as the test is remembered (3 hours), and ends that listener itself once the TEST reply arrives (`SwitchboardClient::endListener()`). Apps' own reply handlers (`Sms::onReply`) still listen for any reply, because they can't say in advance which words they want.
