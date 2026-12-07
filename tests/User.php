@@ -3,11 +3,12 @@
 namespace Sunlit\Foundation\Tests;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 use Sunlit\Foundation\Admin\HasAdminFlag;
 
 class User extends Authenticatable
 {
-    use HasAdminFlag;
+    use HasAdminFlag, Notifiable;
 
     protected $table = 'users';
 

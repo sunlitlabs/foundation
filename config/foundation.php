@@ -413,4 +413,156 @@ return [
         ],
     ],
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Feedback: problems, ideas and questions
+    |--------------------------------------------------------------------------
+    |
+    | One place for bug reports, feature requests and support requests, answered by the people who
+    | hold a support role (see admin.roles). Off until enabled; turning it on loads the package's own
+    | migrations (run php artisan migrate). Put <x-foundation::feedback /> once in the app layout (it
+    | holds the "send feedback" window and quietly keeps a short list of recent errors, so a report
+    | can say what went wrong), and link <x-foundation::feedback-link /> from the menu.
+    |
+    | Types, statuses and priorities are config, not code: an app adds a status or renames one here and
+    | nothing else changes. A status belongs to a *state* that the queue understands:
+    |   open      the team owes an answer (these are the ones counted on the Admin badge)
+    |   pending   waiting on the person
+    |   tracked   accepted and being worked on or planned
+    |   resolved  done, may still be reopened
+    |   closed    finished
+    |
+    */
+
+    'feedback' => [
+        'enabled' => false,
+        'path' => 'feedback',
+        'admin_path' => 'admin/feedback',
+        // Blade layout component; null uses foundation.admin.layout, else foundation.mcp.app_layout.
+        'layout' => null,
+
+        'types' => [
+            'bug' => [
+                'label' => 'Problem',
+                'plural' => 'Problems',
+                'prompt' => 'What happened?',
+                'placeholder' => 'Tell us what went wrong, in your own words.',
+                'help' => 'Something is broken or not working as it should.',
+                'statuses' => ['new', 'confirmed', 'in_progress', 'waiting', 'fixed', 'cant_reproduce', 'wont_fix', 'duplicate', 'closed'],
+                'initial' => 'new',
+                'reopen' => 'new',
+                'waiting' => 'waiting',
+                'resolve' => 'fixed',
+                'close' => 'closed',
+                // Ask for what they expected, and capture the page, browser, recent errors and a screenshot.
+                'expected' => true,
+                'diagnostics' => true,
+                'public' => false,
+            ],
+            'feature' => [
+                'label' => 'Idea',
+                'plural' => 'Ideas',
+                'prompt' => 'What would you like?',
+                'placeholder' => 'Describe the idea and what it would help you do.',
+                'help' => 'Something new you would like the app to do.',
+                'statuses' => ['review', 'planned', 'in_progress', 'waiting', 'shipped', 'declined', 'duplicate', 'closed'],
+                'initial' => 'review',
+                'reopen' => 'review',
+                'waiting' => 'waiting',
+                'resolve' => 'shipped',
+                'close' => 'closed',
+                'expected' => false,
+                'diagnostics' => false,
+                // Shown on the ideas board for everyone to see, vote on and comment on.
+                'public' => true,
+            ],
+            'support' => [
+                'label' => 'Question',
+                'plural' => 'Questions',
+                'prompt' => 'How can we help?',
+                'placeholder' => 'Ask your question or describe what you need.',
+                'help' => 'You need help, or something is unclear.',
+                'statuses' => ['open', 'waiting', 'resolved', 'closed'],
+                'initial' => 'open',
+                'reopen' => 'open',
+                'waiting' => 'waiting',
+                'resolve' => 'resolved',
+                'close' => 'closed',
+                'expected' => false,
+                'diagnostics' => true,
+                'public' => false,
+            ],
+        ],
+
+        'statuses' => [
+            'new' => ['label' => 'New', 'state' => 'open'],
+            'open' => ['label' => 'Open', 'state' => 'open'],
+            'review' => ['label' => 'Under review', 'state' => 'open'],
+            'confirmed' => ['label' => 'Confirmed', 'state' => 'tracked'],
+            'planned' => ['label' => 'Planned', 'state' => 'tracked'],
+            'in_progress' => ['label' => 'In progress', 'state' => 'tracked'],
+            'waiting' => ['label' => 'Waiting on you', 'state' => 'pending'],
+            'fixed' => ['label' => 'Fixed', 'state' => 'resolved'],
+            'shipped' => ['label' => 'Shipped', 'state' => 'resolved'],
+            'resolved' => ['label' => 'Resolved', 'state' => 'resolved'],
+            'closed' => ['label' => 'Closed', 'state' => 'closed'],
+            'cant_reproduce' => ['label' => "Can't reproduce", 'state' => 'closed'],
+            'wont_fix' => ['label' => "Won't fix", 'state' => 'closed'],
+            'declined' => ['label' => 'Declined', 'state' => 'closed'],
+            'duplicate' => ['label' => 'Duplicate', 'state' => 'closed'],
+        ],
+
+        'priorities' => ['low' => 'Low', 'normal' => 'Normal', 'high' => 'High', 'urgent' => 'Urgent'],
+
+        // Optional topics offered when someone asks a question or reports a problem, per type:
+        // ['support' => ['Account', 'Billing', 'How do I…']]. Empty means the question is not asked.
+        'categories' => [],
+
+        // Links shown before someone sends a question, so a quick answer can save them the wait:
+        // [['label' => 'Getting started', 'url' => '/help']].
+        'help_links' => [],
+
+        'ideas' => [
+            // The ideas board: everyone signed in can read public ideas, vote and comment.
+            'enabled' => true,
+            // A new idea is public unless its author (or staff) keeps it private.
+            'public_by_default' => true,
+            'voting' => true,
+            'comments' => true,
+        ],
+
+        'widget' => [
+            // Offer a screenshot with problem reports (the page as the person saw it, with passwords hidden).
+            'screenshot' => true,
+            // A floating button on every page that has <x-foundation::feedback />. Off: link it from the menu.
+            'floating' => false,
+            // The name of the Alpine/JS event that opens the window: window.dispatchEvent(new CustomEvent('open-feedback', { detail: { type: 'bug' } })).
+        ],
+
+        'attachments' => [
+            // null uses the app's default filesystem disk. Files are always served through the app, to people who may see the ticket.
+            'disk' => null,
+            'max_kb' => 8192,
+            'max_files' => 5,
+            'extensions' => ['png', 'jpg', 'jpeg', 'gif', 'webp', 'pdf', 'txt', 'log', 'csv', 'json'],
+        ],
+
+        // Tickets one person may open: a guard against floods and runaway scripts.
+        'limits' => ['per_hour' => 10, 'per_day' => 40],
+
+        'retention' => [
+            // Screenshots and technical details go this many days after a ticket closes (the words stay).
+            'diagnostics_days' => 90,
+            // Tickets that people or staff deleted are removed for good after this many days.
+            'purge_deleted_days' => 180,
+            // Resolved tickets and ones waiting on the person close themselves after this many quiet days (0 = never).
+            'auto_close_days' => 14,
+        ],
+
+        'notify' => [
+            // Also e-mail replies to the person: true, false, or null for "when the app sends real mail".
+            'mail' => null,
+        ],
+    ],
 ];
