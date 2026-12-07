@@ -140,3 +140,32 @@ if (\Sunlit\Foundation\Mcp\McpOAuth::adminPageEnabled()) {
             ->name('foundation.admin.mcp');
     });
 }
+
+if (config('foundation.feedback.enabled')) {
+    Route::middleware(['web', 'auth'])->group(function () {
+        $path = trim((string) config('foundation.feedback.path', 'feedback'), '/');
+        $feedback = \Sunlit\Foundation\Http\Controllers\FeedbackController::class;
+
+        Route::get($path, [$feedback, 'index'])->name('foundation.feedback.index');
+        Route::get($path.'/new', [$feedback, 'create'])->name('foundation.feedback.create');
+        Route::post($path, [$feedback, 'store'])->middleware('throttle:30,1')->name('foundation.feedback.store');
+        Route::get($path.'/similar', [$feedback, 'similar'])->middleware('throttle:60,1')->name('foundation.feedback.similar');
+        Route::get($path.'/attachments/{attachment}', [$feedback, 'attachment'])->name('foundation.feedback.attachment');
+        Route::patch($path.'/messages/{message}', [$feedback, 'updateMessage'])->middleware('throttle:30,1')->name('foundation.feedback.messages.update');
+        Route::delete($path.'/messages/{message}', [$feedback, 'destroyMessage'])->middleware('throttle:30,1')->name('foundation.feedback.messages.destroy');
+
+        if (config('foundation.feedback.ideas.enabled', true)) {
+            Route::get($path.'/ideas', [\Sunlit\Foundation\Http\Controllers\IdeasController::class, 'index'])->name('foundation.feedback.ideas');
+        }
+
+        Route::get($path.'/{number}', [$feedback, 'show'])->whereNumber('number')->name('foundation.feedback.show');
+        Route::patch($path.'/{number}', [$feedback, 'update'])->whereNumber('number')->middleware('throttle:30,1')->name('foundation.feedback.update');
+        Route::delete($path.'/{number}', [$feedback, 'destroy'])->whereNumber('number')->middleware('throttle:30,1')->name('foundation.feedback.destroy');
+        Route::post($path.'/{number}/reply', [$feedback, 'reply'])->whereNumber('number')->middleware('throttle:30,1')->name('foundation.feedback.reply');
+        Route::post($path.'/{number}/close', [$feedback, 'close'])->whereNumber('number')->middleware('throttle:30,1')->name('foundation.feedback.close');
+        Route::post($path.'/{number}/reopen', [$feedback, 'reopen'])->whereNumber('number')->middleware('throttle:30,1')->name('foundation.feedback.reopen');
+        Route::post($path.'/{number}/rate', [$feedback, 'rate'])->whereNumber('number')->middleware('throttle:30,1')->name('foundation.feedback.rate');
+        Route::post($path.'/{number}/vote', [$feedback, 'vote'])->whereNumber('number')->middleware('throttle:60,1')->name('foundation.feedback.vote');
+        Route::post($path.'/{number}/watch', [$feedback, 'watch'])->whereNumber('number')->middleware('throttle:60,1')->name('foundation.feedback.watch');
+    });
+}
