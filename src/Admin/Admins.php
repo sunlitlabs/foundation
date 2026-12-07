@@ -12,7 +12,7 @@ class Admins
 {
     private ?Closure $resolver = null;
 
-    /** @var list<array{label: string, target: string, description: ?string}> */
+    /** @var list<array{label: string, target: string, description: ?string, ability: string}> */
     private array $links = [];
 
     /**
@@ -30,22 +30,30 @@ class Admins
     }
 
     /**
-     * Add a link to the system admin page (the app's own admin screens: site settings,
-     * modules, ...). $target is a route name or a URL.
+     * Add a link to the Admin page (the app's own admin screens: site settings, modules, ...).
+     * $target is a route name or a URL. $ability is what a role needs to see the link (the app's
+     * admin screens by default; "tickets.view" for a screen that Support should reach).
      */
-    public function link(string $label, string $target, ?string $description = null): void
+    public function link(string $label, string $target, ?string $description = null, string $ability = 'admin'): void
     {
-        $this->links[] = ['label' => $label, 'target' => $target, 'description' => $description];
+        $this->links[] = ['label' => $label, 'target' => $target, 'description' => $description, 'ability' => $ability];
     }
 
-    /** @return list<array{label: string, url: string, description: ?string}> */
+    /**
+     * The links the signed-in admin may use.
+     *
+     * @return list<array{label: string, url: string, description: ?string}>
+     */
     public function links(): array
     {
-        return array_map(fn (array $l) => [
+        $roles = app(AdminRoles::class);
+        $user = auth()->user();
+
+        return array_values(array_map(fn (array $l) => [
             'label' => $l['label'],
             'url' => \Illuminate\Support\Facades\Route::has($l['target']) ? route($l['target']) : url($l['target']),
             'description' => $l['description'],
-        ], $this->links);
+        ], array_filter($this->links, fn (array $l) => $user === null || $roles->can($user, $l['ability']))));
     }
 
     /** The user model class (foundation.admin.user_model, else the "users" auth provider's). */

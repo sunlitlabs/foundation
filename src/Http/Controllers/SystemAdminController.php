@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Sunlit\Foundation\Admin\AdminRoles;
 use Sunlit\Foundation\Admin\Admins;
 use Sunlit\Foundation\Admin\CannotChangeAdmin;
 use Sunlit\Foundation\Doctor\Doctor;
@@ -17,8 +18,9 @@ use Sunlit\Foundation\Mcp\McpOAuth;
 use Sunlit\Foundation\Support\AppVersion;
 
 /**
- * The system admin area (foundation.admin.routes): versions and health checks, links to the
- * app's own admin screens, and who is a system admin. Behind the "admin" middleware.
+ * The Admin area (foundation.admin.routes): versions and health checks, links to the app's own
+ * admin screens, people and what each may do. Each page needs the ability its route names, so a
+ * role sees only its own part of it.
  */
 class SystemAdminController extends Controller
 {
@@ -37,29 +39,43 @@ class SystemAdminController extends Controller
         return response()->json(['checks' => $list, 'failing' => $list->where('status', Result::FAIL)->count(), 'warning' => $list->where('status', Result::WARN)->count()]);
     }
 
-    public function index(Admins $admins): View
+    public function index(Admins $admins, AdminRoles $roles): View
     {
         $model = $admins->model();
+        $user = auth()->user();
+        $can = fn (string $ability) => $roles->can($user, $ability);
         $links = $admins->links();
 
-        if (McpOAuth::enabled()) {
+        if (McpOAuth::enabled() && $can('mcp.manage')) {
             array_unshift($links, ['label' => __('Connected apps'), 'url' => route('foundation.connected-apps.admin'), 'description' => __('AI apps people connected over OAuth, and blocking them.')]);
         }
 
-        if (config('foundation.admin.setup_page', true) && \Sunlit\Foundation\Settings\SystemSetup::groups() !== []) {
+        if (config('foundation.admin.setup_page', true) && $can('setup.manage') && \Sunlit\Foundation\Settings\SystemSetup::groups() !== []) {
             array_unshift($links, ['label' => __('Setup'), 'url' => route('foundation.admin.setup'), 'description' => __('Keys and connections: texting, push notifications.')]);
         }
 
-        if (config('foundation.admin.users_link', true)) {
-            array_unshift($links, ['label' => __('Users and system admins'), 'url' => route('foundation.admin.users'), 'description' => __('Everyone with an account, and who can manage the whole system.')]);
+        if ($roles->enabled() && $can('roles.manage')) {
+            array_unshift($links, ['label' => __('Roles'), 'url' => route('foundation.admin.roles'), 'description' => __('The levels of admin, what each may do, and new ones.')]);
         }
+
+        if (config('foundation.admin.users_link', true) && $can('people.view')) {
+            array_unshift($links, [
+                'label' => $roles->enabled() ? __('People') : __('Users and system admins'),
+                'url' => route('foundation.admin.users'),
+                'description' => $roles->enabled() ? __('Everyone with an account, and which admin role each holds.') : __('Everyone with an account, and who can manage the whole system.'),
+            ]);
+        }
+
+        $showSystem = $can('system.view');
 
         return view('foundation::admin.system', [
             'layout' => self::layout(),
+            'showSystem' => $showSystem,
+            'roleLine' => $roles->enabled() ? __('You are signed in as :roles.', ['roles' => collect($roles->rolesFor($user))->map(fn ($key) => __($roles->get($key)?->label ?? $key))->join(', ')]) : null,
             'app' => AppVersion::app(),
             'appLabel' => AppVersion::label(),
             'foundation' => AppVersion::foundation(),
-            'facts' => [
+            'facts' => ! $showSystem ? [] : [
                 __('Environment') => app()->environment().(config('app.debug') ? ' ('.__('debug on').')' : ''),
                 __('Address') => (string) config('app.url'),
                 'PHP' => PHP_VERSION,
@@ -68,14 +84,14 @@ class SystemAdminController extends Controller
                 __('Cache / queue / sessions') => implode(' / ', [config('cache.default'), config('queue.default'), config('session.driver')]),
                 __('Time zone') => (string) config('app.timezone'),
             ],
-            'userCount' => $model::query()->count(),
-            'adminCount' => $admins->hasResolver() ? null : $admins->query($model)->count(),
+            'userCount' => $showSystem ? $model::query()->count() : 0,
+            'adminCount' => $showSystem && ! $admins->hasResolver() ? $admins->query($model)->count() : null,
             'checksUrl' => route('foundation.admin.checks'),
             'links' => $links,
         ]);
     }
 
-    public function users(Request $request, Admins $admins): View
+    public function users(Request $request, Admins $admins, AdminRoles $roles): View
     {
         $model = $admins->model();
         $search = trim((string) $request->query('q', ''));
@@ -91,19 +107,31 @@ class SystemAdminController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        $actor = $request->user();
+        $assigned = $roles->enabled()
+            ? \Sunlit\Foundation\Admin\Models\RoleAssignment::query()->whereIn('user_id', $users->getCollection()->map(fn ($u) => (string) $u->getKey()))->get()->groupBy('user_id')->map(fn ($rows) => $rows->pluck('role')->all())->all()
+            : [];
+
         return view('foundation::admin.users', [
             'layout' => self::layout(),
             'users' => $users,
             'search' => $search,
             'admins' => $admins,
-            'canToggle' => ! $admins->hasResolver(),
+            'roles' => $roles,
+            'assigned' => $assigned,
+            'manageable' => $roles->manageable($actor),
+            'canToggle' => ! $admins->hasResolver() && $roles->isSystemAdmin($actor),
+            'togglable' => ! $admins->hasResolver(),
+            'canApprove' => $roles->can($actor, 'people.manage'),
             'approval' => $approval,
         ]);
     }
 
-    public function toggleAdmin(Request $request, Admins $admins, string $user): RedirectResponse
+    public function toggleAdmin(Request $request, Admins $admins, AdminRoles $roles, string $user): RedirectResponse
     {
         abort_if($admins->hasResolver(), 404);
+        // Only a System Admin makes or removes another one.
+        abort_unless($roles->isSystemAdmin($request->user()), 404);
 
         $target = $this->find($admins, $user);
         $granting = ! $admins->check($target);
@@ -117,6 +145,23 @@ class SystemAdminController extends Controller
         return back()->with('status', $granting
             ? __(':name is now a system admin.', ['name' => $target->name])
             : __(':name is no longer a system admin.', ['name' => $target->name]));
+    }
+
+    /** Set the roles the signed-in admin may manage; every other role the person holds stays as it is. */
+    public function syncRoles(Request $request, Admins $admins, AdminRoles $roles, string $user): RedirectResponse
+    {
+        $target = $this->find($admins, $user);
+        $wanted = array_values(array_filter((array) $request->input('roles', []), 'is_string'));
+
+        try {
+            $changes = $roles->syncManageable($target, $wanted, $request->user());
+        } catch (CannotChangeAdmin $e) {
+            return back()->withErrors(['users' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $changes['added'] === [] && $changes['removed'] === []
+            ? __('Nothing changed for :name.', ['name' => $target->name])
+            : __(':name\'s roles are saved.', ['name' => $target->name]));
     }
 
     public function approve(Admins $admins, string $user): RedirectResponse

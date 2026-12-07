@@ -21,20 +21,28 @@ return [
         'gate' => 'admin',
         'deny_status' => 404,
 
-        // The system admin area: a System page (versions, health checks, links to the app's
-        // own admin screens) and Users (grant or remove system admin). Off until turned on.
+        // The Admin area: an Admin page (versions, health checks, links to the app's
+        // own admin screens) and People (roles, and who is a system admin). Off until turned on.
         'routes' => false,
         'path' => 'admin/system',
-        // false hides the "Users and system admins" card on the System page (for an app that links
+        // false hides the People card on the Admin page (for an app that links
         // its own users page there); /admin/system/users still works.
         'users_link' => true,
         // Null uses the "users" auth provider's model.
         'user_model' => null,
         // Blade layout component; null uses foundation.mcp.app_layout (Breeze's app-layout).
         'layout' => null,
-        // System > Setup: keys and connections (Switchboard, Twilio, push) set on a page instead of
+        // Admin > Setup: keys and connections (Switchboard, Twilio, push) set on a page instead of
         // in the environment. A saved value wins; blank falls back to the environment.
         'setup_page' => true,
+
+        // Levels of admin: System Admin (everything), Admin (most things) and Support (tickets), as a
+        // tree an app can extend (AdminRoles::define()) and admins can add to on the Roles page.
+        // Off, there is one level: whoever Admins says is a system admin can do everything.
+        // On, the package loads its own migrations (two small tables), so run php artisan migrate.
+        'roles' => [
+            'enabled' => false,
+        ],
     ],
 
     /*

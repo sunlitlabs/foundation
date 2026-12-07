@@ -212,7 +212,8 @@ final class McpOAuth
             return false;
         }
 
-        return self::access() === 'users' || app(\Sunlit\Foundation\Admin\Admins::class)->check($user);
+        // "admins": System Admin always, and any other role whose abilities include mcp.use.
+        return self::access() === 'users' || app(\Sunlit\Foundation\Admin\AdminRoles::class)->can($user, 'mcp.use');
     }
 
     /**
