@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.25.0 - 2026-12-07
+
+- **The admin area is just "Admin":** the page, its back links and the docs no longer say "System" or "System admin" (that is now the name of one role). Link it from the account area as "Admin" for `@can('admin:panel')`, any admin role.
+- **Admin levels:** `'admin' => ['roles' => ['enabled' => true]]` adds System Admin, Admin and Support as a tree of roles. A role reports to the one above it, holds what the roles beneath it hold, and manages them. Apps add or change roles with `AdminRoles::define()`/`forget()` and name abilities with `ability()`; admins add custom roles (their own abilities and place in the tree) on Admin → Roles, stored in the database so a new branch never needs a migration. Admin → People assigns roles (the ones beneath your own; never your own). Check abilities with `@can('admin:tickets.reply')`, `Gate::allows('admin:…')`, `AdminRoles::can()` or the `ability:` route middleware. The package loads its own migrations for the two tables when roles are on. Off by default; with it off, nothing changes.
+- **Pages by ability:** the Admin page, People, Roles, Setup, Texting, health checks and AI access each need their own ability, so a Support user sees only their part. `Admins::link()` takes the ability a link needs. The `admin` gate still means "the app's own admin screens" (System Admin and Admin, not Support). MCP follows the `mcp.use` ability: System Admin always, others only if a role grants it.
 ## v1.24.0 - 2026-12-05
 
 - **Roles can sit under other roles:** give the role model a `parent()` relation (a belongs-to over a nullable `parent_id`) and a role holds everything its parents grant, so a Babysitter under Staff has Staff's permissions plus its own. `HasRolePermissions` gains `effectivePermissions()`, `roleChain()` and `isOrInherits($key)`; `hasPermission()` uses them, and `HoldsRoles::permissions()` and `hasRole($key)` follow the chain (a member holding Babysitter also `hasRole('staff')`). Parents never gain what a child grants. A loop, or a chain deeper than ten, stops quietly. Without a `parent()` relation nothing changes, so existing apps are unaffected.

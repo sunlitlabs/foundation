@@ -9,6 +9,7 @@ use Sunlit\Foundation\Http\Controllers\PushSubscriptionController;
 use Sunlit\Foundation\Http\Controllers\SetupController;
 use Sunlit\Foundation\Http\Controllers\SmsController;
 use Sunlit\Foundation\Http\Controllers\SystemAdminController;
+use Sunlit\Foundation\Http\Middleware\EnsureAbility;
 use Sunlit\Foundation\Http\Middleware\EnsureAdmin;
 
 if (config('foundation.sms.routes')) {
@@ -62,7 +63,7 @@ if (\Sunlit\Foundation\Mcp\McpOAuth::enabled()) {
         Route::get($path, [ConnectedAppsController::class, 'index'])->name('foundation.connected-apps');
         Route::delete($path.'/{client}', [ConnectedAppsController::class, 'destroy'])->name('foundation.connected-apps.destroy');
 
-        Route::middleware(EnsureAdmin::class)->group(function () {
+        Route::middleware(EnsureAbility::class.':mcp.manage')->group(function () {
             $admin = trim((string) config('foundation.mcp.admin_path', 'admin/connected-apps'), '/');
             Route::get($admin, [ConnectedAppsController::class, 'admin'])->name('foundation.connected-apps.admin');
             Route::delete($admin.'/{client}/users/{user}', [ConnectedAppsController::class, 'adminRevoke'])->name('foundation.connected-apps.admin.revoke');
@@ -88,23 +89,41 @@ if (config('foundation.setup.routes')) {
 }
 
 if (config('foundation.admin.routes')) {
-    Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
+    Route::middleware(['web', 'auth'])->group(function () {
         $path = trim((string) config('foundation.admin.path', 'admin/system'), '/');
-        Route::get($path, [SystemAdminController::class, 'index'])->name('foundation.admin');
-        Route::get($path.'/checks', [SystemAdminController::class, 'checks'])->middleware('throttle:20,1')->name('foundation.admin.checks');
-        Route::get($path.'/users', [SystemAdminController::class, 'users'])->name('foundation.admin.users');
+        $controller = SystemAdminController::class;
+        $roles = \Sunlit\Foundation\Http\Controllers\AdminRolesController::class;
+        $ability = fn (string $name) => EnsureAbility::class.':'.$name;
+
+        Route::get($path, [$controller, 'index'])->middleware($ability('panel'))->name('foundation.admin');
+        Route::get($path.'/checks', [$controller, 'checks'])->middleware([$ability('system.view'), 'throttle:20,1'])->name('foundation.admin.checks');
+
+        Route::middleware($ability('people.view'))->group(function () use ($path, $controller) {
+            Route::get($path.'/users', [$controller, 'users'])->name('foundation.admin.users');
+        });
+        Route::post($path.'/users/{user}/admin', [$controller, 'toggleAdmin'])->middleware([$ability('roles.assign'), 'throttle:30,1'])->name('foundation.admin.users.admin');
+        Route::post($path.'/users/{user}/roles', [$controller, 'syncRoles'])->middleware([$ability('roles.assign'), 'throttle:30,1'])->name('foundation.admin.users.roles');
+        Route::post($path.'/users/{user}/approve', [$controller, 'approve'])->middleware([$ability('people.manage'), 'throttle:30,1'])->name('foundation.admin.users.approve');
+
         if (config('foundation.admin.setup_page', true)) {
-            Route::get($path.'/setup', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'index'])->name('foundation.admin.setup');
-            Route::post($path.'/setup/{group}', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'save'])->middleware('throttle:20,1')->name('foundation.admin.setup.save');
-            Route::delete($path.'/setup/{group}', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'clear'])->middleware('throttle:20,1')->name('foundation.admin.setup.clear');
+            Route::middleware($ability('setup.manage'))->group(function () use ($path) {
+                Route::get($path.'/setup', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'index'])->name('foundation.admin.setup');
+                Route::post($path.'/setup/{group}', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'save'])->middleware('throttle:20,1')->name('foundation.admin.setup.save');
+                Route::delete($path.'/setup/{group}', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'clear'])->middleware('throttle:20,1')->name('foundation.admin.setup.clear');
+            });
         }
-        Route::post($path.'/users/{user}/admin', [SystemAdminController::class, 'toggleAdmin'])->middleware('throttle:30,1')->name('foundation.admin.users.admin');
-        Route::post($path.'/users/{user}/approve', [SystemAdminController::class, 'approve'])->middleware('throttle:30,1')->name('foundation.admin.users.approve');
+
+        Route::middleware([$ability('roles.manage'), 'throttle:30,1'])->group(function () use ($path, $roles) {
+            Route::get($path.'/roles', [$roles, 'index'])->name('foundation.admin.roles');
+            Route::post($path.'/roles', [$roles, 'store'])->name('foundation.admin.roles.store');
+            Route::put($path.'/roles/{role}', [$roles, 'update'])->name('foundation.admin.roles.update');
+            Route::delete($path.'/roles/{role}', [$roles, 'destroy'])->name('foundation.admin.roles.destroy');
+        });
     });
 }
 
 if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
-    Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
+    Route::middleware(['web', 'auth', EnsureAbility::class.':texting.manage'])->group(function () {
         $path = trim((string) config('foundation.sms.admin_path', 'admin/system/texting'), '/');
 
         Route::get($path, [\Sunlit\Foundation\Http\Controllers\SmsAdminController::class, 'index'])->name('foundation.admin.texting');
@@ -116,7 +135,7 @@ if (config('foundation.admin.routes') && config('foundation.sms.routes') && conf
 }
 
 if (\Sunlit\Foundation\Mcp\McpOAuth::adminPageEnabled()) {
-    Route::middleware(['web', 'auth', EnsureAdmin::class])->group(function () {
+    Route::middleware(['web', 'auth', EnsureAbility::class.':mcp.manage'])->group(function () {
         Route::get(trim((string) config('foundation.mcp.admin_page_path', 'admin/system/ai'), '/'), \Sunlit\Foundation\Http\Controllers\McpAdminController::class)
             ->name('foundation.admin.mcp');
     });

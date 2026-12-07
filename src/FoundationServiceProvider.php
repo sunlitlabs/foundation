@@ -37,6 +37,9 @@ class FoundationServiceProvider extends ServiceProvider
         }
 
         $this->app->singleton(Admins::class);
+        $this->app->singleton(\Sunlit\Foundation\Admin\AdminRoles::class);
+        // Scoped: what has been worked out about roles is forgotten after each request and job.
+        $this->app->scoped(\Sunlit\Foundation\Admin\AdminRoleState::class);
         $this->app->singleton(SetupState::class);
         $this->app->singleton(\Sunlit\Foundation\Setup\SetupWizard::class);
         // Scoped: forgotten after each request and queued job, so long-running workers never keep stale settings.
@@ -74,11 +77,21 @@ class FoundationServiceProvider extends ServiceProvider
         // An app's own gate or alias of the same name wins: never replace what the app defined.
         $gate = (string) config('foundation.admin.gate', 'admin');
         if (! Gate::has($gate)) {
-            Gate::define($gate, fn ($user) => $this->app->make(Admins::class)->check($user));
+            // "admin" is the app's own admin screens: System Admin and Admin, not Support.
+            Gate::define($gate, fn ($user) => $this->app->make(Admins::class)->check($user) || $this->app->make(\Sunlit\Foundation\Admin\AdminRoles::class)->can($user, 'admin'));
         }
 
+        // @can('admin:tickets.reply') and Gate::allows('admin:tickets.reply') ask what the user's admin roles grant.
+        Gate::before(function ($user, $ability) {
+            if (is_string($ability) && str_starts_with($ability, 'admin:')) {
+                return $this->app->make(\Sunlit\Foundation\Admin\AdminRoles::class)->can($user, substr($ability, 6));
+            }
+
+            return null;
+        });
+
         $aliases = $router->getMiddleware();
-        foreach (['admin' => EnsureAdmin::class, 'foundation.setup' => RedirectToSetup::class, 'foundation.headers' => SecurityHeaders::class, 'foundation.extension' => EnsureExtensionEnabled::class] as $alias => $class) {
+        foreach (['ability' => \Sunlit\Foundation\Http\Middleware\EnsureAbility::class, 'admin' => EnsureAdmin::class, 'foundation.setup' => RedirectToSetup::class, 'foundation.headers' => SecurityHeaders::class, 'foundation.extension' => EnsureExtensionEnabled::class] as $alias => $class) {
             if (! array_key_exists($alias, $aliases)) {
                 $router->aliasMiddleware($alias, $class);
             }
@@ -92,10 +105,10 @@ class FoundationServiceProvider extends ServiceProvider
         \Sunlit\Foundation\Support\PublicUrl::apply();
 
         if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
-            $this->app->make(Admins::class)->link(__('Texting'), 'foundation.admin.texting', __('Send a test text and check that replies come back.'));
+            $this->app->make(Admins::class)->link(__('Texting'), 'foundation.admin.texting', __('Send a test text and check that replies come back.'), 'texting.manage');
         }
         if (McpOAuth::adminPageEnabled()) {
-            $this->app->make(Admins::class)->link(__('AI access (MCP)'), 'foundation.admin.mcp', __('The MCP server address, your tokens, and how to connect Claude, ChatGPT and other AI agents.'));
+            $this->app->make(Admins::class)->link(__('AI access (MCP)'), 'foundation.admin.mcp', __('The MCP server address, your tokens, and how to connect Claude, ChatGPT and other AI agents.'), 'mcp.manage');
         }
         Event::listen(RouteMatched::class, function (RouteMatched $event) {
             $route = $event->route;
@@ -105,6 +118,9 @@ class FoundationServiceProvider extends ServiceProvider
         });
 
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'foundation');
+        if (config('foundation.admin.roles.enabled')) {
+            $this->loadMigrationsFrom(__DIR__.'/../database/admin-roles');
+        }
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
         $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
 
