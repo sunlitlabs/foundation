@@ -1,4 +1,4 @@
-<x-dynamic-component :component="$layout" :title="__('System')">
+<x-dynamic-component :component="$layout" :title="__('Admin')">
     {{-- The checks run after the page is up (some call other services, like Switchboard); Alpine fills them in. --}}
     <x-foundation::page>
     <div class="space-y-6" x-data="{
@@ -19,10 +19,11 @@
                 .catch(() => { this.failed = true; })
                 .finally(() => { this.loading = false; });
         },
-    }" x-init="load()">
-        <x-foundation::page-header :title="__('System')" :subtitle="__('Settings and checks for the whole install, for system admins only.')" class="!mb-0" />
+    }" @if ($showSystem) x-init="load()" @endif>
+        <x-foundation::page-header :title="__('Admin')" :subtitle="$roleLine ?? __('Settings and checks for the whole install.')" class="!mb-0" />
 
         {{-- At a glance: is anything wrong, and which build is this? --}}
+        @if ($showSystem)
         <x-foundation::card class="overflow-hidden">
             <div class="flex items-start gap-4 p-5 sm:p-6" data-health="pending" x-bind:data-health="loading ? 'pending' : tone">
                 <span class="grid h-11 w-11 shrink-0 place-items-center rounded-full"
@@ -53,6 +54,7 @@
                 </template>
             </ul>
         </x-foundation::card>
+        @endif
 
         @if ($links !== [])
             <section aria-labelledby="foundation-manage">
@@ -77,6 +79,7 @@
             </section>
         @endif
 
+        @if ($showSystem)
         <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
             <section aria-labelledby="foundation-install">
                 <h2 id="foundation-install" class="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('This install') }}</h2>
@@ -135,6 +138,7 @@
                 <p class="mt-2 px-1 text-xs text-gray-500">{{ __('The same checks as php artisan foundation:doctor.') }}</p>
             </section>
         </div>
+        @endif
     </div>
     </x-foundation::page>
 </x-dynamic-component>
