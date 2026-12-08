@@ -17,7 +17,10 @@ trait HasNotificationPreferences
      */
     public function notificationKinds(): array
     {
-        return defined(static::class.'::NOTIFICATION_KINDS') ? static::NOTIFICATION_KINDS : ['push'];
+        $own = defined(static::class.'::NOTIFICATION_KINDS') ? static::NOTIFICATION_KINDS : ['push'];
+
+        // Kinds that foundation features add (feedback), for the people they apply to.
+        return array_values(array_unique(array_merge($own, app(\Sunlit\Foundation\Notifications\NotificationKinds::class)->forUser($this))));
     }
 
     /**
@@ -34,7 +37,7 @@ trait HasNotificationPreferences
     public function notificationKindLabel(string $kind): string
     {
         return $this->notificationKindLabels()[$kind]
-            ?? ($kind === 'push' ? __('Push notifications on my devices') : \Illuminate\Support\Str::headline($kind));
+            ?? ($kind === 'push' ? __('Push notifications on my devices') : (app(\Sunlit\Foundation\Notifications\NotificationKinds::class)->label($kind) ?? \Illuminate\Support\Str::headline($kind)));
     }
 
     public function wantsNotification(string $kind): bool
