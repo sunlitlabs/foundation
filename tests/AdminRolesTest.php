@@ -46,6 +46,40 @@ class AdminRolesTest extends TestCase
         return $user;
     }
 
+    public function test_an_admin_can_add_a_person_even_when_registration_is_closed(): void
+    {
+        $this->app['router']->get('/reset-password/{token}', fn () => 'reset')->name('password.reset');
+        $this->app['router']->getRoutes()->refreshNameLookups();
+        config()->set('foundation.registration.mode', 'closed');
+        \Illuminate\Support\Facades\Schema::create('password_reset_tokens', function ($t) {
+            $t->string('email')->primary();
+            $t->string('token');
+            $t->timestamp('created_at')->nullable();
+        });
+
+        $admin = $this->user('Ada', 'admin');
+        $this->actingAs($admin)->get('/admin/system/users')->assertOk()->assertSee('Add a person');
+
+        $this->actingAs($admin)->post('/admin/system/users', ['name' => 'New Person', 'email' => 'New@Example.test'])
+            ->assertRedirect()
+            ->assertSessionHas('added_link');
+
+        $made = User::query()->where('email', 'new@example.test')->first();
+        $this->assertNotNull($made);
+        $this->assertSame('New Person', $made->name);
+
+        $this->actingAs($admin)->post('/admin/system/users', ['name' => 'Again', 'email' => 'new@example.test'])
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_support_cannot_add_people(): void
+    {
+        $support = $this->user('Sam', 'support');
+
+        $this->actingAs($support)->post('/admin/system/users', ['name' => 'X', 'email' => 'x@example.test'])->assertNotFound();
+        $this->assertNull(User::query()->where('email', 'x@example.test')->first());
+    }
+
     public function test_the_default_levels_hold_everything_beneath_them(): void
     {
         $roles = $this->roles();

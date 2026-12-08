@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.27.0 - 2026-12-08
+
+- **Admins can add a person:** Admin → People has an "Add a person" form (name and email) for anyone holding `people.manage` (System Admin and Admin). It works in every sign-up mode, closed included, which had no other way to add someone. The account is approved at once, and the person gets a one-time link to choose their own password, shown to the admin and optionally emailed. It needs the app's standard `password.reset` route; without one the account is still made.
+
 ## v1.26.1 - 2026-12-07
 
 - **The screenshot works on pages built with Alpine and Livewire:** the picture is drawn from a detached copy of the page, and attributes like `@click` and `x-on:click` are not valid XML, so the copy failed to draw. They are now left out of the copy (never the live page), scripts and dialogs are skipped, and fonts are not fetched. Checked in a real browser.
