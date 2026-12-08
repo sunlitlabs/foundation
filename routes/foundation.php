@@ -169,3 +169,48 @@ if (config('foundation.feedback.enabled')) {
         Route::post($path.'/{number}/watch', [$feedback, 'watch'])->whereNumber('number')->middleware('throttle:60,1')->name('foundation.feedback.watch');
     });
 }
+
+if (config('foundation.feedback.enabled') && config('foundation.admin.routes')) {
+    Route::middleware(['web', 'auth'])->group(function () {
+        $path = trim((string) config('foundation.feedback.admin_path', 'admin/feedback'), '/');
+        $admin = \Sunlit\Foundation\Http\Controllers\AdminFeedbackController::class;
+        $accounts = \Sunlit\Foundation\Http\Controllers\AdminAccountsController::class;
+        $canned = \Sunlit\Foundation\Http\Controllers\AdminCannedRepliesController::class;
+        $can = fn (string $ability) => EnsureAbility::class.':'.$ability;
+
+        Route::get($path, [$admin, 'index'])->middleware($can('tickets.view'))->name('foundation.admin.feedback');
+        Route::get($path.'/export', [$admin, 'export'])->middleware($can('tickets.manage'))->name('foundation.admin.feedback.export');
+        Route::post($path.'/bulk', [$admin, 'bulk'])->middleware([$can('tickets.reply'), 'throttle:30,1'])->name('foundation.admin.feedback.bulk');
+
+        Route::middleware($can('tickets.manage'))->group(function () use ($path, $canned) {
+            Route::get($path.'/canned', [$canned, 'index'])->name('foundation.admin.feedback.canned');
+            Route::post($path.'/canned', [$canned, 'store'])->name('foundation.admin.feedback.canned.store');
+            Route::put($path.'/canned/{reply}', [$canned, 'update'])->name('foundation.admin.feedback.canned.update');
+            Route::delete($path.'/canned/{reply}', [$canned, 'destroy'])->name('foundation.admin.feedback.canned.destroy');
+        });
+
+        Route::middleware($can('accounts.view'))->group(function () use ($path, $accounts) {
+            Route::get($path.'/people/{user}', [$accounts, 'person'])->name('foundation.admin.feedback.people');
+            Route::get($path.'/accounts/{key}/{id}', [$accounts, 'account'])->name('foundation.admin.feedback.accounts');
+        });
+        Route::middleware([$can('accounts.notes'), 'throttle:30,1'])->group(function () use ($path, $accounts) {
+            Route::post($path.'/people/{user}/notes', [$accounts, 'storePersonNote'])->name('foundation.admin.feedback.people.notes');
+            Route::post($path.'/accounts/{key}/{id}/notes', [$accounts, 'storeAccountNote'])->name('foundation.admin.feedback.accounts.notes');
+            Route::patch($path.'/notes/{note}', [$accounts, 'updateNote'])->name('foundation.admin.feedback.notes.update');
+            Route::delete($path.'/notes/{note}', [$accounts, 'destroyNote'])->name('foundation.admin.feedback.notes.destroy');
+        });
+
+        Route::get($path.'/{number}', [$admin, 'show'])->whereNumber('number')->middleware($can('tickets.view'))->name('foundation.admin.feedback.show');
+        Route::middleware([$can('tickets.reply'), 'throttle:60,1'])->group(function () use ($path, $admin) {
+            Route::post($path.'/{number}/reply', [$admin, 'reply'])->whereNumber('number')->name('foundation.admin.feedback.reply');
+            Route::post($path.'/{number}/status', [$admin, 'status'])->whereNumber('number')->name('foundation.admin.feedback.status');
+            Route::post($path.'/{number}/assign', [$admin, 'assign'])->whereNumber('number')->name('foundation.admin.feedback.assign');
+        });
+        Route::middleware([$can('tickets.manage'), 'throttle:60,1'])->group(function () use ($path, $admin) {
+            Route::patch($path.'/{number}', [$admin, 'update'])->whereNumber('number')->name('foundation.admin.feedback.update');
+            Route::post($path.'/{number}/merge', [$admin, 'merge'])->whereNumber('number')->name('foundation.admin.feedback.merge');
+            Route::delete($path.'/{number}', [$admin, 'destroy'])->whereNumber('number')->name('foundation.admin.feedback.destroy');
+            Route::post($path.'/{number}/restore', [$admin, 'restore'])->whereNumber('number')->name('foundation.admin.feedback.restore');
+        });
+    });
+}
