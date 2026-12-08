@@ -94,7 +94,7 @@
                         <dl class="mt-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
                             @if ($ticket->page_url) <div class="sm:col-span-2"><dt class="text-xs text-gray-500">{{ __('Page') }}</dt><dd class="break-all">{{ $ticket->page_url }}</dd></div> @endif
                             @if ($ticket->app_version) <div><dt class="text-xs text-gray-500">{{ __('App version') }}</dt><dd>{{ $ticket->app_version }}</dd></div> @endif
-                            @if ($ctx['app']['route'] ?? null) <div><dt class="text-xs text-gray-500">{{ __('Screen') }}</dt><dd>{{ $ctx['app']['route'] }}</dd></div> @endif
+                            @if ($ctx['app']['route'] ?? null) <div><dt class="text-xs text-gray-500">{{ __('Route') }}</dt><dd>{{ $ctx['app']['route'] }}</dd></div> @endif
                             @foreach ($ctx['env'] ?? [] as $key => $value)
                                 <div><dt class="text-xs text-gray-500">{{ \Illuminate\Support\Str::headline($key) }}</dt><dd class="break-words">{{ is_bool($value) ? ($value ? __('yes') : __('no')) : $value }}</dd></div>
                             @endforeach

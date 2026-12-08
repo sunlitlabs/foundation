@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.26.1 - 2026-12-07
+
+- **The screenshot works on pages built with Alpine and Livewire:** the picture is drawn from a detached copy of the page, and attributes like `@click` and `x-on:click` are not valid XML, so the copy failed to draw. They are now left out of the copy (never the live page), scripts and dialogs are skipped, and fonts are not fetched. Checked in a real browser.
+- Smaller fixes from that check: the "waiting" status reads "Waiting for a reply" (it showed to the team as "Waiting on you"), the technical details call the route "Route" instead of a second "Screen", and a page change that fires several events is recorded once in "what they did before".
+
 ## v1.26.0 - 2026-12-07
 
 - **Feedback:** problems, ideas and questions in every app, from one switch (`'feedback' => ['enabled' => true]`; the package loads its own tables). A send window (`<x-foundation::feedback />`, opened by `<x-foundation::feedback-link />`) takes one question and captures the page, browser, app version, recent errors, failed requests, what was tapped, the last server errors of the session and an optional screenshot, with secrets masked and passwords left out. People have `/feedback` (their tickets, replies, edit, close, reopen, soft delete, rate) and a public ideas board with votes, comments and "similar ideas" while typing. The team has Admin → Feedback: a queue with views, filters, bulk actions and CSV export; a ticket page with the conversation, private notes and `@` mentions, saved replies, status, assignment, priority, tags, merging, technical details and the person's other tickets; and private notes per person or account (`Feedback::resolveAccountUsing()`, `accountModel()`). Statuses, types, priorities and categories are config. New abilities `tickets.view|reply|manage` and `accounts.view|notes` (Support, Admin and System Admin hold them by default). Notifications (in app, push, optional e-mail) with their own switches, an Admin badge count (`Feedback::attentionCount()`), a daily `foundation:feedback-tidy`, and ten MCP tools added with `Foundation::mcpTools()`, each limited by the person's role.
