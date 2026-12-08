@@ -15,6 +15,40 @@
 
         <x-foundation::flash bag="users" />
 
+        @if (session('added_link'))
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <p class="font-medium">{{ __('Link for them to choose a password (works once, then expires):') }}</p>
+                <input type="text" readonly value="{{ session('added_link') }}" onfocus="this.select()" class="mt-2 block w-full rounded-md border-emerald-300 bg-white text-xs" />
+            </div>
+        @endif
+
+        @if ($canApprove)
+            <details class="rounded-xl border border-gray-200 bg-white" @if ($errors->any() && old('name') !== null) open @endif>
+                <summary class="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-medium text-gray-800">{{ __('Add a person') }}</summary>
+                <form method="POST" action="{{ route('foundation.admin.users.store') }}" class="space-y-3 border-t border-gray-100 px-4 py-4">
+                    @csrf
+                    <p class="text-sm text-gray-600">{{ __('Works whatever the sign-up setting is. They get a link to choose their own password.') }}</p>
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <div>
+                            <label for="add-name" class="block text-sm font-medium text-gray-700">{{ __('Name') }}</label>
+                            <x-foundation::input id="add-name" name="name" :value="old('name')" required class="mt-1 block w-full" />
+                            @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                        <div>
+                            <label for="add-email" class="block text-sm font-medium text-gray-700">{{ __('Email address') }}</label>
+                            <x-foundation::input id="add-email" type="email" name="email" :value="old('email')" required class="mt-1 block w-full" />
+                            @error('email')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <label class="flex min-h-11 items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="send" value="1" checked class="rounded border-gray-300" />
+                        {{ __('Email them the link too') }}
+                    </label>
+                    <x-foundation::button type="submit">{{ __('Add person') }}</x-foundation::button>
+                </form>
+            </details>
+        @endif
+
         @unless ($togglable)
             <p class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">{{ __('This app decides who is a system admin with its own rule, so that is managed elsewhere.') }}</p>
         @endunless

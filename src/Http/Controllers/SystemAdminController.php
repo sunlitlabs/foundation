@@ -164,6 +164,54 @@ class SystemAdminController extends Controller
             : __(':name\'s roles are saved.', ['name' => $target->name]));
     }
 
+    /**
+     * Add a person directly, whatever the registration mode (closed installs have no other way in).
+     * They get an unusable password and a one-time link to choose their own, shown to the admin and
+     * optionally emailed.
+     */
+    public function store(Request $request, Admins $admins): RedirectResponse
+    {
+        $model = $admins->model();
+        $table = (new $model)->getTable();
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', \Illuminate\Validation\Rule::unique($table, 'email')],
+        ], [], ['email' => 'email address']);
+
+        $person = new $model;
+        $person->forceFill([
+            'name' => $data['name'],
+            'email' => mb_strtolower($data['email']),
+            'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(40)),
+        ]);
+        if (Schema::hasColumn($table, 'approved_at')) {
+            $person->forceFill(['approved_at' => now()]);
+        }
+        if (Schema::hasColumn($table, 'email_verified_at')) {
+            $person->forceFill(['email_verified_at' => now()]);
+        }
+        $person->save();
+
+        $message = __(':name was added.', ['name' => $person->name]);
+        $link = null;
+        if (\Illuminate\Support\Facades\Route::has('password.reset')) {
+            $token = \Illuminate\Support\Facades\Password::broker()->createToken($person);
+            $link = route('password.reset', ['token' => $token, 'email' => $person->email]);
+            if ($request->boolean('send')) {
+                try {
+                    \Illuminate\Support\Facades\Password::broker()->sendResetLink(['email' => $person->email]);
+                    $message .= ' '.__('An email with the link to choose a password is on its way.');
+                } catch (\Throwable $e) {
+                    report($e);
+                    $message .= ' '.__('The email could not be sent; share the link below instead.');
+                }
+            }
+        }
+
+        return back()->with('status', $message)->with('added_link', $link);
+    }
+
     public function approve(Admins $admins, string $user): RedirectResponse
     {
         $target = $this->find($admins, $user);
