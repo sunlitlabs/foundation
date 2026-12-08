@@ -65,7 +65,7 @@
                 var label = el.getAttribute('aria-label') || (el.tagName === 'INPUT' ? el.type : el.innerText) || el.getAttribute('title') || el.tagName.toLowerCase();
                 keep(steps, { kind: 'click', label: text(String(label).replace(/\s+/g, ' ').trim(), 80), t: Date.now() }, 25);
             }, true);
-            var navigated = function () { keep(steps, { kind: 'navigate', label: text(location.pathname, 80), t: Date.now() }, 25); };
+            var navigated = function () { var last = steps[steps.length - 1], label = text(location.pathname, 80); if (last && last.kind === 'navigate' && last.label === label && Date.now() - last.t < 3000) return; keep(steps, { kind: 'navigate', label: label, t: Date.now() }, 25); };
             window.addEventListener('popstate', navigated); document.addEventListener('livewire:navigated', navigated);
             ['pushState', 'replaceState'].forEach(function (m) { var real = history[m]; history[m] = function () { var r = real.apply(this, arguments); navigated(); return r; }; });
 
@@ -120,18 +120,28 @@
                 },
                 async capture() {
                     this.shotBusy = true;
+                    var real = XMLSerializer.prototype.serializeToString;
                     try {
                         await this.loadScript();
+                        // The library draws a detached copy of the page. Alpine and Livewire attributes (@click, x-on:click) are not valid XML,
+                        // so they are dropped from that copy while it is drawn; the live page is never touched.
+                        XMLSerializer.prototype.serializeToString = function (node) {
+                            if (node && node.querySelectorAll) { [node].concat(Array.from(node.querySelectorAll('*'))).forEach(function (el) { Array.from(el.attributes || []).forEach(function (a) { if (/[@:]/.test(a.name) && !/^(xmlns:|xlink:|xml:)/.test(a.name)) el.removeAttribute(a.name); }); }); }
+                            return real.call(this, node);
+                        };
+                        var look = function (el) { var c = getComputedStyle(el).backgroundColor; return c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent' ? c : null; };
                         var blob = await Promise.race([
-                            window.htmlToImage.toBlob(document.documentElement, {
-                                width: innerWidth, height: innerHeight, pixelRatio: 1, cacheBust: false,
-                                style: { transform: 'translate(' + (-scrollX) + 'px,' + (-scrollY) + 'px)', transformOrigin: 'top left' },
-                                filter: (n) => !(n.nodeType === 1 && (n.hasAttribute('data-feedback-ui') || n.hasAttribute('data-feedback-hide') || n.matches('input[type=password],iframe,video,canvas'))),
+                            window.htmlToImage.toBlob(document.body, {
+                                width: innerWidth, height: innerHeight, pixelRatio: 1, cacheBust: false, skipFonts: true,
+                                backgroundColor: look(document.body) || look(document.documentElement) || '#ffffff',
+                                style: { transform: 'translate(' + (-scrollX) + 'px,' + (-scrollY) + 'px)', transformOrigin: 'top left', margin: '0' },
+                                filter: (n) => !(n.nodeType === 1 && (['SCRIPT', 'NOSCRIPT', 'IFRAME', 'VIDEO', 'CANVAS', 'DIALOG'].indexOf(n.tagName) > -1 || n.hasAttribute('data-feedback-ui') || n.hasAttribute('data-feedback-hide') || n.matches('input[type=password]'))),
                             }),
                             new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), 7000)),
                         ]);
                         if (blob && blob.size > 0 && blob.size < 5 * 1024 * 1024) { this.shot = blob; this.shotUrl = URL.createObjectURL(blob); }
                     } catch (e) { this.shot = null; this.shotUrl = null; }
+                    XMLSerializer.prototype.serializeToString = real;
                     this.shotBusy = false;
                 },
                 addFiles(list) { Array.from(list || []).forEach((f) => { if (this.files.length < this.cfg.maxFiles) this.files.push(f); }); },
