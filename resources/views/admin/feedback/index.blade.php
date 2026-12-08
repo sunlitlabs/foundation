@@ -11,9 +11,9 @@
         <x-foundation::flash />
         @error('feedback') <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ $message }}</div> @enderror
 
-        <div class="flex gap-1 overflow-x-auto border-b border-gray-200 text-sm" role="tablist">
+        <div class="flex gap-1 overflow-x-auto border-b border-gray-200 text-sm" style="overflow-y:hidden;scrollbar-width:none" role="tablist">
             @foreach ($views as $key => $definition)
-                <a href="{{ route('foundation.admin.feedback', array_merge($filters, ['view' => $key])) }}" role="tab" aria-selected="{{ $view === $key ? 'true' : 'false' }}" @class(['-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-medium', 'border-gray-900 text-gray-900' => $view === $key, 'border-transparent text-gray-500 hover:text-gray-800' => $view !== $key])>{{ $definition['label'] }}<span class="ml-1.5 text-gray-400">{{ $counts[$key] }}</span></a>
+                <a href="{{ route('foundation.admin.feedback', array_merge($filters, ['view' => $key])) }}" role="tab" aria-selected="{{ $view === $key ? 'true' : 'false' }}" @class(['inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-medium', 'border-gray-900 text-gray-900' => $view === $key, 'border-transparent text-gray-500 hover:text-gray-800' => $view !== $key])>{{ $definition['label'] }}<span class="ml-1.5 text-gray-400">{{ $counts[$key] }}</span></a>
             @endforeach
         </div>
 
