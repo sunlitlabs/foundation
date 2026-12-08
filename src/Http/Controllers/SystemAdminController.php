@@ -212,6 +212,27 @@ class SystemAdminController extends Controller
         return back()->with('status', $message)->with('added_link', $link);
     }
 
+    /** Delete an account. Never your own, and never a system admin (remove that first). */
+    public function destroy(Request $request, Admins $admins, AdminRoles $roles, string $user): RedirectResponse
+    {
+        $target = $this->find($admins, $user);
+
+        if ($target->is($request->user())) {
+            return back()->withErrors(['users' => __('You cannot delete your own account here; use your profile page.')]);
+        }
+        if ($admins->check($target)) {
+            return back()->withErrors(['users' => __('Remove their system admin rights before deleting the account.')]);
+        }
+
+        if ($roles->enabled()) {
+            \Sunlit\Foundation\Admin\Models\RoleAssignment::query()->where('user_id', (string) $target->getKey())->delete();
+        }
+        $name = $target->name;
+        $target->delete();
+
+        return back()->with('status', __(':name was deleted.', ['name' => $name]));
+    }
+
     public function approve(Admins $admins, string $user): RedirectResponse
     {
         $target = $this->find($admins, $user);

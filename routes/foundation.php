@@ -104,6 +104,7 @@ if (config('foundation.admin.routes')) {
         Route::post($path.'/users/{user}/admin', [$controller, 'toggleAdmin'])->middleware([$ability('roles.assign'), 'throttle:30,1'])->name('foundation.admin.users.admin');
         Route::post($path.'/users/{user}/roles', [$controller, 'syncRoles'])->middleware([$ability('roles.assign'), 'throttle:30,1'])->name('foundation.admin.users.roles');
         Route::post($path.'/users', [$controller, 'store'])->middleware([$ability('people.manage'), 'throttle:30,1'])->name('foundation.admin.users.store');
+        Route::delete($path.'/users/{user}', [$controller, 'destroy'])->middleware([$ability('people.manage'), 'throttle:30,1'])->name('foundation.admin.users.destroy');
         Route::post($path.'/users/{user}/approve', [$controller, 'approve'])->middleware([$ability('people.manage'), 'throttle:30,1'])->name('foundation.admin.users.approve');
 
         if (config('foundation.admin.setup_page', true)) {

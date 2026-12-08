@@ -72,6 +72,20 @@ class AdminRolesTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
+    public function test_an_admin_can_delete_an_account_but_not_their_own_or_a_system_admins(): void
+    {
+        $admin = $this->user('Ada', 'admin');
+        $member = $this->user('Mo');
+        $boss = $this->user('Boss', null, true);
+
+        $this->actingAs($admin)->delete('/admin/system/users/'.$member->getKey())->assertSessionHas('status');
+        $this->assertNull(User::query()->find($member->getKey()));
+
+        $this->actingAs($admin)->delete('/admin/system/users/'.$admin->getKey())->assertSessionHasErrors('users');
+        $this->actingAs($admin)->delete('/admin/system/users/'.$boss->getKey())->assertSessionHasErrors('users');
+        $this->assertNotNull(User::query()->find($boss->getKey()));
+    }
+
     public function test_support_cannot_add_people(): void
     {
         $support = $this->user('Sam', 'support');

@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.28.0 - 2026-12-08
+
+- **Admins can delete an account from Admin > People** (`people.manage`; System Admin and Admin). Never your own, and never a system admin (remove that first). Their role assignments go with it. This is what kept Printshop and Switchboard on their own Users screens, which had no roles and no way to add a person.
+
 ## v1.27.1 - 2026-12-08
 
 - **No stray scroll bars on the feedback tabs:** the row of views in Admin > Feedback (and on the ideas board) showed a horizontal and a vertical scroll bar. It now scrolls sideways when it must, with no bars.
