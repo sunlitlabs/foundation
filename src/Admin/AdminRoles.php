@@ -467,6 +467,43 @@ class AdminRoles
         $this->flush();
     }
 
+    /**
+     * Everyone whose roles grant an ability: who is told when a ticket arrives, for one.
+     *
+     * @return \Illuminate\Support\Collection<int, Model>
+     */
+    public function usersWith(string $ability): \Illuminate\Support\Collection
+    {
+        $admins = app(Admins::class);
+        $model = $admins->model();
+        $found = collect();
+
+        // System admins (the flag, or the app's own rule) can do everything.
+        $found = $admins->hasResolver()
+            ? $model::query()->get()->filter(fn ($user) => $admins->check($user))
+            : $admins->query($model)->get();
+
+        if ($this->enabled()) {
+            $roles = array_keys(array_filter($this->all(), function (AdminRole $role) use ($ability) {
+                foreach ($this->effectiveAbilities($role->key) as $pattern) {
+                    if (self::matches($pattern, $ability)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }));
+
+            $ids = RoleAssignment::query()->whereIn('role', $roles)->pluck('user_id')->unique()->all();
+
+            if ($ids !== []) {
+                $found = $found->merge($model::query()->whereIn((new $model)->getKeyName(), $ids)->get());
+            }
+        }
+
+        return $found->unique(fn ($user) => $user->getKey())->values();
+    }
+
     /** How many people hold each role, for the Roles page. */
     public function holders(string $role): int
     {
@@ -547,6 +584,11 @@ class AdminRoles
             ['roles.manage', 'Create and change roles', 'People'],
             ['mcp.manage', 'Manage AI access (tokens and connected apps)', 'AI access'],
             ['mcp.use', 'Connect an AI agent to this app', 'AI access'],
+            ['tickets.view', 'See every ticket and the queue', 'Feedback'],
+            ['tickets.reply', 'Reply to tickets, add notes, change status, assign', 'Feedback'],
+            ['tickets.manage', 'Set priority and tags, merge, delete and restore tickets, canned replies, export', 'Feedback'],
+            ['accounts.view', 'See an account and its tickets', 'Feedback'],
+            ['accounts.notes', 'Write private notes about an account', 'Feedback'],
         ] as [$key, $label, $group]) {
             $this->abilities[$key] = ['label' => $label, 'group' => $group];
         }
@@ -554,8 +596,8 @@ class AdminRoles
         // Plain English here; screens translate what they show with __().
         $this->defined[self::SYSTEM_ADMIN] = new AdminRole(self::SYSTEM_ADMIN, 'System Admin', ['*'], null, 'Everything, including roles and AI access.');
         $this->defined[self::ADMIN] = new AdminRole(self::ADMIN, 'Admin', [
-            'admin', 'system.view', 'setup.manage', 'texting.manage', 'people.view', 'people.manage', 'roles.assign',
+            'admin', 'system.view', 'setup.manage', 'texting.manage', 'people.view', 'people.manage', 'roles.assign', 'tickets.manage',
         ], self::SYSTEM_ADMIN, 'Most things, except roles and AI access.');
-        $this->defined[self::SUPPORT] = new AdminRole(self::SUPPORT, 'Support', [], self::ADMIN, 'Reads and answers support tickets.');
+        $this->defined[self::SUPPORT] = new AdminRole(self::SUPPORT, 'Support', ['tickets.view', 'tickets.reply', 'accounts.view', 'accounts.notes'], self::ADMIN, 'Reads and answers tickets, and keeps notes on accounts.');
     }
 }

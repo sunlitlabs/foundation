@@ -40,6 +40,9 @@ class FoundationServiceProvider extends ServiceProvider
         $this->app->singleton(\Sunlit\Foundation\Admin\AdminRoles::class);
         // Scoped: what has been worked out about roles is forgotten after each request and job.
         $this->app->scoped(\Sunlit\Foundation\Admin\AdminRoleState::class);
+        $this->app->singleton(\Sunlit\Foundation\Feedback\Feedback::class);
+        $this->app->singleton(\Sunlit\Foundation\Feedback\Tickets::class);
+        $this->app->singleton(\Sunlit\Foundation\Notifications\NotificationKinds::class);
         $this->app->singleton(SetupState::class);
         $this->app->singleton(\Sunlit\Foundation\Setup\SetupWizard::class);
         // Scoped: forgotten after each request and queued job, so long-running workers never keep stale settings.
@@ -121,8 +124,17 @@ class FoundationServiceProvider extends ServiceProvider
         if (config('foundation.admin.roles.enabled')) {
             $this->loadMigrationsFrom(__DIR__.'/../database/admin-roles');
         }
+
+        if (config('foundation.feedback.enabled')) {
+            $this->bootFeedback();
+        }
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
         $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
+
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule): void {
+            $schedule->command('foundation:feedback-tidy')->dailyAt('03:30')->withoutOverlapping()->runInBackground()
+                ->when(fn () => config('foundation.feedback.enabled'));
+        });
 
         // With Switchboard, catch a YES or STOP whose webhook was lost.
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule): void {
@@ -155,7 +167,26 @@ class FoundationServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../stubs/migrations/add_is_admin_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_is_admin_to_users_table.php')], 'foundation-admin-migrations');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/foundation')], 'foundation-views');
 
-            $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class, \Sunlit\Foundation\Console\AdminCommand::class, \Sunlit\Foundation\Console\SwitchboardCommand::class]);
+            $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class, \Sunlit\Foundation\Console\AdminCommand::class, \Sunlit\Foundation\Console\SwitchboardCommand::class, \Sunlit\Foundation\Console\FeedbackTidyCommand::class]);
+        }
+    }
+
+    /** The pieces of feedback that need the app booted: its migrations, the error memory, switches and the Admin link. */
+    private function bootFeedback(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../database/feedback');
+        $this->callAfterResolving(\Illuminate\Contracts\Debug\ExceptionHandler::class, fn ($handler) => \Sunlit\Foundation\Feedback\RecentErrors::listen($handler));
+
+        $kinds = $this->app->make(\Sunlit\Foundation\Notifications\NotificationKinds::class);
+        $feedback = $this->app->make(\Sunlit\Foundation\Feedback\Feedback::class);
+        $forTeam = [\Sunlit\Foundation\Feedback\FeedbackNotification::NEW_TICKET, \Sunlit\Foundation\Feedback\FeedbackNotification::ACTIVITY, \Sunlit\Foundation\Feedback\FeedbackNotification::ASSIGNED, \Sunlit\Foundation\Feedback\FeedbackNotification::MENTION];
+
+        foreach (\Sunlit\Foundation\Feedback\FeedbackNotification::kinds() as $kind => $label) {
+            $kinds->register($kind, $label, in_array($kind, $forTeam, true) ? fn ($user) => $feedback->isStaff($user, 'tickets.view') : null);
+        }
+
+        if (config('foundation.admin.routes')) {
+            $this->app->make(Admins::class)->link(__('Feedback'), 'foundation.admin.feedback', __('Problems, ideas and questions from people, and your answers.'), 'tickets.view');
         }
     }
 }
