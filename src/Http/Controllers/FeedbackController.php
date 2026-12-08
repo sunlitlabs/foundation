@@ -246,6 +246,15 @@ class FeedbackController extends Controller
         ]);
     }
 
+    /** The screenshot library, served from the package so a strict content policy never has to allow another site. */
+    public function script(): Response
+    {
+        return response(file_get_contents(\Sunlit\Foundation\Foundation::path('resources/assets/html-to-image.js')), 200, [
+            'Content-Type' => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'public, max-age=604800',
+        ]);
+    }
+
     /** The widget asks while someone types an idea: is it already on the board? */
     public function similar(Request $request): JsonResponse
     {

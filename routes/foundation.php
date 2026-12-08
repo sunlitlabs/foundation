@@ -149,6 +149,7 @@ if (config('foundation.feedback.enabled')) {
         Route::get($path, [$feedback, 'index'])->name('foundation.feedback.index');
         Route::get($path.'/new', [$feedback, 'create'])->name('foundation.feedback.create');
         Route::post($path, [$feedback, 'store'])->middleware('throttle:30,1')->name('foundation.feedback.store');
+        Route::get($path.'/assets/html-to-image.js', [$feedback, 'script'])->name('foundation.feedback.script');
         Route::get($path.'/similar', [$feedback, 'similar'])->middleware('throttle:60,1')->name('foundation.feedback.similar');
         Route::get($path.'/attachments/{attachment}', [$feedback, 'attachment'])->name('foundation.feedback.attachment');
         Route::patch($path.'/messages/{message}', [$feedback, 'updateMessage'])->middleware('throttle:30,1')->name('foundation.feedback.messages.update');

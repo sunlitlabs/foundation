@@ -21,6 +21,7 @@ class InstallCommand extends Command
         {--notifications : Add the notifications table (the in-app list) and show how to turn on the notification page}
         {--push : Add the service worker, the push.js device controls and the notification_preferences migration}
         {--admin : Publish the users.is_admin migration (apps without a site admin column) and turn on the System pages}
+        {--feedback : Turn on feedback (problems, ideas, questions) and show the layout, menu and MCP steps}
         {--mcp-oauth : Publish the Passport tables and keys so Claude can connect to the MCP server with OAuth}
         {--no-dependabot : Skip .github/dependabot.yml}';
 
@@ -67,6 +68,12 @@ class InstallCommand extends Command
             $this->line("  Set 'admin' => ['routes' => true] in config/foundation.php, run php artisan migrate,");
             $this->line('  then php artisan foundation:admin you@example.test. Link route(\'foundation.admin\') from the');
             $this->line("  account menu for @can('admin'), and put <x-foundation::version /> in the sidebar or footer.");
+        }
+
+        if ($this->option('feedback')) {
+            $this->line("  Set 'feedback' => ['enabled' => true] and 'admin' => ['routes' => true, 'roles' => ['enabled' => true]] in config/foundation.php, then run php artisan migrate.");
+            $this->line('  Put <x-foundation::feedback /> once in the layout, <x-foundation::feedback-link>Help and feedback</x-foundation::feedback-link> in the account area above Admin,');
+            $this->line('  and ...Foundation::mcpTools() in the MCP server\'s $tools. Badge the Admin entry with <x-foundation::nav-badge :count="fn () => app(\\Sunlit\\Foundation\\Feedback\\Feedback::class)->attentionCount()" />.');
         }
 
         if ($this->option('mcp-oauth')) {
