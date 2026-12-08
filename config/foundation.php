@@ -502,7 +502,7 @@ return [
             'confirmed' => ['label' => 'Confirmed', 'state' => 'tracked'],
             'planned' => ['label' => 'Planned', 'state' => 'tracked'],
             'in_progress' => ['label' => 'In progress', 'state' => 'tracked'],
-            'waiting' => ['label' => 'Waiting on you', 'state' => 'pending'],
+            'waiting' => ['label' => 'Waiting for a reply', 'state' => 'pending'],
             'fixed' => ['label' => 'Fixed', 'state' => 'resolved'],
             'shipped' => ['label' => 'Shipped', 'state' => 'resolved'],
             'resolved' => ['label' => 'Resolved', 'state' => 'resolved'],
