@@ -115,6 +115,13 @@ if (config('foundation.admin.routes')) {
             });
         }
 
+        if (\Sunlit\Foundation\Http\Controllers\SiteSettingsController::available()) {
+            Route::middleware($ability('setup.manage'))->group(function () use ($path) {
+                Route::get($path.'/site', [\Sunlit\Foundation\Http\Controllers\SiteSettingsController::class, 'show'])->name('foundation.admin.site');
+                Route::post($path.'/site', [\Sunlit\Foundation\Http\Controllers\SiteSettingsController::class, 'save'])->middleware('throttle:20,1')->name('foundation.admin.site.save');
+            });
+        }
+
         Route::middleware([$ability('roles.manage'), 'throttle:30,1'])->group(function () use ($path, $roles) {
             Route::get($path.'/roles', [$roles, 'index'])->name('foundation.admin.roles');
             Route::post($path.'/roles', [$roles, 'store'])->name('foundation.admin.roles.store');
