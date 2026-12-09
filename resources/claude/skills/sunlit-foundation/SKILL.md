@@ -20,6 +20,7 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 | Which build is running | `<x-foundation::version name="App" />` in the sidebar or footer. Set `APP_VERSION` in Docker builds. |
 | Different admin rule | `app(Admins::class)->resolveUsing(fn ($user) => $user->role === 'admin')` in a provider |
 | First-run wizard | `foundation.setup` middleware on the web group, plus your own `/setup` page that creates the first admin. Call `SetupState::markComplete()` after creating it. `completeUsing()` changes the rule. |
+| Site name, who may sign up, approval | Don't write a `Site`/settings class or a settings screen for these. Set `foundation.setup.site_name_key` and `foundation.setup.registration.{key,modes,default}` once; read them with `app(Registration::class)` (`name()`, `mode()`, `open()`, `approvalRequired()`). `Registration\Concerns\HasApproval` on User gives `isApproved()` (admins always), `approve()` and the `approved()`/`pendingApproval()` scopes. Admin → Site (`foundation.admin.site`) edits both. The first-run page and Admin → People already create, approve, delete and role people: never build an app users screen. |
 | Runtime settings | `app(SettingsStore::class)->get/set/many/forget/flush()`. Configure the table, encoding and defaults in `config/foundation.php`. |
 | Groups with members, roles and permissions | `Tenancy\PermissionRegistry` (singleton), `Concerns\ResolvesMemberPermissions` on the tenant (`allows()`), `HoldsRoles` on the member, `HasRolePermissions` on the role |
 | Modules or plugins per tenant | Subclass `Extensions\ExtensionManager` (pivot model + columns; seams `registering`, `guardEnable`, `changed`, …) and `Extensions\Extension`. Hooks: `HookRegistry`/`ExtensionHooks`. Settings: subclass `SettingDefinition` with `defaultScope()`. |
@@ -35,6 +36,18 @@ The package lives at https://github.com/sunlitlabs/foundation (public). Locally 
 | Health | `php artisan foundation:doctor [--json]`; add checks with `app(Doctor::class)->check('Name', fn () => true\|false\|'warning')` |
 | Docker | Source `docker/lib.sh` in `deploy/entrypoint.sh` (`fdn_boot`, `fdn_optimize`, `fdn_queue_worker`, `fdn_scheduler`, `fdn_vapid_keys`, `fdn_passport_keys`, `fdn_serve`). Copy the Caddyfile and php.ini from `vendor/sunlitlabs/foundation/docker/`. |
 | Claude files | `php artisan foundation:sync` (runs after `composer update`); `--check` for CI |
+
+## Find it first (before writing infrastructure)
+
+The table above is a map, not the whole package. Before you write a helper, component, middleware, command or settings screen that has no domain words in it:
+
+1. Read what shipped: `vendor/sunlitlabs/foundation/CHANGELOG.md` (newest first, one paragraph per feature) and `README.md` (full usage).
+2. Search the package, not just the app: `rg -i "<word>" vendor/sunlitlabs/foundation/src vendor/sunlitlabs/foundation/resources/views`.
+3. Namespaces under `src/`: `Admin` (admins, roles, abilities), `Registration` (modes, site name, approval), `Settings` (SettingsStore, SystemSetup), `Setup` (first run), `Extensions` and `Tenancy` (modules/plugins, members, roles), `Invitations`, `Sms`, `Notifications`, `Mcp`, `Feedback` (tickets, ideas, recent errors), `Support` (toasts, QR, URLs, version), `Http\Middleware` (admin, setup, headers, ability, extension), `Doctor`, `Legal`.
+4. Blade components are `<x-foundation::…>` (`ls vendor/sunlitlabs/foundation/resources/views/components`): page, page-header, card, button, badge, input, field, choice, flash, toasts, version, nav-badge, invite-card, feedback, notification-bell, push-prompt, push-device, access-tokens, connected-apps, mcp-connect, sms-disclosure. They wear the app's own `x-card`, `x-badge` and `x-primary-button` when it has them, so don't rebuild them.
+5. Still not there? Apply the `shared-services` skill: build it at the seam and log or extract it.
+
+Never hand-roll: admin checks and middleware, a users/admins/approvals screen, a settings page for site name or sign-up mode, toasts, trusted proxies and https URLs, security headers, QR codes, join codes, SMS consent, push, MCP tokens and OAuth, feedback forms, health checks, Docker entrypoint steps.
 
 ## Changing the package
 

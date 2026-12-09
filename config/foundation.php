@@ -35,6 +35,9 @@ return [
         // Admin > Setup: keys and connections (Switchboard, Twilio, push) set on a page instead of
         // in the environment. A saved value wins; blank falls back to the environment.
         'setup_page' => true,
+        // Admin > Site: the site name and who may sign up, on one page. Shows only when
+        // foundation.setup.site_name_key or foundation.setup.registration.key is set.
+        'site_page' => true,
 
         // Levels of admin: System Admin (everything), Admin (most things) and Support (tickets), as a
         // tree an app can extend (AdminRoles::define()) and admins can add to on the Roles page.
