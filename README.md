@@ -17,7 +17,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Extensions** | `HookRegistry`, `ExtensionHooks` and `SettingDefinition`: filter/action hooks for per-tenant modules and plugins, which run only where the extension is enabled (Haven's modules, Tabletop Hub's plugins) |
 | **Site extensions** | `SiteExtensionManager` and the `foundation.extension` middleware: install-wide modules for single-site apps (see [Site extensions](#site-extensions-single-site-apps)) |
 | **Tenancy kit** | `PermissionRegistry`, the `Extension` base and `ExtensionManager` (enable/disable, dependencies, default permissions, typed per-tenant settings), and member/role/tenant traits (see [Tenancy kit](#tenancy-kit-members-roles-and-per-tenant-extensions)) |
-| **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only) |
+| **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only), `Registration` (site name, sign-up mode, `open()`, `approvalRequired()`), the `HasApproval` trait and the Admin → Site page (see [Site name, sign-up and approval](#site-name-sign-up-and-approval)) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
 | **Toasts** | `<x-foundation::toasts />` once in the layout, `SendsToasts` for Livewire (`$this->toast('Saved.')`) and `Toast::flash()` before a redirect (see [Toasts](#toasts)) |
@@ -353,6 +353,21 @@ A **system admin** manages the whole install, above any homestead, campaign or t
 - **Admin → Setup** (`foundation.admin.setup`, `foundation.admin.setup_page`): keys and connections an admin sets on a page instead of in the environment: the texting provider, Switchboard (address, token, callback secret), Twilio, the web push keys. A saved value wins over the environment, and an empty box falls back to it, so a deploy that sets env vars keeps working. Secrets are stored encrypted and never shown again; "Forget what is saved" returns a group to the environment. It uses the `SettingsStore` table. Apps add their own groups in a service provider with `SystemSetup::group('mail', 'Mail', 'Where e-mail goes.', ['host' => ['label' => 'Server', 'config' => 'mail.mailers.smtp.host'], 'password' => ['label' => 'Password', 'config' => 'mail.mailers.smtp.password', 'secret' => true]])`.
 
 `<x-foundation::version />` prints a small line such as "Haven main@3f2a91c · foundation v1.9.0", with the full detail in a tooltip. Put it at the bottom of the sidebar or footer (`name="Haven"`, `:foundation="false"`, plus a `class` for colour). The app version is `APP_VERSION` when it is set, otherwise the branch and commit read from `.git` (git is not run), otherwise the commit Composer recorded. Docker images have no `.git`, so build with `--build-arg APP_VERSION="$(git describe --tags --always)"`. The stubs pass it through, so `APP_VERSION=... docker compose up -d --build` works.
+
+## Site name, sign-up and approval
+
+Apps used to carry a `Site` class and a Settings screen for "site name" and "who may create an account". Configure the keys once and use the package's:
+
+```php
+// config/foundation.php
+'setup' => [
+    'site_name_key' => 'site.name',
+    'registration' => ['key' => 'registration.mode', 'modes' => ['open', 'approval', 'closed'], 'default' => 'closed'],
+],
+```
+
+- `app(Registration::class)` (scoped): `name()` (falls back to `app.name`), `mode()` (a stored mode the app does not offer counts as the default), `open()` (open or approval), `approvalRequired()`, `setName()`, `setMode()`, `offered()`. The first-run page and **Admin → Site** (`foundation.admin.site`, ability `setup.manage`, `admin.site_page`) use the same keys, so there is nothing to keep in step.
+- `Registration\Concerns\HasApproval` on the User model (needs a nullable `approved_at`): `isApproved()` (admins always), `approve()`, and the `approved()` / `pendingApproval()` scopes. The app's sign-up page sets `approved_at` when the mode is open and leaves it null for approval; its login form checks `isApproved()`. People are approved, added and deleted on Admin → People, so apps need no users screen.
 
 ## One-time setup page
 

@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.29.0 - 2026-12-08
+
+- **Site name, sign-up mode and approval, once:** `Registration\Registration` (`name()`, `mode()`, `open()`, `approvalRequired()`, setters) reads and writes the keys `foundation.setup.site_name_key` and `foundation.setup.registration.*` already name, `Registration\Concerns\HasApproval` gives a User `isApproved()`, `approve()` and `approved()`/`pendingApproval()` scopes, and **Admin → Site** (`foundation.admin.site`, `admin.site_page`) edits the name and mode. Printshop, Switchboard, Delve and laravel-starter each carried a copy of the `Site` class, the Settings screen and `isApproved()`; they can delete them. Shows only when one of the keys is set, so nothing changes for apps that don't.
+- **AI guidance:** the `sunlit-foundation` skill gains a "Find it first" section (read the CHANGELOG and README, search the package, namespace and component map, what never to hand-roll) and a row for the above; the synced CLAUDE.md block says the same.
+
 ## v1.28.0 - 2026-12-08
 
 - **Admins can delete an account from Admin > People** (`people.manage`; System Admin and Admin). Never your own, and never a system admin (remove that first). Their role assignments go with it. This is what kept Printshop and Switchboard on their own Users screens, which had no roles and no way to add a person.

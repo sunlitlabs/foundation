@@ -47,6 +47,7 @@ class FoundationServiceProvider extends ServiceProvider
         $this->app->singleton(\Sunlit\Foundation\Setup\SetupWizard::class);
         // Scoped: forgotten after each request and queued job, so long-running workers never keep stale settings.
         $this->app->scoped(SettingsStore::class);
+        $this->app->scoped(\Sunlit\Foundation\Registration\Registration::class);
         $this->app->singleton(Doctor::class);
         $this->app->singleton(SmsManager::class);
         $this->app->singleton(Sms::class);

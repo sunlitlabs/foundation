@@ -54,6 +54,10 @@ class SystemAdminController extends Controller
             array_unshift($links, ['label' => __('Setup'), 'url' => route('foundation.admin.setup'), 'description' => __('Keys and connections: texting, push notifications.')]);
         }
 
+        if (SiteSettingsController::available() && $can('setup.manage')) {
+            array_unshift($links, ['label' => __('Site'), 'url' => route('foundation.admin.site'), 'description' => __('The site name and who may create an account.')]);
+        }
+
         if ($roles->enabled() && $can('roles.manage')) {
             array_unshift($links, ['label' => __('Roles'), 'url' => route('foundation.admin.roles'), 'description' => __('The levels of admin, what each may do, and new ones.')]);
         }
