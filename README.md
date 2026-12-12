@@ -369,6 +369,37 @@ Apps used to carry a `Site` class and a Settings screen for "site name" and "who
 - `app(Registration::class)` (scoped): `name()` (falls back to `app.name`), `mode()` (a stored mode the app does not offer counts as the default), `open()` (open or approval), `approvalRequired()`, `setName()`, `setMode()`, `offered()`. The first-run page and **Admin → Site** (`foundation.admin.site`, ability `setup.manage`, `admin.site_page`) use the same keys, so there is nothing to keep in step.
 - `Registration\Concerns\HasApproval` on the User model (needs a nullable `approved_at`): `isApproved()` (admins always), `approve()`, and the `approved()` / `pendingApproval()` scopes. The app's sign-up page sets `approved_at` when the mode is open and leaves it null for approval; its login form checks `isApproved()`. People are approved, added and deleted on Admin → People, so apps need no users screen.
 
+## Invitations
+
+Turn it on with `foundation.invitations.enabled`. It adds:
+
+- `/invite/{token}`, a single-use link. A signed-in person accepts it; anyone else signs up or logs in first and lands where the invitation leads.
+- `/invitations` ("Invite someone") for members who may invite, and **Admin → Invitations** for admins. Both share a link by copy, share sheet, text or email from the person's own phone, QR code, or send it from the server.
+- On **Admin → Site**: who may invite (admins, or anyone with an account), an optional limit on how many accounts each person can bring in (a limited beta), and, when `invitations.guests` is set, whether someone with a personal link may make an account.
+- A better "Add a person" on Admin → People: the set-password link lasts `invitations.expires_days` instead of the password-reset hour.
+
+| Sign-up mode | On their own | By an admin's invitation | By a member's invitation or join code |
+|---|---|---|---|
+| Open | yes | yes | yes |
+| Approval | yes, then an admin approves | yes, at once | yes, at once, when members may invite |
+| Invite only | no | yes | when members may invite |
+| Closed | no | yes | no |
+
+**In the app**
+
+```php
+// config/foundation.php
+'invitations' => ['enabled' => true, 'inviters' => 'members'],   // defaults; admins change them on Admin > Site
+'setup' => ['registration' => ['modes' => ['closed', 'invite', 'approval', 'open']]],
+```
+
+- The register page asks `app(Invitations\Signup::class)`: `allowed()` in `mount()`, `register($data)` on submit, then redirect to `$result->url` (or say an admin will approve it when `$result->approved` is false). Put `<x-foundation::invite-banner />` above the form and `<x-foundation::signup-link />` under the login form. Signing in redeems a waiting invitation by itself.
+- Put `<x-foundation::invite-link />` in the account menu.
+- To invite into something (a household, a campaign), implement `Invitations\Contracts\AcceptsInvitations` on that model, then `app(Invitations::class)->create($user, ['subject' => $model, 'email' => $email])` and `send()`. The app checks that `$user` may let people in.
+- Join codes: `Invitations::codes(Model::class)` in a provider, and route `/join/{code}` to `app(Invitations::class)->followCode($code)` **without** auth middleware, or a new person can never sign up from the link.
+- A guest with a personal link who may become a real account: `firstOrCreate($guestRecord, $inviter, ['guest' => true, 'required' => false])` and link to `$invitation->url()`.
+- `<x-foundation::share-link :url="…" />` gives any link the same share controls.
+
 ## One-time setup page
 
 `'setup' => ['routes' => true]` serves the first-run page at `foundation.setup.path` (`/setup`, route `foundation.setup`). The `foundation.setup` middleware already sends every request there until an admin exists. The page:

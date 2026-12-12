@@ -48,6 +48,7 @@ class FoundationServiceProvider extends ServiceProvider
         // Scoped: forgotten after each request and queued job, so long-running workers never keep stale settings.
         $this->app->scoped(SettingsStore::class);
         $this->app->scoped(\Sunlit\Foundation\Registration\Registration::class);
+        $this->app->scoped(\Sunlit\Foundation\Invitations\Invitations::class);
         $this->app->singleton(Doctor::class);
         $this->app->singleton(SmsManager::class);
         $this->app->singleton(Sms::class);
@@ -126,6 +127,10 @@ class FoundationServiceProvider extends ServiceProvider
             $this->loadMigrationsFrom(__DIR__.'/../database/admin-roles');
         }
 
+        if (config('foundation.invitations.enabled')) {
+            $this->bootInvitations();
+        }
+
         if (config('foundation.feedback.enabled')) {
             $this->bootFeedback();
         }
@@ -170,6 +175,39 @@ class FoundationServiceProvider extends ServiceProvider
 
             $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class, \Sunlit\Foundation\Console\AdminCommand::class, \Sunlit\Foundation\Console\SwitchboardCommand::class, \Sunlit\Foundation\Console\FeedbackTidyCommand::class]);
         }
+    }
+
+    /**
+     * Invitations: their table, the Admin link, redeeming one that waited through a sign-in,
+     * and sending a text that waited for someone to agree to texts.
+     */
+    private function bootInvitations(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../database/invitations');
+
+        if (config('foundation.admin.routes')) {
+            $this->app->make(Admins::class)->link(__('Invitations'), 'foundation.admin.invitations', __('Invite people by link, text or email, and see what has been sent.'), 'people.manage');
+        }
+
+        Event::listen(\Illuminate\Auth\Events\Login::class, function (): void {
+            $invitation = \Sunlit\Foundation\Invitations\PendingInvite::get('token');
+            $code = \Sunlit\Foundation\Invitations\PendingInvite::get();
+            $user = \Illuminate\Support\Facades\Auth::guard()->user();
+
+            if (($invitation === null && $code === null) || ! $user) {
+                return;
+            }
+
+            if ($url = $this->app->make(\Sunlit\Foundation\Invitations\Invitations::class)->redeem($user)) {
+                session()->put('url.intended', $url);
+            }
+        });
+
+        Event::listen(\Sunlit\Foundation\Sms\Events\SmsConsentChanged::class, function ($event): void {
+            if ($event->consent->isConfirmed()) {
+                $this->app->make(\Sunlit\Foundation\Invitations\Invitations::class)->sendWaitingTexts($event->consent->phone);
+            }
+        });
     }
 
     /** The pieces of feedback that need the app booted: its migrations, the error memory, switches and the Admin link. */

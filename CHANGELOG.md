@@ -2,6 +2,13 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.30.0 - 2026-12-12
+
+- **Invitations** (`foundation.invitations.enabled`): single-use `/invite/{token}` links, a member "Invite someone" page, **Admin → Invitations**, sharing by copy, text, email or QR code, and server-sent email and text (a text waits for the person to reply YES). Join codes can let new people sign up (`Invitations::codes()`, `followCode()`), a guest's personal link can become an account, and `Invitations\Signup` is the one sign-up path for every app's register page. See the README, "Invitations".
+- **Admin → Site** adds who may invite, a per-person invitation limit and guest accounts.
+- **Invite only** and **Closed** now say what they do: admins' invitations work in every mode.
+- With invitations on, "Add a person" gives a set-password link that lasts days, not the password-reset hour, with share controls.
+
 ## v1.29.0 - 2026-12-08
 
 - **Site name, sign-up mode and approval, once:** `Registration\Registration` (`name()`, `mode()`, `open()`, `approvalRequired()`, setters) reads and writes the keys `foundation.setup.site_name_key` and `foundation.setup.registration.*` already name, `Registration\Concerns\HasApproval` gives a User `isApproved()`, `approve()` and `approved()`/`pendingApproval()` scopes, and **Admin → Site** (`foundation.admin.site`, `admin.site_page`) edits the name and mode. Printshop, Switchboard, Delve and laravel-starter each carried a copy of the `Site` class, the Settings screen and `isApproved()`; they can delete them. Shows only when one of the keys is set, so nothing changes for apps that don't.
