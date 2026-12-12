@@ -80,6 +80,34 @@ if (config('foundation.mcp.tokens.routes') || \Sunlit\Foundation\Mcp\McpOAuth::a
     });
 }
 
+if (config('foundation.invitations.enabled')) {
+    Route::middleware('web')->group(function () {
+        $path = trim((string) config('foundation.invitations.path', 'invite'), '/');
+        $link = \Sunlit\Foundation\Http\Controllers\InvitationLinkController::class;
+
+        Route::get($path.'/{token}', [$link, 'show'])->middleware('throttle:30,1')->name('foundation.invite');
+        Route::post($path.'/{token}', [$link, 'store'])->middleware('throttle:10,1')->name('foundation.invite.claim');
+    });
+
+    Route::middleware(['web', 'auth'])->group(function () {
+        $controller = \Sunlit\Foundation\Http\Controllers\InvitationsController::class;
+
+        // A person's own invitations; the controller 404s anyone who may not invite.
+        $mine = trim((string) config('foundation.invitations.mine_path', 'invitations'), '/');
+        Route::get($mine, [$controller, 'index'])->name('foundation.invitations');
+        Route::post($mine, [$controller, 'store'])->middleware('throttle:20,1')->name('foundation.invitations.store');
+        Route::delete($mine.'/{invitation}', [$controller, 'destroy'])->whereNumber('invitation')->name('foundation.invitations.destroy');
+
+        if (config('foundation.admin.routes')) {
+            $admin = trim((string) config('foundation.admin.path', 'admin/system'), '/').'/invitations';
+            $ability = EnsureAbility::class.':people.manage';
+            Route::get($admin, [$controller, 'index'])->middleware($ability)->name('foundation.admin.invitations');
+            Route::post($admin, [$controller, 'store'])->middleware([$ability, 'throttle:30,1'])->name('foundation.admin.invitations.store');
+            Route::delete($admin.'/{invitation}', [$controller, 'destroy'])->middleware($ability)->whereNumber('invitation')->name('foundation.admin.invitations.destroy');
+        }
+    });
+}
+
 if (config('foundation.setup.routes')) {
     Route::middleware('web')->group(function () {
         $path = trim((string) config('foundation.setup.path', 'setup'), '/');
