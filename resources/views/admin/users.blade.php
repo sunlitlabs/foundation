@@ -18,7 +18,7 @@
         @if (session('added_link'))
             <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                 <p class="font-medium">{{ __('Link for them to choose a password (works once, then expires):') }}</p>
-                <input type="text" readonly value="{{ session('added_link') }}" onfocus="this.select()" class="mt-2 block w-full rounded-md border-emerald-300 bg-white text-xs" />
+                <x-foundation::share-link class="mt-2" :url="session('added_link')" :text="__('Your :app account is ready. Choose your password here:', ['app' => config('app.name')])" />
             </div>
         @endif
 

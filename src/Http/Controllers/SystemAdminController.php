@@ -199,7 +199,15 @@ class SystemAdminController extends Controller
 
         $message = __(':name was added.', ['name' => $person->name]);
         $link = null;
-        if (\Illuminate\Support\Facades\Route::has('password.reset')) {
+        $invitations = app(\Sunlit\Foundation\Invitations\Invitations::class);
+        if ($invitations->enabled()) {
+            // A link of their own to choose a password, good for days rather than an hour.
+            $claim = $invitations->claimFor($person, $request->user());
+            $link = $claim->url();
+            if ($request->boolean('send') && $invitations->send($claim, email: true, text: false)['email'] === 'sent') {
+                $message .= ' '.__('An email with the link to choose a password is on its way.');
+            }
+        } elseif (\Illuminate\Support\Facades\Route::has('password.reset')) {
             $token = \Illuminate\Support\Facades\Password::broker()->createToken($person);
             $link = route('password.reset', ['token' => $token, 'email' => $person->email]);
             if ($request->boolean('send')) {

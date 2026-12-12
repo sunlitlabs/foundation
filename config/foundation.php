@@ -568,4 +568,31 @@ return [
             'mail' => null,
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Invitations
+    |--------------------------------------------------------------------------
+    |
+    | Single-use links that bring people in (/invite/{token}), a member "Invite someone" page,
+    | Admin > Invitations, and the settings on Admin > Site. `inviters` ("admins" or "members")
+    | and `limit` (accounts per person, 0 = no limit) are the defaults until an admin saves
+    | them. `guests` marks an app with personal links people can turn into accounts. The app's
+    | register page uses Invitations\Signup.
+    |
+    */
+
+    'invitations' => [
+        'enabled' => false,
+        'path' => 'invite',
+        'mine_path' => 'invitations',
+        'expires_days' => 14,
+        'inviters' => 'admins',
+        'limit' => 0,
+        'guests' => false,
+        'guest_accounts' => true,
+        // The route people land on when their invitation leads nowhere in particular.
+        'home' => 'dashboard',
+    ],
+
 ];

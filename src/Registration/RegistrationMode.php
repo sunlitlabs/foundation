@@ -17,7 +17,7 @@ enum RegistrationMode: string
     /** Registering needs a valid invitation. */
     case InviteOnly = 'invite';
 
-    /** Nobody can register, invitations included. */
+    /** Only an admin's invitation (or an admin adding them) makes an account. */
     case Closed = 'closed';
 
     public function label(): string
@@ -35,9 +35,9 @@ enum RegistrationMode: string
     {
         return match ($this) {
             self::Open => 'Anyone who finds the site can make an account.',
-            self::Approval => 'Anyone can ask for an account; an admin lets them in.',
+            self::Approval => 'Anyone can ask for an account and an admin lets them in. Invited people go straight in.',
             self::InviteOnly => 'Only people with an invitation can make an account.',
-            self::Closed => 'Nobody can sign up. Admins add people themselves.',
+            self::Closed => 'Nobody can sign up on their own. Only admins invite or add people.',
         };
     }
 
