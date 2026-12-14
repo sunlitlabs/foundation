@@ -14,21 +14,11 @@ final class McpOAuthDoctor
 {
     public static function setup(): Result
     {
-        if (! config('foundation.mcp.oauth')) {
-            return Result::ok('not used');
-        }
-
-        if (! McpOAuth::available()) {
-            return Result::fail('MCP_OAUTH is on but laravel/passport or laravel/mcp is missing: composer require laravel/passport laravel/mcp.');
+        if (! McpOAuth::available() || ! McpOAuth::enabled()) {
+            return Result::ok('sign-in is off');
         }
 
         $problems = [];
-
-        $privateKey = filled(config('passport.private_key')) || is_file(Passport::keyPath('oauth-private.key'));
-        $publicKey = filled(config('passport.public_key')) || is_file(Passport::keyPath('oauth-public.key'));
-        if (! $privateKey || ! $publicKey) {
-            $problems[] = 'no Passport keys (php artisan passport:keys, or PASSPORT_PRIVATE_KEY / PASSPORT_PUBLIC_KEY)';
-        }
 
         if (config('auth.guards.'.McpOAuth::guard().'.driver') !== 'passport') {
             $problems[] = 'auth guard "'.McpOAuth::guard().'" does not use the passport driver';
@@ -36,6 +26,11 @@ final class McpOAuthDoctor
 
         if (! str_starts_with(McpOAuth::rootUrl(), 'https://') && ! app()->environment('local', 'testing')) {
             $problems[] = 'APP_URL is not https (Claude only connects to https servers)';
+        }
+
+        if (getenv('MCP_OAUTH') !== false) {
+            // Harmless, but someone may still think it does something.
+            $problems[] = 'MCP_OAUTH is set but no longer used: remove it and use Admin → AI access';
         }
 
         try {

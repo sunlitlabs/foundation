@@ -57,7 +57,7 @@ if (config('foundation.legal.routes')) {
     });
 }
 
-if (\Sunlit\Foundation\Mcp\McpOAuth::enabled()) {
+if (\Sunlit\Foundation\Mcp\McpOAuth::available()) {
     Route::middleware(['web', 'auth'])->group(function () {
         $path = trim((string) config('foundation.mcp.connections_path', 'connected-apps'), '/');
         Route::get($path, [ConnectedAppsController::class, 'index'])->name('foundation.connected-apps');
@@ -173,8 +173,9 @@ if (config('foundation.admin.routes') && config('foundation.sms.routes') && conf
 
 if (\Sunlit\Foundation\Mcp\McpOAuth::adminPageEnabled()) {
     Route::middleware(['web', 'auth', EnsureAbility::class.':mcp.manage'])->group(function () {
-        Route::get(trim((string) config('foundation.mcp.admin_page_path', 'admin/system/ai'), '/'), \Sunlit\Foundation\Http\Controllers\McpAdminController::class)
-            ->name('foundation.admin.mcp');
+        $path = trim((string) config('foundation.mcp.admin_page_path', 'admin/system/ai'), '/');
+        Route::get($path, [\Sunlit\Foundation\Http\Controllers\McpAdminController::class, 'show'])->name('foundation.admin.mcp');
+        Route::post($path, [\Sunlit\Foundation\Http\Controllers\McpAdminController::class, 'update'])->name('foundation.admin.mcp.update');
     });
 }
 
