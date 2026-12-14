@@ -235,6 +235,24 @@ class McpOAuthTest extends TestCase
         $this->callMcp('not-a-token')->assertUnauthorized();
     }
 
+    public function test_an_app_can_serve_its_own_system_server(): void
+    {
+        $this->assertSame(\Sunlit\Foundation\Mcp\SystemServer::class, config('foundation.mcp.system_server') ?: \Sunlit\Foundation\Mcp\SystemServer::class);
+
+        // The route is registered while booting, so register it again the way the package does.
+        config(['foundation.mcp.system_server' => TrimmedSystemServer::class, 'foundation.mcp.system_path' => 'mcp/trimmed']);
+        $provider = $this->app->getProvider(\Sunlit\Foundation\FoundationServiceProvider::class);
+        (new \ReflectionMethod($provider, 'registerSystemMcp'))->invoke($provider);
+
+        $boss = $this->user(['email' => 'boss@example.test', 'is_admin' => true]);
+        $names = collect($this->withToken($boss->createToken('a', ['read', 'system'])->plainTextToken)
+            ->postJson('/mcp/trimmed', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['per_page' => 50]])
+            ->assertOk()->json('result.tools'))->pluck('name');
+
+        $this->assertContains('get_system_status', $names);
+        $this->assertNotContains('list_people', $names);
+    }
+
     public function test_the_system_address_is_for_system_admins_with_a_system_token(): void
     {
         $ann = $this->user(['email' => 'ann@example.test']);
@@ -464,5 +482,15 @@ class WhoAmITool extends Tool
     public function handle(Request $request): Response
     {
         return Response::text((string) $request->user()?->email);
+    }
+}
+
+class TrimmedSystemServer extends \Sunlit\Foundation\Mcp\SystemServer
+{
+    protected function boot(): void
+    {
+        parent::boot();
+
+        $this->tools = array_values(array_diff($this->tools, [\Sunlit\Foundation\Mcp\Tools\ListPeople::class]));
     }
 }

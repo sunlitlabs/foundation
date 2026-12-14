@@ -284,7 +284,7 @@ Sign-in keys need no setup: `storage/oauth-*.key` or `PASSPORT_PRIVATE_KEY`/`PAS
 1. `composer update sunlitlabs/foundation` brings laravel/mcp, Passport and Sanctum.
 2. `php artisan foundation:install --mcp` publishes the token and sign-in tables; add `Laravel\Sanctum\HasApiTokens` to `User`; `php artisan migrate`.
 3. For the app's own features, in `routes/ai.php`: `Foundation::mcp('/mcp', AppServer::class);`. Put only what an ordinary person may do on this server.
-4. List admin tools in `config/foundation.php` (`'mcp' => ['system_tools' => [CreateThing::class]]`).
+4. List admin tools in `config/foundation.php` (`'mcp' => ['system_tools' => [CreateThing::class]]`). If tools are built at run time, or a built-in tool doesn't fit the app's accounts, extend `Mcp\SystemServer` (call `parent::boot()`, then change `$this->tools`) and name it in `mcp.system_server`.
 5. Put `<x-foundation::access-tokens />` and `<x-foundation::connected-apps />` on the profile page, and schedule `passport:purge` daily.
 6. `php artisan foundation:doctor` flags a missing table, guard or route, a non-https address, and a leftover `MCP_OAUTH`.
 
