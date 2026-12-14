@@ -37,15 +37,8 @@ class FeedbackMcpTest extends FeedbackTestCase
         return $response->getStructuredContent();
     }
 
-    public function test_the_app_gets_the_tools_to_put_on_its_server(): void
+    public function test_the_ticket_tools_are_no_longer_put_on_the_apps_own_server(): void
     {
-        $tools = Foundation::mcpTools();
-
-        $this->assertContains(ListTickets::class, $tools);
-        $this->assertContains(AddPersonNote::class, $tools);
-        $this->assertCount(10, $tools);
-
-        config(['foundation.feedback.enabled' => false]);
         $this->assertSame([], Foundation::mcpTools());
     }
 

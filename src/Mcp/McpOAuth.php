@@ -17,13 +17,17 @@ use Sunlit\Foundation\Http\Middleware\HardenOAuthRequests;
 
 /**
  * OAuth 2.1 for the app's MCP server(s), on laravel/passport and laravel/mcp.
- * Off unless foundation.mcp.oauth is true and both packages are installed.
+ * Set up wherever laravel/passport and laravel/mcp are installed; whether it answers is decided
+ * by the switches on Admin → AI access (McpSettings).
  */
 final class McpOAuth
 {
     public const SCOPE = 'mcp:use';
 
     public const LIMITER = 'foundation-oauth';
+
+    /** The token ability a personal access token needs for the system address. */
+    public const SYSTEM_ABILITY = 'system';
 
     public static function available(): bool
     {
@@ -32,7 +36,9 @@ final class McpOAuth
 
     public static function enabled(): bool
     {
-        return (bool) config('foundation.mcp.oauth') && self::available();
+        return self::available()
+            && McpSettings::on(McpSettings::OAUTH)
+            && (McpSettings::on(McpSettings::PERSONAL) || McpSettings::on(McpSettings::SYSTEM));
     }
 
     public static function guard(): string
@@ -63,7 +69,7 @@ final class McpOAuth
     /** Register phase: config that Passport reads before it boots (its routes and guard). */
     public static function configure(Repository $config): void
     {
-        if (! (bool) $config->get('foundation.mcp.oauth') || ! self::available()) {
+        if (! self::available()) {
             return;
         }
 
@@ -87,9 +93,13 @@ final class McpOAuth
     /** Boot phase: token lifetimes, the scope, the consent screen and the rate limits. */
     public static function boot(): void
     {
-        if (! self::enabled()) {
+        if (! self::available()) {
             return;
         }
+
+        // Keys are made or loaded only when Passport is about to sign or check a token.
+        app()->beforeResolving(\League\OAuth2\Server\AuthorizationServer::class, fn () => McpKeys::ensure());
+        app()->beforeResolving(\League\OAuth2\Server\ResourceServer::class, fn () => McpKeys::ensure());
 
         Passport::tokensExpireIn(new DateInterval('PT'.max(1, (int) config('foundation.mcp.access_token_minutes', 60)).'M'));
         Passport::refreshTokensExpireIn(new DateInterval('P'.max(1, (int) config('foundation.mcp.refresh_token_days', 30)).'D'));
@@ -137,6 +147,10 @@ final class McpOAuth
      */
     public static function connections(int|string|null $userId = null): Collection
     {
+        if (! \Illuminate\Support\Facades\Schema::hasTable(Passport::token()->getTable())) {
+            return collect();
+        }
+
         $tokens = Passport::token()->newQuery();
         $refreshTable = Passport::refreshToken()->getTable();
         $tokenTable = $tokens->getModel()->getTable();
@@ -199,42 +213,61 @@ final class McpOAuth
         $client?->forceFill(['revoked' => true])->save();
     }
 
-    /** Who may use the MCP server: 'admins' (default) or 'users'. */
-    public static function access(): string
+    /** May this person use the personal address: their own features, as themselves? */
+    public static function allowsPersonal(?object $user): bool
     {
-        return config('foundation.mcp.access', 'admins') === 'users' ? 'users' : 'admins';
+        return $user !== null
+            && McpSettings::on(McpSettings::PERSONAL)
+            && (! method_exists($user, 'isApproved') || $user->isApproved());
     }
 
-    /** May this person use the MCP server (call it, make tokens for it, connect an agent)? */
+    /** May this person run the site over MCP? System Admin, or a role given the mcp.use ability. */
+    public static function allowsSystem(?object $user): bool
+    {
+        return $user !== null
+            && McpSettings::on(McpSettings::SYSTEM)
+            && app(\Sunlit\Foundation\Admin\AdminRoles::class)->can($user, 'mcp.use');
+    }
+
+    /** May this person connect an agent at all (make tokens, approve an app)? */
     public static function allows(?object $user): bool
     {
-        if ($user === null) {
-            return false;
-        }
-
-        // "admins": System Admin always, and any other role whose abilities include mcp.use.
-        return self::access() === 'users' || app(\Sunlit\Foundation\Admin\AdminRoles::class)->can($user, 'mcp.use');
+        return self::allowsPersonal($user) || self::allowsSystem($user);
     }
 
     /**
-     * The public address of the app's MCP server: foundation.mcp.url, else APP_URL plus the path of
-     * the first route registered with Foundation::mcp() (works with cached routes). Null if none.
+     * The public address of an MCP server, or null when the app has none. Personal: foundation.mcp.url,
+     * else APP_URL plus the path the app gave Foundation::mcp(). Works with cached routes.
      */
-    public static function serverUrl(): ?string
+    public static function serverUrl(string $surface = McpSettings::PERSONAL): ?string
     {
         $configured = trim((string) config('foundation.mcp.url', ''));
 
-        if ($configured !== '') {
+        if ($surface === McpSettings::PERSONAL && $configured !== '') {
             return $configured;
         }
 
+        $marker = \Sunlit\Foundation\Http\Middleware\EnsureMcpToken::class.':'.$surface;
+
         foreach (\Illuminate\Support\Facades\Route::getRoutes()->getRoutes() as $route) {
-            if (in_array(\Sunlit\Foundation\Http\Middleware\EnsureMcpToken::class, $route->middleware(), true)) {
+            if (in_array($marker, $route->middleware(), true)) {
                 return self::rootUrl().'/'.ltrim($route->uri(), '/');
             }
         }
 
         return null;
+    }
+
+    /** Is this route one of the MCP endpoints? */
+    public static function isEndpoint(\Illuminate\Routing\Route $route): bool
+    {
+        foreach ($route->middleware() as $middleware) {
+            if (is_string($middleware) && str_starts_with($middleware, \Sunlit\Foundation\Http\Middleware\EnsureMcpToken::class)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Whether the System admin > AI access page is registered. */

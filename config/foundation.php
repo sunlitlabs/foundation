@@ -354,14 +354,18 @@ return [
     | MCP servers and OAuth (connect from Claude)
     |--------------------------------------------------------------------------
     |
-    | Foundation::mcp('/mcp', Server::class) in routes/ai.php registers a
-    | laravel/mcp server that accepts personal access tokens (Sanctum) and,
-    | when oauth is true, OAuth 2.1 tokens from laravel/passport too. With
-    | OAuth on, the app can be added as a custom connector in Claude:
-    | discovery documents (RFC 9728 / RFC 8414), dynamic client registration
-    | (RFC 7591), authorization code + PKCE (S256 only), and a consent screen
-    | behind the app's own login. Set up with:
-    | php artisan foundation:install --mcp-oauth
+    | Two addresses, switched on and off on Admin → AI access (never in .env):
+    |
+    |   personal  Foundation::mcp('/mcp', Server::class) in routes/ai.php. The app's
+    |             normal features, each person as themselves.
+    |   system    /mcp/system, registered by the package. Running the site: system
+    |             admins only. The app adds its admin tools in 'system_tools'.
+    |
+    | Both accept personal access tokens (Sanctum) and, while sign-in is on, OAuth 2.1
+    | from laravel/passport, so the app can be added as a custom connector in Claude:
+    | discovery documents (RFC 9728 / RFC 8414), dynamic client registration (RFC 7591),
+    | authorization code + PKCE (S256 only), and a consent screen behind the app's own
+    | login. Signing keys are made on first use when there are none.
     |
     | Discovery and OAuth URLs are always built from APP_URL, never from the
     | incoming request, so a TLS-terminating proxy can't turn them into http.
@@ -369,10 +373,15 @@ return [
     */
 
     'mcp' => [
-        'oauth' => (bool) env('MCP_OAUTH', false),
-        // Who may use the MCP server: 'admins' (system admins only) or 'users' (every signed-in
-        // user, each as themselves). The endpoint, token creation and OAuth consent all follow it.
-        'access' => 'admins',
+        // Where a fresh install starts. After that the switches on Admin → AI access win.
+        'defaults' => [
+            'personal' => false,
+            'system' => true,
+            'oauth' => true,
+        ],
+        // The system server's address (null to leave it out) and the app's admin tool classes.
+        'system_path' => 'mcp/system',
+        'system_tools' => [],
         // System admin > AI access: the server address, the admin's tokens and how to connect
         // Claude, ChatGPT, Cursor and other agents. Needs foundation.admin.routes. Set false when
         // the app offers this elsewhere (for example <x-foundation::mcp-connect /> on the profile).

@@ -116,7 +116,7 @@
                 @if ($blocked)
                     <p class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
                         @if (app(\Sunlit\Foundation\Admin\Admins::class)->check(auth()->user()))
-                            {{ __(':agent signs in with OAuth, which is off for this app. Set MCP_OAUTH=true (with laravel/passport installed) to use it; until then use a client that takes a token.', ['agent' => $agent['title']]) }}
+                            {{ __(':agent signs in with OAuth, which is switched off. Turn on sign-in in Admin → AI access, or use a client that takes a token.', ['agent' => $agent['title']]) }}
                         @else
                             {{ __(':agent needs sign-in for AI apps, which this site has not turned on yet. Ask the site admin, or use one of the agents below that takes a token.', ['agent' => $agent['title']]) }}
                         @endif

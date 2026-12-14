@@ -23,7 +23,6 @@ use Sunlit\Foundation\Sms\SmsManager;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Routing\Events\RouteMatched;
-use Sunlit\Foundation\Http\Middleware\EnsureMcpToken;
 use Sunlit\Foundation\Mcp\McpOAuth;
 
 class FoundationServiceProvider extends ServiceProvider
@@ -107,6 +106,7 @@ class FoundationServiceProvider extends ServiceProvider
 
         McpOAuth::configure($this->app->make('config'));
         McpOAuth::boot();
+        $this->app->booted(fn () => $this->registerSystemMcp());
         \Sunlit\Foundation\Support\PublicUrl::apply();
 
         if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
@@ -117,7 +117,7 @@ class FoundationServiceProvider extends ServiceProvider
         }
         Event::listen(RouteMatched::class, function (RouteMatched $event) {
             $route = $event->route;
-            if (McpOAuth::enabled() && (str_starts_with((string) $route->getName(), 'mcp.oauth.') || str_starts_with((string) $route->getName(), 'passport.') || in_array(EnsureMcpToken::class, $route->middleware(), true))) {
+            if (McpOAuth::available() && (str_starts_with((string) $route->getName(), 'mcp.oauth.') || str_starts_with((string) $route->getName(), 'passport.') || McpOAuth::isEndpoint($route))) {
                 McpOAuth::useCanonicalUrls();
             }
         });
@@ -227,5 +227,18 @@ class FoundationServiceProvider extends ServiceProvider
         if (config('foundation.admin.routes')) {
             $this->app->make(Admins::class)->link(__('Feedback'), 'foundation.admin.feedback', __('Problems, ideas and questions from people, and your answers.'), 'tickets.view');
         }
+    }
+
+    /** The system MCP server, the same in every app. Its switch is on Admin → AI access. */
+    private function registerSystemMcp(): void
+    {
+        $path = config('foundation.mcp.system_path');
+
+        if (! $path || ! McpOAuth::available() || ! $this->app->bound(\Laravel\Mcp\Server\Registrar::class) || $this->app->routesAreCached()) {
+            return;
+        }
+
+        \Sunlit\Foundation\Mcp\McpRoutes::server('/'.trim($path, '/'), \Sunlit\Foundation\Mcp\SystemServer::class, \Sunlit\Foundation\Mcp\McpSettings::SYSTEM);
+        $this->app['router']->getRoutes()->refreshNameLookups();
     }
 }

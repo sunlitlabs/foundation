@@ -2,6 +2,7 @@
 
 namespace Sunlit\Foundation\Tests;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -16,7 +17,9 @@ use Sunlit\Foundation\Doctor\Doctor;
 use Sunlit\Foundation\Doctor\Result;
 use Sunlit\Foundation\Foundation;
 use Sunlit\Foundation\FoundationServiceProvider;
+use Sunlit\Foundation\Mcp\McpKeys;
 use Sunlit\Foundation\Mcp\McpOAuth;
+use Sunlit\Foundation\Mcp\McpSettings;
 
 class McpOAuthTest extends TestCase
 {
@@ -42,10 +45,10 @@ class McpOAuthTest extends TestCase
         }
 
         $app['config']->set('app.url', self::APP_URL);
-        $app['config']->set('foundation.mcp.oauth', true);
         $app['config']->set('auth.providers.users.model', McpUser::class);
-        // Most tests cover per-user MCP; the admins-only default has its own tests below.
-        $app['config']->set('foundation.mcp.access', 'users');
+        // Most tests cover personal access; the switches have their own tests below.
+        $app['config']->set('foundation.mcp.defaults.personal', true);
+        $app['config']->set('foundation.mcp.system_tools', [WhoAmITool::class]);
         $app['config']->set('foundation.admin.routes', true);
         $app['config']->set('passport.private_key', self::$keys[0]);
         $app['config']->set('passport.public_key', self::$keys[1]);
@@ -115,9 +118,9 @@ class McpOAuthTest extends TestCase
         ])->assertOk()->json();
     }
 
-    private function callMcp(string $token): \Illuminate\Testing\TestResponse
+    private function callMcp(string $token, string $path = '/mcp'): \Illuminate\Testing\TestResponse
     {
-        return $this->withToken($token)->postJson('/mcp', [
+        return $this->withToken($token)->postJson($path, [
             'jsonrpc' => '2.0',
             'id' => 1,
             'method' => 'tools/call',
@@ -232,39 +235,103 @@ class McpOAuthTest extends TestCase
         $this->callMcp('not-a-token')->assertUnauthorized();
     }
 
-    public function test_by_default_only_system_admins_can_use_the_mcp_server(): void
+    public function test_the_system_address_is_for_system_admins_with_a_system_token(): void
     {
-        config(['foundation.mcp.access' => 'admins']);
         $ann = $this->user(['email' => 'ann@example.test']);
         $boss = $this->user(['email' => 'boss@example.test', 'is_admin' => true]);
 
-        // An admin connects over OAuth and with a personal token.
-        $client = $this->register();
-        $tokens = $this->authorize($boss, $client);
-        $this->actingAs($boss)->post('/access-tokens', ['token_name' => 'Laptop'])->assertSessionHas('foundation.access_token');
+        $this->callMcp($ann->createToken('x', ['read', 'system'])->plainTextToken, '/mcp/system')->assertForbidden()->assertJson(['error' => 'access_denied']);
         $this->app['auth']->forgetGuards();
-        $this->callMcp($tokens['access_token'])->assertOk()->assertSee('boss@example.test');
+        $this->callMcp($boss->createToken('everyday', ['read', 'write'])->plainTextToken, '/mcp/system')->assertForbidden();
         $this->app['auth']->forgetGuards();
-        $this->callMcp($boss->createToken('x')->plainTextToken)->assertOk();
+        $this->callMcp($boss->createToken('admin', ['read', 'system'])->plainTextToken, '/mcp/system')->assertOk()->assertSee('boss@example.test');
 
-        // Anyone else is refused at the endpoint and can't make tokens.
+        // Signing in (OAuth) as a system admin reaches it too. (The calls above left the token guard as default.)
+        $this->app['auth']->shouldUse('web');
+        $tokens = $this->authorize($boss, $this->register());
         $this->app['auth']->forgetGuards();
-        $this->callMcp($ann->createToken('x')->plainTextToken)->assertForbidden()->assertJson(['error' => 'access_denied']);
-        $this->actingAs($ann)->post('/access-tokens', ['token_name' => 'Laptop'])->assertForbidden();
+        $this->callMcp($tokens['access_token'], '/mcp/system')->assertOk();
     }
 
-    public function test_by_default_only_system_admins_can_authorize_an_ai_app(): void
+    public function test_the_system_server_offers_the_admin_tools_to_system_admins(): void
     {
-        config(['foundation.mcp.access' => 'admins']);
+        $boss = $this->user(['email' => 'boss@example.test', 'is_admin' => true]);
+
+        $names = collect($this->withToken($boss->createToken('a', ['read', 'write', 'system'])->plainTextToken)
+            ->postJson('/mcp/system', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['per_page' => 50]])
+            ->assertOk()->json('result.tools'))->pluck('name');
+
+        foreach (['get_system_status', 'get_site_settings', 'update_site_settings', 'list_people', 'approve_person', 'who-am-i-tool'] as $tool) {
+            $this->assertContains($tool, $names);
+        }
+
+        $personal = collect($this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'])->assertOk()->json('result.tools'))->pluck('name');
+        $this->assertSame(['who-am-i-tool'], $personal->all());
+    }
+
+    public function test_the_switches_turn_each_address_on_and_off(): void
+    {
+        $ann = $this->user();
+        $boss = $this->user(['is_admin' => true]);
+        $annToken = $ann->createToken('x')->plainTextToken;
+        $bossToken = $boss->createToken('x', ['read', 'system'])->plainTextToken;
+
+        McpSettings::set(McpSettings::PERSONAL, false);
+        $this->callMcp($annToken)->assertNotFound();
+        $this->assertFalse(McpOAuth::allows($ann));
+        $this->app['auth']->forgetGuards();
+        $this->callMcp($bossToken, '/mcp/system')->assertOk();
+
+        McpSettings::set(McpSettings::PERSONAL, true);
+        McpSettings::set(McpSettings::SYSTEM, false);
+        $this->app['auth']->forgetGuards();
+        $this->callMcp($bossToken, '/mcp/system')->assertNotFound();
+        $this->callMcp($annToken)->assertOk();
+    }
+
+    public function test_with_sign_in_off_the_oauth_routes_disappear_but_tokens_work(): void
+    {
+        $ann = $this->user();
+        McpSettings::set(McpSettings::OAUTH, false);
+
+        $this->get('/.well-known/oauth-authorization-server')->assertNotFound();
+        $this->get('/.well-known/oauth-protected-resource/mcp')->assertNotFound();
+        $this->postJson('/oauth/register', ['redirect_uris' => [self::REDIRECT]])->assertNotFound();
+        $this->postJson('/oauth/token', ['grant_type' => 'refresh_token'])->assertNotFound();
+        $this->actingAs($ann)->get('/oauth/authorize')->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->callMcp($ann->createToken('x')->plainTextToken)->assertOk();
+    }
+
+    public function test_sign_in_keys_are_made_and_kept_when_there_are_none(): void
+    {
+        config(['passport.private_key' => null, 'passport.public_key' => null]);
+        if (McpKeys::provided()) {
+            $this->markTestSkipped('this testbench has key files in storage');
+        }
+
+        McpKeys::ensure();
+        $first = config('passport.private_key');
+        $this->assertStringContainsString('PRIVATE KEY', $first);
+        $this->assertStringNotContainsString('PRIVATE KEY', (string) DB::table('settings')->where('key', 'foundation.mcp.keys')->value('value'), 'stored encrypted');
+
+        config(['passport.private_key' => null, 'passport.public_key' => null]);
+        McpKeys::ensure();
+        $this->assertSame($first, config('passport.private_key'));
+    }
+
+    public function test_a_person_who_may_not_connect_cannot_authorize_an_ai_app(): void
+    {
+        McpSettings::set(McpSettings::PERSONAL, false);
         $ann = $this->user();
 
         $this->actingAs($ann)->get('/oauth/authorize?'.http_build_query([
             'client_id' => $this->register(), 'redirect_uri' => self::REDIRECT, 'response_type' => 'code', 'state' => 'x',
             'code_challenge' => str_repeat('a', 43), 'code_challenge_method' => 'S256',
-        ]))->assertForbidden()->assertSee('Only system admins can connect AI apps');
+        ]))->assertForbidden()->assertSee('Ask a system admin');
     }
 
-    public function test_system_admins_get_an_ai_access_page_with_connection_steps(): void
+    public function test_the_ai_access_page_shows_addresses_and_saves_the_switches(): void
     {
         $ann = $this->user();
         $boss = $this->user(['is_admin' => true]);
@@ -274,16 +341,36 @@ class McpOAuthTest extends TestCase
 
         $this->actingAs($boss)->withSession(['foundation.access_token' => '1|plain-abc'])->get('/admin/system/ai')
             ->assertOk()
-            ->assertSee(self::APP_URL.'/mcp')
+            ->assertSee(self::APP_URL.'/mcp/system')
             ->assertSee('Add custom connector')
             ->assertSee('claude mcp add --transport http', false)
-            ->assertSee('bearer_token_env_var', false)
             ->assertSee('Bearer 1|plain-abc', false)
             ->assertSee('Your tokens')
-            ->assertSee('See and block them');
+            ->assertSee('System access')
+            ->assertSee('Connected apps');
 
-        config(['foundation.mcp.oauth' => false]);
+        $this->actingAs($boss)->post('/admin/system/ai', ['system' => '1'])->assertRedirect('/admin/system/ai');
+        $this->assertFalse(McpSettings::on(McpSettings::PERSONAL));
+        $this->assertTrue(McpSettings::on(McpSettings::SYSTEM));
+        $this->assertFalse(McpSettings::on(McpSettings::OAUTH));
         $this->actingAs($boss)->get('/admin/system/ai')->assertOk()->assertSee('Needs OAuth');
+
+        $this->actingAs($ann)->post('/admin/system/ai', ['personal' => '1'])->assertNotFound();
+        $this->assertFalse(McpSettings::on(McpSettings::PERSONAL));
+    }
+
+    public function test_a_token_gets_system_access_only_when_asked_for(): void
+    {
+        $boss = $this->user(['is_admin' => true]);
+        $ann = $this->user();
+
+        $this->actingAs($boss)->post('/access-tokens', ['token_name' => 'everyday']);
+        $this->actingAs($boss)->post('/access-tokens', ['token_name' => 'admin', 'can_system' => '1']);
+        $this->actingAs($ann)->post('/access-tokens', ['token_name' => 'sneaky', 'can_system' => '1']);
+
+        $this->assertSame(['read'], $boss->tokens()->where('name', 'everyday')->first()->abilities);
+        $this->assertSame(['read', 'system'], $boss->tokens()->where('name', 'admin')->first()->abilities);
+        $this->assertSame(['read'], $ann->tokens()->first()->abilities);
     }
 
     public function test_an_oauth_token_without_the_mcp_scope_is_refused(): void
@@ -349,12 +436,11 @@ class McpOAuthTest extends TestCase
     {
         $this->assertSame(Result::OK, app(Doctor::class)->run()['MCP OAuth']->status);
 
-        config(['app.url' => 'http://haven.example.test', 'passport.private_key' => null]);
+        config(['app.url' => 'http://haven.example.test']);
         $this->app->detectEnvironment(fn () => 'production');
         $result = app(Doctor::class)->run()['MCP OAuth'];
 
         $this->assertSame(Result::FAIL, $result->status);
-        $this->assertStringContainsString('Passport keys', $result->message);
         $this->assertStringContainsString('not https', $result->message);
     }
 }

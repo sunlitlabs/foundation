@@ -18,7 +18,7 @@
 
     @if ($connections->isEmpty())
         <p class="mt-4 text-sm text-gray-500">
-            {{ __('Nothing is connected. To add :app to Claude: Settings → Connectors → Add custom connector, and enter :url.', ['app' => config('app.name'), 'url' => \Sunlit\Foundation\Mcp\McpOAuth::rootUrl().'/mcp']) }}
+            {{ __('Nothing is connected. To add :app to Claude: Settings → Connectors → Add custom connector, and enter :url.', ['app' => config('app.name'), 'url' => \Sunlit\Foundation\Mcp\McpOAuth::serverUrl() ?? \Sunlit\Foundation\Mcp\McpOAuth::serverUrl('system')]) }}
         </p>
     @else
         <ul class="mt-4 divide-y divide-gray-100">

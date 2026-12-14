@@ -43,9 +43,9 @@ final class Foundation
     }
 
     /**
-     * Register a laravel/mcp server for routes/ai.php. Personal access tokens (Sanctum) always
-     * work; with foundation.mcp.oauth on, OAuth tokens from Claude custom connectors work too,
-     * and the discovery, registration and consent routes are added.
+     * Register the app's personal MCP server, for routes/ai.php: its normal features, used by each
+     * person as themselves. Put no admin tools on it; those go in `foundation.mcp.system_tools`,
+     * which the package's system server (/mcp/system) serves. Switches: Admin → AI access.
      *
      * @param  class-string  $server
      */
@@ -55,24 +55,16 @@ final class Foundation
     }
 
     /**
-     * The feedback tools for an app's MCP server: `protected array $tools = [...Foundation::mcpTools(), ...]`.
-     * Each is listed only to people whose admin role allows it, and checked again when called. Empty when
-     * feedback is off or laravel/mcp is not installed.
+     * Empty since v1.31: the feedback tools are admin work, so the system server lists them itself.
+     * Kept so `...Foundation::mcpTools()` in an app's server still loads.
+     *
+     * @deprecated
      *
      * @return list<class-string>
      */
     public static function mcpTools(): array
     {
-        if (! config('foundation.feedback.enabled') || ! class_exists(\Laravel\Mcp\Server\Tool::class)) {
-            return [];
-        }
-
-        return [
-            Feedback\Mcp\ListTickets::class, Feedback\Mcp\GetTicket::class, Feedback\Mcp\ReplyToTicket::class,
-            Feedback\Mcp\AddTicketNote::class, Feedback\Mcp\SetTicketStatus::class, Feedback\Mcp\AssignTicket::class,
-            Feedback\Mcp\UpdateTicket::class, Feedback\Mcp\TicketStats::class, Feedback\Mcp\AccountNotes::class,
-            Feedback\Mcp\AddPersonNote::class,
-        ];
+        return [];
     }
 
     /** Absolute path inside the package, for stubs and Docker files. */

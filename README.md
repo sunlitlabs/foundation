@@ -241,12 +241,16 @@ VAPID keys come from `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`; in Docker `fdn_vapi
 
 ## MCP servers and OAuth (connect from Claude)
 
-`Foundation::mcp()` registers a [laravel/mcp](https://github.com/laravel/mcp) server that accepts both kinds of credential:
+Every app has the same two addresses, each switched on and off on **Admin → AI access** (`/admin/system/ai`). Nothing about them is set in `.env`.
 
-- **Personal access tokens** (Sanctum): `Authorization: Bearer <token>`, for Claude Code and scripts. These keep working exactly as before.
-- **OAuth 2.1** (opt-in, through [laravel/passport](https://github.com/laravel/passport)): lets people add the app as a **custom connector** in Claude (claude.ai, Claude desktop and mobile), signing in with their normal app account.
+| Address | For | Who | Tools |
+|---|---|---|---|
+| `/mcp` (**personal access**) | The app's normal features, as yourself | Every approved account | The server the app registers with `Foundation::mcp()` |
+| `/mcp/system` (**system access**) | Running the site | System Admin (and any role given `mcp.use`) | Built in: status and health, site settings, people, approvals, invitations, feedback tickets. Plus `foundation.mcp.system_tools` |
 
-With OAuth on, the package adds:
+The third switch, **sign-in (OAuth)**, lets people add either address as a **custom connector** in Claude (claude.ai, desktop and mobile) by signing in. Personal access tokens (Sanctum, `Authorization: Bearer <token>`) always work on whatever is switched on. A token reaches the system address only if "System access" was ticked when it was made. An OAuth sign-in carries what the person themselves may do, so a system admin's connection works on both addresses: point an agent only at the one you mean.
+
+With sign-in on, the package answers:
 
 | Endpoint | What it is |
 |---|---|
@@ -267,35 +271,26 @@ The defaults are deliberately conservative:
 - Registration, token and authorization requests are rate limited per IP, and the MCP endpoint per user.
 - There is one scope, `mcp:use`, which is also the default when a client asks for none. An OAuth token without it gets `403 insufficient_scope`.
 
-### Who can use it, and the AI access page
+### The switches
 
-MCP is a **system admin function by default** (`foundation.mcp.access => 'admins'`). Only system admins can call the endpoint (others get `403 access_denied`), create personal tokens, or approve an AI app on the OAuth consent screen. Set `'mcp' => ['access' => 'users']` to let every signed-in person connect an agent as themselves. That suits apps whose tools work on each person's own data, such as Haven's homesteads.
+A fresh install starts from `foundation.mcp.defaults` (`system` and `oauth` on, `personal` off); an app with its own tools sets `'defaults' => ['personal' => true]`. After that the switches on the page win. An address that is switched off answers 404, as do the sign-in routes while sign-in is off.
 
-With `foundation.admin.routes` on, admins get **Admin → AI access (MCP)** at `/admin/system/ai` (`foundation.admin.mcp`). It shows the server address with a copy button, who can use the server, whether OAuth sign-in is on, a link to connected apps, and the admin's own tokens. It also has copy-paste steps for **Claude** (web, desktop, mobile), **Claude Code**, **ChatGPT**, **Codex CLI**, **Cursor**, **VS Code**, **Gemini CLI** and any other MCP client. The steps include the real address, and a token just created is filled into them. Apps that offer MCP somewhere else set `'mcp' => ['admin_page' => false]` and can use `<x-foundation::mcp-connect />` (the same instructions) on their own page. The address is `APP_URL` plus the path given to `Foundation::mcp()`, or `foundation.mcp.url`.
+The page also shows each address, the admin's own tokens and copy-paste steps for **Claude**, **Claude Code**, **ChatGPT**, **Codex CLI**, **Cursor**, **VS Code**, **Gemini CLI** and any other MCP client (`<x-foundation::mcp-connect />` elsewhere).
 
-Discovery and OAuth URLs are always built from `APP_URL`, never from the incoming request. Behind a TLS-terminating proxy or Cloudflare, the documents still say `https://your-host`. Set `TRUSTED_PROXIES` as usual (`Foundation::trustProxies()`) so the rest of the app sees https too. Foundation also builds every link from an https `APP_URL` (`foundation.url.force_app_url`, on by default), so a missing `TRUSTED_PROXIES` can't leave pages without CSS.
+Sign-in keys need no setup: `storage/oauth-*.key` or `PASSPORT_PRIVATE_KEY`/`PASSPORT_PUBLIC_KEY` are used when present, and otherwise a pair is made on first use and kept, encrypted with `APP_KEY`, in the settings table. The one thing still taken from the environment is the site's own address: discovery and OAuth URLs are built from `APP_URL` (never from the incoming request), and Claude needs it to be https.
 
-### Opting in
+### Adding it to an app
 
-1. `composer require laravel/passport laravel/mcp` (Passport 13, which supports Laravel 12 and 13).
-2. Run `php artisan foundation:install --mcp-oauth`. It publishes Passport's migrations and generates `storage/oauth-*.key` when there are no keys yet. Then run `php artisan migrate`. In Docker, add `fdn_passport_keys` after `fdn_boot`, or set `PASSPORT_PRIVATE_KEY`/`PASSPORT_PUBLIC_KEY`.
-3. Set `MCP_OAUTH=true` in `.env` (or `'mcp' => ['oauth' => true]` in `config/foundation.php`), and set `APP_URL` to the public https address.
-4. In `routes/ai.php`, replace `Mcp::web(...)->middleware([...])` with:
-
-   ```php
-   use Sunlit\Foundation\Foundation;
-
-   Foundation::mcp('/mcp', AppServer::class);
-   ```
-
-   This adds `auth:sanctum,api`, the scope check and `throttle`. Sanctum goes first on purpose: Passport's guard blanks the `Authorization` header when a token isn't its own.
-5. Put `<x-foundation::connected-apps />` on the profile page, and link admins to `route('foundation.connected-apps.admin')`.
-6. Schedule `passport:purge` daily to clear expired and revoked tokens.
-7. Run `php artisan foundation:doctor`. It fails on missing keys, a guard without the passport driver, missing tables or routes, or a non-https `APP_URL`, and it fetches the discovery document through `APP_URL` to compare the issuer.
+1. `composer update sunlitlabs/foundation` brings laravel/mcp, Passport and Sanctum.
+2. `php artisan foundation:install --mcp` publishes the token and sign-in tables; add `Laravel\Sanctum\HasApiTokens` to `User`; `php artisan migrate`.
+3. For the app's own features, in `routes/ai.php`: `Foundation::mcp('/mcp', AppServer::class);`. Put only what an ordinary person may do on this server.
+4. List admin tools in `config/foundation.php` (`'mcp' => ['system_tools' => [CreateThing::class]]`).
+5. Put `<x-foundation::access-tokens />` and `<x-foundation::connected-apps />` on the profile page, and schedule `passport:purge` daily.
+6. `php artisan foundation:doctor` flags a missing table, guard or route, a non-https address, and a leftover `MCP_OAUTH`.
 
 For tools that change data, check `McpOAuth::tokenCan($user, 'write')`. A session user may do anything. An OAuth token needs `mcp:use`, which counts as everything the person's roles allow. A personal access token needs the ability itself.
 
-The User model keeps Sanctum's `HasApiTokens`; Passport's trait isn't needed. Passport's guard is defined as `api` when the app has none (`foundation.mcp.oauth_guard`). The consent screen renders inside the app's `guest-layout` and the admin page inside `app-layout`, falling back to the package layout. Publish `foundation-views` to restyle them, or call `Passport::authorizationView()` to use your own.
+The User model keeps Sanctum's `HasApiTokens`; Passport's trait isn't needed. Passport's guard is defined as `api` when the app has none (`foundation.mcp.oauth_guard`). The consent screen renders inside the app's `guest-layout` and the admin page inside `app-layout`, falling back to the package layout.
 
 ### Connect from Claude
 
