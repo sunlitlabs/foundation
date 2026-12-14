@@ -382,6 +382,9 @@ return [
         // The system server's address (null to leave it out) and the app's admin tool classes.
         'system_path' => 'mcp/system',
         'system_tools' => [],
+        // A subclass of Mcp\SystemServer to serve instead of it, for an app whose admin tools
+        // are built at run time or that has to leave a built-in tool out. Null for the built-in one.
+        'system_server' => null,
         // System admin > AI access: the server address, the admin's tokens and how to connect
         // Claude, ChatGPT, Cursor and other agents. Needs foundation.admin.routes. Set false when
         // the app offers this elsewhere (for example <x-foundation::mcp-connect /> on the profile).
