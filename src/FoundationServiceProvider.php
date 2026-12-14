@@ -238,7 +238,9 @@ class FoundationServiceProvider extends ServiceProvider
             return;
         }
 
-        \Sunlit\Foundation\Mcp\McpRoutes::server('/'.trim($path, '/'), \Sunlit\Foundation\Mcp\SystemServer::class, \Sunlit\Foundation\Mcp\McpSettings::SYSTEM);
+        $server = config('foundation.mcp.system_server') ?: \Sunlit\Foundation\Mcp\SystemServer::class;
+
+        \Sunlit\Foundation\Mcp\McpRoutes::server('/'.trim($path, '/'), $server, \Sunlit\Foundation\Mcp\McpSettings::SYSTEM);
         $this->app['router']->getRoutes()->refreshNameLookups();
     }
 }

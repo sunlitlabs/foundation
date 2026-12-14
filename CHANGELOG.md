@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.32.0 - 2026-12-14
+
+- **`foundation.mcp.system_server`** names a subclass of `Mcp\SystemServer` to serve at the system address, so an app can add tools it builds at run time or leave a built-in one out.
+
 ## v1.31.0 - 2026-12-14
 
 - **MCP is set in Admin, not the environment.** Admin → AI access has three switches: **personal access** (`/mcp`, the app's own features as yourself), **system access** (`/mcp/system`, new, System Admins only) and **sign-in** (OAuth). `MCP_OAUTH` and `foundation.mcp.access` are gone; `foundation.mcp.defaults` only seeds a fresh install.
