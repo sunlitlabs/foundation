@@ -2,6 +2,15 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.31.0 - 2026-12-14
+
+- **MCP is set in Admin, not the environment.** Admin → AI access has three switches: **personal access** (`/mcp`, the app's own features as yourself), **system access** (`/mcp/system`, new, System Admins only) and **sign-in** (OAuth). `MCP_OAUTH` and `foundation.mcp.access` are gone; `foundation.mcp.defaults` only seeds a fresh install.
+- **The system server is built in:** status, site settings, people, approvals, invitations and feedback tickets, plus the app's `foundation.mcp.system_tools`.
+- **OAuth keys make themselves** when there are none, and are kept encrypted in the settings table.
+- laravel/mcp, laravel/passport and laravel/sanctum are now requirements.
+
+**To upgrade:** `composer update`; `php artisan foundation:install --mcp` in an app that had no MCP tables, add `HasApiTokens` to `User`, migrate. In an app with its own server: set `mcp.defaults.personal`, move admin tools to `mcp.system_tools`, and remove `MCP_OAUTH` from `.env`. `Foundation::mcpTools()` now returns nothing (the ticket tools are on the system server), so staff and admins connect to `/mcp/system` for them, with a new token that has "System access".
+
 ## v1.30.0 - 2026-12-12
 
 - **Invitations** (`foundation.invitations.enabled`): single-use `/invite/{token}` links, a member "Invite someone" page, **Admin → Invitations**, sharing by copy, text, email or QR code, and server-sent email and text (a text waits for the person to reply YES). Join codes can let new people sign up (`Invitations::codes()`, `followCode()`), a guest's personal link can become an account, and `Invitations\Signup` is the one sign-up path for every app's register page. See the README, "Invitations".

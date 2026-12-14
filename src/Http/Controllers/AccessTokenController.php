@@ -19,11 +19,19 @@ class AccessTokenController
         $validated = $request->validateWithBag('accessToken', [
             'token_name' => ['required', 'string', 'max:100'],
             'can_write' => ['nullable', 'boolean'],
+            'can_system' => ['nullable', 'boolean'],
         ]);
 
         $abilities = $request->boolean('can_write')
             ? (array) config('foundation.mcp.tokens.write_abilities', ['read', 'write'])
             : (array) config('foundation.mcp.tokens.read_abilities', ['read']);
+
+        // System access is opt-in per token, and the only kind worth having while personal access is off.
+        $user = $request->user();
+        $onlySystem = ! \Sunlit\Foundation\Mcp\McpOAuth::allowsPersonal($user);
+        if (\Sunlit\Foundation\Mcp\McpOAuth::allowsSystem($user) && ($onlySystem || $request->boolean('can_system'))) {
+            $abilities[] = \Sunlit\Foundation\Mcp\McpOAuth::SYSTEM_ABILITY;
+        }
 
         $plain = $request->user()->createToken($validated['token_name'], array_values($abilities))->plainTextToken;
 

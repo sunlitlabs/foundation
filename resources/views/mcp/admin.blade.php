@@ -5,67 +5,73 @@
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 5.2a1 1 0 0 1 0 1.4L9.4 10l3.4 3.4a1 1 0 0 1-1.4 1.4L7.3 10.7a1 1 0 0 1 0-1.4l4.1-4.1a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
                 {{ __('Admin') }}
             </a>
-            <x-foundation::page-header :title="__('AI access (MCP)')" :subtitle="__('Let AI agents such as Claude and ChatGPT read and work with :app through its MCP server.', ['app' => config('app.name')])" class="!mb-0" />
+            <x-foundation::page-header :title="__('AI access (MCP)')" :subtitle="__('Let AI agents such as Claude and ChatGPT read and work with :app.', ['app' => config('app.name')])" class="!mb-0" />
         </div>
 
-        @if (! $url)
-            <x-foundation::card class="p-4 sm:p-6">
-                <p class="text-sm text-gray-700">{{ __('This app has no MCP server yet. Register one in routes/ai.php with Sunlit\Foundation\Foundation::mcp(\'/mcp\', YourServer::class).') }}</p>
-            </x-foundation::card>
-        @else
-            <x-foundation::card class="p-4 sm:p-6">
-                <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-3">
-                    <div class="sm:col-span-3" x-data="{ copied: false }">
-                        <dt class="text-gray-500">{{ __('Server address') }}</dt>
-                        <dd class="mt-1 flex items-center gap-2">
-                            <code x-ref="url" class="min-w-0 flex-1 break-all rounded-lg bg-gray-100 px-3 py-2 font-mono text-gray-900">{{ $url }}</code>
-                            <x-foundation::button variant="secondary" x-on:click="navigator.clipboard.writeText($refs.url.innerText); copied = true">
-                                <span x-show="! copied">{{ __('Copy') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
-                            </x-foundation::button>
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">{{ __('Who can use it') }}</dt>
-                        <dd class="mt-1 font-medium text-gray-900">{{ $access === 'users' ? __('Everyone with an account, as themselves') : __('System admins only') }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">{{ __('Sign-in for Claude and ChatGPT (OAuth)') }}</dt>
-                        <dd class="mt-1 font-medium text-gray-900">
-                            @if ($oauth)
-                                {{ __('On') }}
-                            @else
-                                {{ __('Off') }}
-                                <span class="block text-xs font-normal text-gray-500">{{ $oauthAvailable ? __('Set MCP_OAUTH=true to turn it on.') : __('Install laravel/passport and set MCP_OAUTH=true.') }}</span>
-                            @endif
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">{{ __('Connected apps') }}</dt>
-                        <dd class="mt-1 font-medium text-gray-900">
-                            @if ($connectedApps)
-                                <a href="{{ route('foundation.connected-apps.admin') }}" class="underline decoration-gray-300 underline-offset-2 hover:decoration-gray-500">{{ __('See and block them') }}</a>
-                            @else
-                                {{ __('Needs OAuth') }}
-                            @endif
-                        </dd>
-                    </div>
-                </dl>
-                <p class="mt-4 text-xs text-gray-500">{{ __('Who can use it is set by foundation.mcp.access ("admins" or "users").') }}</p>
-            </x-foundation::card>
+        <x-foundation::card class="p-4 sm:p-6">
+            <form method="POST" action="{{ route('foundation.admin.mcp.update') }}" class="space-y-5">
+                @csrf
 
-            @if ($tokens)
-                <x-foundation::card class="p-4 sm:p-6">
-                    <x-foundation::access-tokens :endpoint="$url" :title="__('Your tokens')" />
-                </x-foundation::card>
-            @endif
+                @php
+                    $switches = [
+                        ['personal', __('Personal access'), __('Everyone with an account can connect an agent and use :app as themselves: the same things they can do on screen, nothing for admins.', ['app' => config('app.name')]), $personal, $personalUrl, $personalUrl === null ? __('This app has no personal tools yet.') : null],
+                        ['system', __('System access'), __('System admins can run the site from an agent: settings, people, invitations and other admin tools. It has its own address.'), $system, $systemUrl, null],
+                        ['oauth', __('Sign-in for Claude and ChatGPT'), __('Agents connect by signing in (OAuth) instead of a pasted token. Claude on the web and phone needs this.'), $signIn, null, $signIn && $insecure ? __('This site\'s address is not https, so Claude cannot connect to it yet.') : null],
+                    ];
+                @endphp
 
-            <x-foundation::card class="overflow-hidden">
-                <div class="px-4 pt-4 sm:px-6 sm:pt-6">
-                    <h2 class="text-lg font-medium text-gray-900">{{ __('Connect an AI agent') }}</h2>
-                    <p class="mt-1 text-sm text-gray-600">{{ $oauth ? __('Claude and ChatGPT sign in with your account. The others use a token from above.') : __('Each of these uses a token from above.') }}</p>
+                <ul class="divide-y divide-gray-100">
+                    @foreach ($switches as [$name, $label, $help, $on, $url, $note])
+                        @php($unavailable = $name === 'personal' && $personalUrl === null)
+                        <li class="py-4 first:pt-0">
+                            <label class="flex items-start gap-3 {{ $unavailable ? 'opacity-60' : 'cursor-pointer' }}">
+                                <input type="checkbox" name="{{ $name }}" value="1" @checked($on && ! $unavailable) @disabled($unavailable)
+                                       class="mt-0.5 h-5 w-5 rounded border-gray-300" style="accent-color: var(--foundation-accent, #111827); color: var(--foundation-accent, #111827)">
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-medium text-gray-900">{{ $label }}</span>
+                                    <span class="block text-sm text-gray-600">{{ $help }}</span>
+                                    @if ($note)
+                                        <span class="mt-1 block text-sm text-amber-700">{{ $note }}</span>
+                                    @endif
+                                </span>
+                            </label>
+                            @if ($url && $on)
+                                <div class="mt-2 flex items-center gap-2 ps-8" x-data="{ copied: false }">
+                                    <code x-ref="url" class="min-w-0 flex-1 break-all rounded-lg bg-gray-100 px-3 py-2 font-mono text-xs text-gray-900">{{ $url }}</code>
+                                    <x-foundation::button type="button" variant="secondary" x-on:click="navigator.clipboard.writeText($refs.url.innerText); copied = true">
+                                        <span x-show="! copied">{{ __('Copy') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
+                                    </x-foundation::button>
+                                </div>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="flex flex-wrap items-center gap-4">
+                    <x-foundation::button>{{ __('Save') }}</x-foundation::button>
+                    @if ($connectedApps)
+                        <a href="{{ route('foundation.connected-apps.admin') }}" class="text-sm font-medium text-gray-600 underline decoration-gray-300 underline-offset-2 hover:decoration-gray-500">{{ __('Connected apps') }}</a>
+                    @endif
                 </div>
-                <x-foundation::mcp-connect :url="$url" :oauth="$oauth" class="mt-2" />
+            </form>
+        </x-foundation::card>
+
+        @if ($tokens)
+            <x-foundation::card class="p-4 sm:p-6">
+                <x-foundation::access-tokens :endpoint="$personal && $personalUrl ? $personalUrl : $systemUrl" :title="__('Your tokens')" />
             </x-foundation::card>
         @endif
+
+        @foreach ([[$personal ? $personalUrl : null, __('Connect an agent: personal'), config('app.name')], [$system ? $systemUrl : null, __('Connect an agent: system'), config('app.name').' Admin']] as [$url, $title, $name])
+            @if ($url)
+                <x-foundation::card class="overflow-hidden">
+                    <div class="px-4 pt-4 sm:px-6 sm:pt-6">
+                        <h2 class="text-lg font-medium text-gray-900">{{ $title }}</h2>
+                        <p class="mt-1 text-sm text-gray-600">{{ $oauth ? __('Claude and ChatGPT sign in with your account. The others use a token from above.') : __('Each of these uses a token from above.') }}</p>
+                    </div>
+                    <x-foundation::mcp-connect :url="$url" :oauth="$oauth" :name="$name" class="mt-2" />
+                </x-foundation::card>
+            @endif
+        @endforeach
     </x-foundation::page>
 </x-dynamic-component>

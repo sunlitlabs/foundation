@@ -57,6 +57,15 @@
                 <span class="block text-xs text-gray-500">{{ __('Without this the token is read-only.') }}</span>
             </span>
         </label>
+        @if (\Sunlit\Foundation\Mcp\McpOAuth::allowsSystem($user))
+            <label class="flex items-start gap-3">
+                <input type="checkbox" name="can_system" value="1" class="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600">
+                <span class="text-sm text-gray-700">
+                    {{ __('System access') }}
+                    <span class="block text-xs text-gray-500">{{ __('Also works on the system address, to run the site. Leave off for everyday use.') }}</span>
+                </span>
+            </label>
+        @endif
         <x-foundation::button>{{ __('Create token') }}</x-foundation::button>
     </form>
 
@@ -68,6 +77,7 @@
                         <p class="truncate font-medium text-gray-900">{{ $token->name }}</p>
                         <p class="text-xs text-gray-500">
                             {{ in_array($writeAbility, (array) $token->abilities, true) || in_array('*', (array) $token->abilities, true) ? __('Read and write') : __('Read only') }}
+                            @if (in_array('system', (array) $token->abilities, true)) &middot; {{ __('System access') }} @endif
                             &middot; {{ $token->last_used_at ? __('Last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('Never used') }}
                         </p>
                     </div>

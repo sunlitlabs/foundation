@@ -22,7 +22,7 @@ class InstallCommand extends Command
         {--push : Add the service worker, the push.js device controls and the notification_preferences migration}
         {--admin : Publish the users.is_admin migration (apps without a site admin column) and turn on the System pages}
         {--feedback : Turn on feedback (problems, ideas, questions) and show the layout, menu and MCP steps}
-        {--mcp-oauth : Publish the Passport tables and keys so Claude can connect to the MCP server with OAuth}
+        {--mcp : Publish the token and sign-in tables that AI access (MCP) needs}
         {--no-dependabot : Skip .github/dependabot.yml}';
 
     protected $description = 'Wire this app to sunlitlabs/foundation (config, composer hook, Dependabot, optional Docker and settings table)';
@@ -76,19 +76,13 @@ class InstallCommand extends Command
             $this->line('  and ...Foundation::mcpTools() in the MCP server\'s $tools. Badge the Admin entry with <x-foundation::nav-badge :count="fn () => app(\\Sunlit\\Foundation\\Feedback\\Feedback::class)->attentionCount()" />.');
         }
 
-        if ($this->option('mcp-oauth')) {
-            if (! class_exists(\Laravel\Passport\Passport::class) || ! class_exists(\Laravel\Mcp\Server::class)) {
-                $this->warn('  First: composer require laravel/passport laravel/mcp, then run this again.');
-            } else {
-                $this->call('vendor:publish', ['--tag' => 'passport-migrations']);
-                if (! is_file(\Laravel\Passport\Passport::keyPath('oauth-private.key')) && blank(config('passport.private_key'))) {
-                    $this->call('passport:keys');
-                }
-                $this->line('  Then: set MCP_OAUTH=true in .env and run php artisan migrate.');
-                $this->line("  In routes/ai.php: Sunlit\\Foundation\\Foundation::mcp('/mcp', YourServer::class);");
-                $this->line('  On the profile page: <x-foundation::connected-apps />. Schedule passport:purge daily.');
-                $this->line('  Check with: php artisan foundation:doctor');
-            }
+        if ($this->option('mcp')) {
+            $this->call('vendor:publish', ['--tag' => 'sanctum-migrations']);
+            $this->call('vendor:publish', ['--tag' => 'passport-migrations']);
+            $this->line('  Then: add Laravel\\Sanctum\\HasApiTokens to the User model and run php artisan migrate.');
+            $this->line("  For the app's own features: Sunlit\\Foundation\\Foundation::mcp('/mcp', YourServer::class) in routes/ai.php.");
+            $this->line('  Admin tools go in foundation.mcp.system_tools. Switch access on in Admin → AI access.');
+            $this->line('  On the profile page: <x-foundation::access-tokens /> and <x-foundation::connected-apps />. Schedule passport:purge daily.');
         }
 
         if ($this->option('docker')) {
