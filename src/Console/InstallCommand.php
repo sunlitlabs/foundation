@@ -73,7 +73,7 @@ class InstallCommand extends Command
         if ($this->option('feedback')) {
             $this->line("  Set 'feedback' => ['enabled' => true] and 'admin' => ['routes' => true, 'roles' => ['enabled' => true]] in config/foundation.php, then run php artisan migrate.");
             $this->line('  Put <x-foundation::feedback /> once in the layout, <x-foundation::feedback-link>Help and feedback</x-foundation::feedback-link> in the account area above Admin,');
-            $this->line('  and ...Foundation::mcpTools() in the MCP server\'s $tools. Badge the Admin entry with <x-foundation::nav-badge :count="fn () => app(\\Sunlit\\Foundation\\Feedback\\Feedback::class)->attentionCount()" />.');
+            $this->line('  (the ticket MCP tools are already on /mcp/system.) Badge the Admin entry with <x-foundation::nav-badge :count="fn () => app(\\Sunlit\\Foundation\\Feedback\\Feedback::class)->attentionCount()" />.');
         }
 
         if ($this->option('mcp')) {

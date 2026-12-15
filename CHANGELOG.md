@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.32.1 - 2026-12-14
+
+- **The synced `CLAUDE.md` block is less than half the size** (13 KB to 6 KB). Every session in every app reads it, so the long "use the foundation" list moved out: the `sunlit-foundation` skill, which loads on demand, already held it. The block keeps the rules that are easy to get wrong, workflow, conventions, design and the machine's gotchas.
+- Docs and messages no longer say to add `Foundation::mcpTools()` to an app's MCP server: it has returned nothing since 1.31.0 and the ticket tools are on `/mcp/system` (README "Feedback", `foundation:install --feedback`, the skill).
+- README "Used by", the sibling table in the `shared-services` skill and "Releasing" now list every app and the one branch flow (feature branch, `dev`, then `main`).
+
 ## v1.32.0 - 2026-12-14
 
 - **`foundation.mcp.system_server`** names a subclass of `Mcp\SystemServer` to serve at the system address, so an app can add tools it builds at run time or leave a built-in one out.
