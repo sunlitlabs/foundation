@@ -2,7 +2,7 @@
 
 The shared baseline for Sunlit Labs Laravel apps. Code, Docker runtime and Claude Code guidance that more than one app needs live here once. Each app requires the package, so a fix released here reaches all of them on their next `composer update`. Dependabot opens that update as a pull request daily.
 
-**Used by:** [Haven](https://github.com/sunlitlabs/haven), [Tabletop Hub](https://github.com/sunlitlabs/tabletop-hub), [LabMan](https://github.com/sunlitlabs/labman), [Playmark](https://github.com/sunlitlabs/youtube-manager). New apps start from [sunlitlabs/laravel-starter](https://github.com/sunlitlabs/laravel-starter).
+**Used by:** [Haven](https://github.com/sunlitlabs/haven), [Tabletop Hub](https://github.com/sunlitlabs/tabletop-hub), [Delve](https://github.com/sunlitlabs/delve), [Switchboard](https://github.com/sunlitlabs/switchboard), [Printshop](https://github.com/sunlitlabs/printshop), [LabMan](https://github.com/sunlitlabs/labman), [Playmark](https://github.com/sunlitlabs/youtube-manager). New apps start from [sunlitlabs/laravel-starter](https://github.com/sunlitlabs/laravel-starter).
 
 Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Laravel's own components. QR codes optionally use `bacon/bacon-qr-code`.
 
@@ -321,7 +321,7 @@ Single-use invitation links that carry a role (Haven's `Invitation`) stay in the
 
 One place for **problems, ideas and questions**, answered by people who hold a support role. Everything goes through `Tickets`, so the forms, the send window and the MCP tools can't disagree.
 
-- **Turn it on:** `'feedback' => ['enabled' => true]` (and admin levels, so Support exists: `'admin' => ['roles' => ['enabled' => true], 'routes' => true]`), then `php artisan migrate`; the package loads its own tables. Put `<x-foundation::feedback />` once in the app layout and `<x-foundation::feedback-link />` in the account area (above Admin). Add `...Foundation::mcpTools()` to the MCP server's `$tools`.
+- **Turn it on:** `'feedback' => ['enabled' => true]` (and admin levels, so Support exists: `'admin' => ['roles' => ['enabled' => true], 'routes' => true]`), then `php artisan migrate`; the package loads its own tables. Put `<x-foundation::feedback />` once in the app layout and `<x-foundation::feedback-link />` in the account area (above Admin). The ticket MCP tools are already on `/mcp/system`; there is nothing to add to the app's own server.
 - **The person's side:** the send window (a native dialog: choose Problem, Idea or Question, answer one question, send) and `/feedback` (their tickets, open and done, with a "new reply" marker), the conversation page (reply, edit, close, reopen, delete, rate the answer), and `/feedback/new` as a full page. Deleting and editing are soft: the team still sees the ticket, marked deleted, and what an edit replaced is kept.
 - **Problem reports are as automatic as they can be.** The window asks one question. Behind it the page quietly keeps a short list of recent errors, failed requests and what was tapped (never what was typed), and sends with the report: the page, browser, screen, app version, who is signed in, the last server errors from their session, and (if they leave it ticked) a screenshot with password fields and anything marked `data-feedback-hide` left out. Secrets in addresses and messages are masked, and the person sees what is sent. Pictures and files can be added or pasted. The screenshot library is served by the package (`/feedback/assets/html-to-image.js`), so a strict content policy needs no outside site.
 - **Ideas board:** `/feedback/ideas` lists public ideas to search, vote on and comment on; while someone types an idea it offers similar ones to vote for instead. Planned and shipped ideas have their own tabs, and everyone who voted or commented is told when one changes. An idea can be kept private by its author or by staff.
@@ -457,7 +457,7 @@ To create one, open Claude Code in the app and say *"Set up the feature tracker"
 
 ## Releasing
 
-1. Make the change on a `feature/…` branch, with tests (`vendor/bin/phpunit`), and merge to `main`.
+1. Make the change on a `feature/…` or `fix/…` branch off `dev`, with tests (`vendor/bin/phpunit`), merge it to `dev`, then merge `dev` into `main`.
 2. Update `CHANGELOG.md`. Keep changes backwards compatible within a major version, and make new behaviour opt-in.
 3. Tag and push: `git tag v1.2.0 && git push origin v1.2.0`.
 4. Apps get a Dependabot PR, or run `composer update sunlitlabs/foundation`. Apps require a caret constraint (`^1.x`), so updating is enough: don't run `composer require` to move to a new version. On Windows, `composer` is a `.bat` that goes through cmd.exe, which eats `^`. So `composer require "sunlitlabs/foundation:^1.9"` saves an exact `1.9` and stops further updates. If you must change the constraint, edit `composer.json` by hand or use `~1.9`. A `composer.json` that shows `"1.9"` without the caret is this bug.
