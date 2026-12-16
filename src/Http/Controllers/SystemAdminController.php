@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use Sunlit\Foundation\Admin\AdminMenu;
 use Sunlit\Foundation\Admin\AdminRoles;
 use Sunlit\Foundation\Admin\Admins;
 use Sunlit\Foundation\Admin\CannotChangeAdmin;
@@ -44,31 +45,6 @@ class SystemAdminController extends Controller
         $model = $admins->model();
         $user = auth()->user();
         $can = fn (string $ability) => $roles->can($user, $ability);
-        $links = $admins->links();
-
-        if (McpOAuth::enabled() && $can('mcp.manage')) {
-            array_unshift($links, ['label' => __('Connected apps'), 'url' => route('foundation.connected-apps.admin'), 'description' => __('AI apps people connected over OAuth, and blocking them.')]);
-        }
-
-        if (config('foundation.admin.setup_page', true) && $can('setup.manage') && \Sunlit\Foundation\Settings\SystemSetup::groups() !== []) {
-            array_unshift($links, ['label' => __('Setup'), 'url' => route('foundation.admin.setup'), 'description' => __('Keys and connections: texting, push notifications.')]);
-        }
-
-        if (SiteSettingsController::available() && $can('setup.manage')) {
-            array_unshift($links, ['label' => __('Site'), 'url' => route('foundation.admin.site'), 'description' => __('The site name and who may create an account.')]);
-        }
-
-        if ($roles->enabled() && $can('roles.manage')) {
-            array_unshift($links, ['label' => __('Roles'), 'url' => route('foundation.admin.roles'), 'description' => __('The levels of admin, what each may do, and new ones.')]);
-        }
-
-        if (config('foundation.admin.users_link', true) && $can('people.view')) {
-            array_unshift($links, [
-                'label' => $roles->enabled() ? __('People') : __('Users and system admins'),
-                'url' => route('foundation.admin.users'),
-                'description' => $roles->enabled() ? __('Everyone with an account, and which admin role each holds.') : __('Everyone with an account, and who can manage the whole system.'),
-            ]);
-        }
 
         $showSystem = $can('system.view');
 
@@ -91,7 +67,7 @@ class SystemAdminController extends Controller
             'userCount' => $showSystem ? $model::query()->count() : 0,
             'adminCount' => $showSystem && ! $admins->hasResolver() ? $admins->query($model)->count() : null,
             'checksUrl' => route('foundation.admin.checks'),
-            'links' => $links,
+            'sections' => collect(app(AdminMenu::class)->sections($user))->reject(fn ($section) => $section['key'] === AdminMenu::OVERVIEW)->values()->all(),
         ]);
     }
 
@@ -255,9 +231,16 @@ class SystemAdminController extends Controller
         return back()->with('status', __(':name can now sign in.', ['name' => $target->name]));
     }
 
+    /** Every Admin page is drawn in the package's own shell, so the area looks the same in every app. */
     public static function layout(): string
     {
-        return McpOAuth::resolveLayout((string) (config('foundation.admin.layout') ?? config('foundation.mcp.app_layout', 'app-layout')));
+        return 'foundation::admin.shell';
+    }
+
+    /** The app's own layout, for pages people reach outside the Admin area (their tickets, their invitations). */
+    public static function appLayout(): string
+    {
+        return McpOAuth::resolveLayout((string) config('foundation.mcp.app_layout', 'app-layout'));
     }
 
     private function find(Admins $admins, string $id): Model

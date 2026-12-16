@@ -1,4 +1,4 @@
-@php($layout = \Sunlit\Foundation\Mcp\McpOAuth::layout('app'))
+@php($layout = \Sunlit\Foundation\Http\Controllers\SystemAdminController::layout())
 <x-dynamic-component :component="$layout" :title="__('Connected apps')">
     <div class="py-12">
         <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">

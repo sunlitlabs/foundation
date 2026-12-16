@@ -56,12 +56,13 @@
         </x-foundation::card>
         @endif
 
-        @if ($links !== [])
-            <section aria-labelledby="foundation-manage">
-                <h2 id="foundation-manage" class="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('Manage') }}</h2>
+        @foreach ($sections as $section)
+            {{-- The menu on the left has these on a wide screen; on a phone it is behind the menu button. --}}
+            <section aria-labelledby="foundation-section-{{ $loop->index }}" class="lg:hidden">
+                <h2 id="foundation-section-{{ $loop->index }}" class="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-gray-500">{{ $section['label'] }}</h2>
                 <x-foundation::card class="overflow-hidden">
                     <ul class="divide-y divide-gray-100">
-                        @foreach ($links as $link)
+                        @foreach ($section['items'] as $link)
                             <li>
                                 <a href="{{ $link['url'] }}" class="group flex min-h-14 items-center gap-4 px-5 py-3.5 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none sm:px-6">
                                     <span class="min-w-0 flex-1">
@@ -70,6 +71,9 @@
                                             <span class="block text-sm text-gray-600">{{ $link['description'] }}</span>
                                         @endif
                                     </span>
+                                    @if ($link['badge'])
+                                        <span class="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white tabular-nums">{{ $link['badge'] }}</span>
+                                    @endif
                                     <svg class="h-5 w-5 shrink-0 text-gray-400 transition group-hover:translate-x-0.5 group-hover:text-gray-600" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.2 14.8a1 1 0 0 1 0-1.4L10.6 10 7.2 6.6a1 1 0 0 1 1.4-1.4l4.1 4.1a1 1 0 0 1 0 1.4l-4.1 4.1a1 1 0 0 1-1.4 0Z" clip-rule="evenodd"/></svg>
                                 </a>
                             </li>
@@ -77,7 +81,7 @@
                     </ul>
                 </x-foundation::card>
             </section>
-        @endif
+        @endforeach
 
         @if ($showSystem)
         <div class="grid gap-6 lg:grid-cols-2 lg:items-start">

@@ -155,6 +155,7 @@ if (config('foundation.admin.routes')) {
             Route::post($path.'/roles', [$roles, 'store'])->name('foundation.admin.roles.store');
             Route::put($path.'/roles/{role}', [$roles, 'update'])->name('foundation.admin.roles.update');
             Route::delete($path.'/roles/{role}', [$roles, 'destroy'])->name('foundation.admin.roles.destroy');
+            Route::post($path.'/roles/{role}/reset', [$roles, 'reset'])->name('foundation.admin.roles.reset');
         });
     });
 }

@@ -51,7 +51,7 @@ class IdeasController extends Controller
         }
 
         return view('foundation::feedback.ideas', [
-            'layout' => SystemAdminController::layout(),
+            'layout' => SystemAdminController::appLayout(),
             'feedback' => $this->feedback,
             'ideas' => $ideas,
             'show' => $show,

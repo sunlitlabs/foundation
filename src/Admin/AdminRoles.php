@@ -113,6 +113,17 @@ class AdminRoles
 
         if ($this->enabled() && Schema::hasTable('foundation_admin_roles')) {
             foreach (CustomRole::query()->orderBy('id')->get() as $row) {
+                if (isset($this->defined[$row->key])) {
+                    // The edits to a role from code, or its removal. System Admin can't be removed.
+                    if ($row->removed && $row->key !== self::SYSTEM_ADMIN) {
+                        unset($roles[$row->key]);
+                    } elseif (! $row->removed) {
+                        $roles[$row->key] = $this->edited($row);
+                    }
+
+                    continue;
+                }
+
                 $roles[$row->key] ??= new AdminRole($row->key, $row->label, array_values((array) $row->abilities), $row->reports_to, $row->description, custom: true);
             }
         }
@@ -395,7 +406,9 @@ class AdminRoles
     }
 
     /**
-     * Create or change a role from the Roles page.
+     * Create a role, or change one from the Roles page: one an admin made, or one from code (the
+     * change is kept beside it and Reset puts the default back). System Admin keeps every ability
+     * and stays at the top, so the install can never be locked out of its own roles.
      *
      * @param  array{label: string, description?: ?string, reports_to?: ?string, abilities?: list<string>}  $data
      *
@@ -407,7 +420,12 @@ class AdminRoles
             throw new CannotChangeAdmin(__('Admin levels are not turned on.'));
         }
 
+        $locked = $key === self::SYSTEM_ADMIN;
         $reportsTo = filled($data['reports_to'] ?? null) ? (string) $data['reports_to'] : null;
+
+        if ($locked) {
+            $reportsTo = null;
+        }
 
         if ($reportsTo !== null && $this->get($reportsTo) === null) {
             throw new CannotChangeAdmin(__('That role does not exist.'));
@@ -416,9 +434,11 @@ class AdminRoles
         if ($key !== null) {
             $row = CustomRole::query()->where('key', $key)->first();
 
-            if ($row === null) {
-                throw new CannotChangeAdmin(__('Only roles made on this page can be changed here. Roles defined by the app are changed in its code.'));
+            if ($row === null && ! isset($this->defined[$key])) {
+                throw new CannotChangeAdmin(__('That role does not exist.'));
             }
+
+            $row ??= new CustomRole(['key' => $key]);
 
             if ($reportsTo === $key || ($reportsTo !== null && isset($this->descendants($key)[$reportsTo]))) {
                 throw new CannotChangeAdmin(__('A role cannot report to itself or to a role beneath it.'));
@@ -427,7 +447,7 @@ class AdminRoles
             $row = new CustomRole(['key' => $this->freshKey((string) $data['label'])]);
         }
 
-        $abilities = array_values(array_unique(array_filter(
+        $abilities = $locked ? ['*'] : array_values(array_unique(array_filter(
             (array) ($data['abilities'] ?? []),
             fn ($ability) => is_string($ability) && $ability !== '*' && isset($this->abilities[$ability]),
         )));
@@ -437,7 +457,7 @@ class AdminRoles
             'description' => filled($data['description'] ?? null) ? trim((string) $data['description']) : null,
             'reports_to' => $reportsTo,
             'abilities' => $abilities,
-        ])->save();
+        ] + (Schema::hasColumn('foundation_admin_roles', 'removed') ? ['removed' => false] : []))->save();
 
         $this->flush();
 
@@ -445,14 +465,22 @@ class AdminRoles
     }
 
     /**
+     * Delete a role you made, or remove one from code (Restore brings it back). Nobody may hold it
+     * and no role may report to it. System Admin stays.
+     *
      * @throws CannotChangeAdmin
      */
     public function deleteCustom(string $key): void
     {
-        $row = CustomRole::query()->where('key', $key)->first();
+        if ($key === self::SYSTEM_ADMIN) {
+            throw new CannotChangeAdmin(__('System Admin cannot be removed.'));
+        }
 
-        if ($row === null) {
-            throw new CannotChangeAdmin(__('Only roles made on this page can be deleted here.'));
+        $row = CustomRole::query()->where('key', $key)->first();
+        $fromCode = isset($this->defined[$key]);
+
+        if ($row === null && ! $fromCode) {
+            throw new CannotChangeAdmin(__('That role does not exist.'));
         }
 
         if ($this->children($key) !== []) {
@@ -463,8 +491,61 @@ class AdminRoles
             throw new CannotChangeAdmin(__('Someone still holds it. Take it away from them first.'));
         }
 
-        $row->delete();
+        if ($fromCode) {
+            if (! Schema::hasColumn('foundation_admin_roles', 'removed')) {
+                throw new CannotChangeAdmin(__('Run php artisan migrate first, then try again.'));
+            }
+
+            $role = $this->get($key);
+            ($row ?? new CustomRole(['key' => $key, 'label' => $role->label]))->fill(['removed' => true])->save();
+        } else {
+            $row->delete();
+        }
+
         $this->flush();
+    }
+
+    /** Put a role from code back as the app defined it, or bring back one that was removed. */
+    public function reset(string $key): void
+    {
+        if (! isset($this->defined[$key])) {
+            throw new CannotChangeAdmin(__('Only roles that came with the app can be reset.'));
+        }
+
+        CustomRole::query()->where('key', $key)->delete();
+        $this->flush();
+    }
+
+    /** @return array<string, AdminRole> the roles from code that were removed, by key, as the app defines them */
+    public function removed(): array
+    {
+        if (! $this->enabled() || ! Schema::hasColumn('foundation_admin_roles', 'removed')) {
+            return [];
+        }
+
+        $keys = CustomRole::query()->where('removed', true)->pluck('key')->all();
+
+        return array_intersect_key($this->defined, array_flip($keys));
+    }
+
+    /** The role as the app defined it, whatever has been changed since. */
+    public function defaultFor(string $key): ?AdminRole
+    {
+        return $this->defined[$key] ?? null;
+    }
+
+    private function edited(CustomRole $row): AdminRole
+    {
+        $locked = $row->key === self::SYSTEM_ADMIN;
+
+        return new AdminRole(
+            $row->key,
+            $row->label,
+            $locked ? ['*'] : array_values((array) $row->abilities),
+            $locked ? null : $row->reports_to,
+            $row->description,
+            overridden: true,
+        );
     }
 
     /**

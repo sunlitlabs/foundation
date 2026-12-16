@@ -37,6 +37,7 @@ class FoundationServiceProvider extends ServiceProvider
 
         $this->app->singleton(Admins::class);
         $this->app->singleton(\Sunlit\Foundation\Admin\AdminRoles::class);
+        $this->app->singleton(\Sunlit\Foundation\Admin\AdminMenu::class);
         // Scoped: what has been worked out about roles is forgotten after each request and job.
         $this->app->scoped(\Sunlit\Foundation\Admin\AdminRoleState::class);
         $this->app->singleton(\Sunlit\Foundation\Feedback\Feedback::class);
@@ -109,12 +110,6 @@ class FoundationServiceProvider extends ServiceProvider
         $this->app->booted(fn () => $this->registerSystemMcp());
         \Sunlit\Foundation\Support\PublicUrl::apply();
 
-        if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
-            $this->app->make(Admins::class)->link(__('Texting'), 'foundation.admin.texting', __('Send a test text and check that replies come back.'), 'texting.manage');
-        }
-        if (McpOAuth::adminPageEnabled()) {
-            $this->app->make(Admins::class)->link(__('AI access (MCP)'), 'foundation.admin.mcp', __('The MCP server address, your tokens, and how to connect Claude, ChatGPT and other AI agents.'), 'mcp.manage');
-        }
         Event::listen(RouteMatched::class, function (RouteMatched $event) {
             $route = $event->route;
             if (McpOAuth::available() && (str_starts_with((string) $route->getName(), 'mcp.oauth.') || str_starts_with((string) $route->getName(), 'passport.') || McpOAuth::isEndpoint($route))) {
@@ -185,10 +180,6 @@ class FoundationServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/invitations');
 
-        if (config('foundation.admin.routes')) {
-            $this->app->make(Admins::class)->link(__('Invitations'), 'foundation.admin.invitations', __('Invite people by link, text or email, and see what has been sent.'), 'people.manage');
-        }
-
         Event::listen(\Illuminate\Auth\Events\Login::class, function (): void {
             $invitation = \Sunlit\Foundation\Invitations\PendingInvite::get('token');
             $code = \Sunlit\Foundation\Invitations\PendingInvite::get();
@@ -222,10 +213,6 @@ class FoundationServiceProvider extends ServiceProvider
 
         foreach (\Sunlit\Foundation\Feedback\FeedbackNotification::kinds() as $kind => $label) {
             $kinds->register($kind, $label, in_array($kind, $forTeam, true) ? fn ($user) => $feedback->isStaff($user, 'tickets.view') : null);
-        }
-
-        if (config('foundation.admin.routes')) {
-            $this->app->make(Admins::class)->link(__('Feedback'), 'foundation.admin.feedback', __('Problems, ideas and questions from people, and your answers.'), 'tickets.view');
         }
     }
 

@@ -1,10 +1,6 @@
 <x-dynamic-component :component="$layout" :title="__('Roles')">
     <x-foundation::page class="space-y-5">
         <div>
-            <a href="{{ route('foundation.admin') }}" class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-800">
-                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 5.2a1 1 0 0 1 0 1.4L9.4 10l3.4 3.4a1 1 0 0 1-1.4 1.4L7.3 10.7a1 1 0 0 1 0-1.4l4.1-4.1a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
-                {{ __('Admin') }}
-            </a>
             <x-foundation::page-header :title="__('Roles')" :subtitle="__('Each role reports to the one above it, holds everything the roles beneath it hold, and can give and take away the roles beneath it.')" class="!mb-0" />
         </div>
 
@@ -20,6 +16,8 @@
                             <h2 class="font-semibold text-gray-900">{{ __($role->label) }}</h2>
                             @if ($role->custom)
                                 <x-foundation::badge tone="neutral">{{ __('Custom') }}</x-foundation::badge>
+                            @elseif ($role->overridden)
+                                <x-foundation::badge tone="neutral">{{ __('Edited') }}</x-foundation::badge>
                             @endif
                             <span class="text-sm text-gray-500">{{ trans_choice(':count person|:count people', $holders) }}</span>
                         </div>
@@ -34,28 +32,54 @@
                             @endforelse
                         </p>
 
-                        @if ($role->custom)
-                            <details class="group mt-3">
-                                <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900">
-                                    <span aria-hidden="true" class="transition group-open:rotate-90">›</span>{{ __('Change this role') }}
-                                </summary>
-                                <form method="POST" action="{{ route('foundation.admin.roles.update', $role->key) }}" class="mt-2 space-y-4 rounded-lg bg-gray-50 p-4">
-                                    @csrf
-                                    @method('PUT')
-                                    @include('foundation::admin.partials.role-fields', ['role' => $role, 'tree' => $tree, 'catalog' => $catalog, 'roles' => $roles, 'prefix' => $role->key.'-'])
-                                    <x-foundation::button>{{ __('Save') }}</x-foundation::button>
-                                </form>
-                                <form method="POST" action="{{ route('foundation.admin.roles.destroy', $role->key) }}" class="mt-2">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="min-h-11 text-sm text-red-700 underline hover:text-red-900">{{ __('Delete this role') }}</button>
-                                </form>
-                            </details>
-                        @endif
+                        @php($locked = $role->key === \Sunlit\Foundation\Admin\AdminRoles::SYSTEM_ADMIN)
+                        <details class="group mt-3">
+                            <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900">
+                                <span aria-hidden="true" class="transition group-open:rotate-90">›</span>{{ __('Change this role') }}
+                            </summary>
+                            <form method="POST" action="{{ route('foundation.admin.roles.update', $role->key) }}" class="mt-2 space-y-4 rounded-lg bg-gray-50 p-4">
+                                @csrf
+                                @method('PUT')
+                                @include('foundation::admin.partials.role-fields', ['role' => $role, 'tree' => $tree, 'catalog' => $catalog, 'roles' => $roles, 'prefix' => $role->key.'-', 'locked' => $locked])
+                                <x-foundation::button>{{ __('Save') }}</x-foundation::button>
+                            </form>
+                            <div class="mt-2 flex flex-wrap gap-x-5">
+                                @if ($role->overridden)
+                                    <form method="POST" action="{{ route('foundation.admin.roles.reset', $role->key) }}">
+                                        @csrf
+                                        <button type="submit" class="min-h-11 text-sm text-gray-700 underline hover:text-gray-900">{{ __('Put back how it came') }}</button>
+                                    </form>
+                                @endif
+                                @unless ($locked)
+                                    <form method="POST" action="{{ route('foundation.admin.roles.destroy', $role->key) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="min-h-11 text-sm text-red-700 underline hover:text-red-900">{{ $role->custom ? __('Delete this role') : __('Remove this role') }}</button>
+                                    </form>
+                                @endunless
+                            </div>
+                        </details>
                     </li>
                 @endforeach
             </ul>
         </x-foundation::card>
+
+        @if ($removed !== [])
+            <x-foundation::card class="p-4 sm:p-6">
+                <h2 class="text-base font-semibold text-gray-900">{{ __('Removed roles') }}</h2>
+                <ul class="mt-2 divide-y divide-gray-100">
+                    @foreach ($removed as $gone)
+                        <li class="flex items-center justify-between gap-3 py-1">
+                            <span class="text-sm text-gray-800">{{ __($gone->label) }}</span>
+                            <form method="POST" action="{{ route('foundation.admin.roles.reset', $gone->key) }}">
+                                @csrf
+                                <button type="submit" class="min-h-11 text-sm text-gray-700 underline hover:text-gray-900">{{ __('Bring back') }}</button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-foundation::card>
+        @endif
 
         <x-foundation::card class="p-4 sm:p-6">
             <h2 class="text-base font-semibold text-gray-900">{{ __('Add a role') }}</h2>

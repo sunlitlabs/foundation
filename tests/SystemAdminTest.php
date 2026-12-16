@@ -39,7 +39,7 @@ class SystemAdminTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/system')
             ->assertOk()
-            ->assertSee('Users and system admins')
+            ->assertSee('People')
             ->assertSee('Site settings')
             ->assertSee(url('/app-settings'), false)
             ->assertSee('Health checks')
