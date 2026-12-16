@@ -74,7 +74,7 @@ class NotificationController
 
     public static function layout(): string
     {
-        return McpOAuth::resolveLayout((string) (config('foundation.notifications.layout') ?? config('foundation.admin.layout') ?? config('foundation.mcp.app_layout', 'app-layout')));
+        return McpOAuth::resolveLayout((string) (config('foundation.notifications.layout') ?? config('foundation.mcp.app_layout', 'app-layout')));
     }
 
     /** A same-site path only: a notification's url is app-written but still never an open redirect. */

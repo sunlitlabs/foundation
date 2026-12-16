@@ -1,10 +1,6 @@
 <x-dynamic-component :component="$layout" :title="$roles->enabled() ? __('People') : __('Users')">
     <x-foundation::page class="space-y-5">
         <div>
-            <a href="{{ route('foundation.admin') }}" class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-800">
-                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.8 5.2a1 1 0 0 1 0 1.4L9.4 10l3.4 3.4a1 1 0 0 1-1.4 1.4L7.3 10.7a1 1 0 0 1 0-1.4l4.1-4.1a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>
-                {{ __('Admin') }}
-            </a>
             <x-foundation::page-header :title="$roles->enabled() ? __('People') : __('Users and system admins')" :subtitle="$roles->enabled() ? __('Everyone with an account, and which admin roles they hold. You can give and take away the roles beneath your own.') : __('System admins can manage the whole install, across every group in it.')" class="!mb-0" />
         </div>
 

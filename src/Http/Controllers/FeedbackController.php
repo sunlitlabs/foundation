@@ -32,7 +32,7 @@ class FeedbackController extends Controller
         $done = $request->query('tab') === 'done';
 
         return view('foundation::feedback.index', [
-            'layout' => SystemAdminController::layout(),
+            'layout' => SystemAdminController::appLayout(),
             'feedback' => $this->feedback,
             'tab' => $done ? 'done' : 'open',
             'openCount' => (clone $mine)->inStates([Feedback::OPEN, Feedback::PENDING, Feedback::TRACKED])->count(),
@@ -50,7 +50,7 @@ class FeedbackController extends Controller
         $type = $request->query('type');
 
         return view('foundation::feedback.create', [
-            'layout' => SystemAdminController::layout(),
+            'layout' => SystemAdminController::appLayout(),
             'feedback' => $this->feedback,
             'type' => $this->feedback->type((string) $type) !== null ? $type : ($this->feedback->typeKeys()[0] ?? 'support'),
         ]);
@@ -112,7 +112,7 @@ class FeedbackController extends Controller
         $ticket->load(['thread' => fn ($q) => $q->with(['author', 'attachments']), 'attachments' => fn ($q) => $q->whereNull('message_id')]);
 
         return view('foundation::feedback.show', [
-            'layout' => SystemAdminController::layout(),
+            'layout' => SystemAdminController::appLayout(),
             'feedback' => $this->feedback,
             'tickets' => $this->tickets,
             'ticket' => $ticket,

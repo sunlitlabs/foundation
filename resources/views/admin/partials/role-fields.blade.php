@@ -1,7 +1,8 @@
-{{-- The fields of a custom role: name, description, who it reports to, and what it may do. --}}
+{{-- The fields of a role: name, description, who it reports to, and what it may do. $locked (System Admin) keeps both of the last two. --}}
 @php
     $held = $role?->abilities ?? [];
     $own = $role?->key;
+    $locked = $locked ?? false;
     $beneath = $own ? array_keys($roles->descendants($own)) : [];
 @endphp
 <div>
@@ -12,6 +13,9 @@
     <label for="{{ $prefix }}description" class="block text-sm font-medium text-gray-700">{{ __('What it is for') }}</label>
     <x-foundation::input :id="$prefix.'description'" name="description" :value="old('description', $role?->description)" maxlength="300" class="mt-1 block w-full" />
 </div>
+@if ($locked)
+    <p class="rounded-md bg-white px-3 py-2 text-sm text-gray-600">{{ __('This role always holds everything and stays at the top, so the install can never lose its way in. You can rename it.') }}</p>
+@else
 <div>
     <label for="{{ $prefix }}reports_to" class="block text-sm font-medium text-gray-700">{{ __('Reports to') }}</label>
     <select id="{{ $prefix }}reports_to" name="reports_to" class="mt-1 block min-h-11 w-full rounded-md border-gray-300 shadow-sm">
@@ -39,3 +43,4 @@
         @endforeach
     </div>
 </fieldset>
+@endif

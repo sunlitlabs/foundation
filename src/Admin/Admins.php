@@ -12,9 +12,6 @@ class Admins
 {
     private ?Closure $resolver = null;
 
-    /** @var list<array{label: string, target: string, description: ?string, ability: string}> */
-    private array $links = [];
-
     /**
      * @param  Closure(object): bool  $resolver
      */
@@ -36,24 +33,17 @@ class Admins
      */
     public function link(string $label, string $target, ?string $description = null, string $ability = 'admin'): void
     {
-        $this->links[] = ['label' => $label, 'target' => $target, 'description' => $description, 'ability' => $ability];
+        app(AdminMenu::class)->add($label, $target, $ability, null, $description);
     }
 
     /**
-     * The links the signed-in admin may use.
+     * The app's own links the signed-in admin may use (the app section of the Admin menu).
      *
      * @return list<array{label: string, url: string, description: ?string}>
      */
     public function links(): array
     {
-        $roles = app(AdminRoles::class);
-        $user = auth()->user();
-
-        return array_values(array_map(fn (array $l) => [
-            'label' => $l['label'],
-            'url' => \Illuminate\Support\Facades\Route::has($l['target']) ? route($l['target']) : url($l['target']),
-            'description' => $l['description'],
-        ], array_filter($this->links, fn (array $l) => $user === null || $roles->can($user, $l['ability']))));
+        return array_map(fn (array $l) => ['label' => $l['label'], 'url' => $l['url'], 'description' => $l['description']], app(AdminMenu::class)->appLinks(auth()->user()));
     }
 
     /** The user model class (foundation.admin.user_model, else the "users" auth provider's). */

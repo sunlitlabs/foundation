@@ -2,6 +2,14 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.33.0 - 2026-12-15
+
+- **The Admin area is its own view with its own menu**, the same in every app. `<x-foundation::admin.shell>` draws every Admin page (a menu on the left, a drawer on phones, "Back to the app", who you are, the version) and loads the app's compiled assets from `foundation.admin.assets` (default `resources/css/app.css`, `resources/js/app.js`). **`foundation.admin.layout` is gone**: Admin no longer borrows the app's layout. People's own pages (their tickets, ideas, invitations, notifications) keep using the app's layout.
+- **`Admin\AdminMenu`** is the menu: foundation's pages are registered, each shown by ability with optional count badges, and `Admins::link()` adds the app's own screens (now a section named after the app). `AdminMenu::add()` adds a section of your own. The Overview shows the same list on phones.
+- **Default roles are editable.** System Admin, Admin, Support and any role an app defines in code can be renamed, given other abilities and moved on Admin → Roles; **Put back how it came** restores one, and a role nobody holds can be removed and brought back. System Admin keeps every ability and stays at the top. Needs `php artisan migrate` (a `removed` column; editing works without it, removing does not).
+- `foundation.admin.home` (where "Back to the app" goes). The "‹ Admin" back links on Admin pages are gone (the menu does it).
+- Compatible: apps need `composer update`, `php artisan migrate`, and a rebuilt front end (Tailwind must scan the package views, as before).
+
 ## v1.32.1 - 2026-12-14
 
 - **The synced `CLAUDE.md` block is less than half the size** (13 KB to 6 KB). Every session in every app reads it, so the long "use the foundation" list moved out: the `sunlit-foundation` skill, which loads on demand, already held it. The block keeps the rules that are easy to get wrong, workflow, conventions, design and the machine's gotchas.
