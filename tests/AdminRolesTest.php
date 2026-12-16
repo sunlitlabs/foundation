@@ -22,6 +22,7 @@ class AdminRolesTest extends TestCase
     {
         parent::defineDatabaseMigrations();
         (require __DIR__.'/../database/admin-roles/2026_12_07_000001_create_foundation_admin_roles_tables.php')->up();
+        (require __DIR__.'/../database/admin-roles/2026_12_15_000001_add_removed_to_foundation_admin_roles.php')->up();
     }
 
     protected function defineRoutes($router): void
@@ -326,5 +327,84 @@ class AdminRolesTest extends TestCase
 
         config(['foundation.mcp.access' => 'users']);
         $this->assertTrue(McpOAuth::allows($this->user('Nan')));
+    }
+
+    public function test_the_default_roles_can_be_edited_reset_removed_and_brought_back(): void
+    {
+        $boss = $this->user('Bo', systemAdmin: true);
+
+        $this->actingAs($boss)->put('/admin/system/roles/support', [
+            'label' => 'Helpers',
+            'description' => 'Answer people.',
+            'reports_to' => 'admin',
+            'abilities' => ['tickets.view'],
+        ])->assertSessionHas('status');
+
+        $support = $this->roles()->get('support');
+        $this->assertSame('Helpers', $support->label);
+        $this->assertSame(['tickets.view'], $support->abilities);
+        $this->assertTrue($support->overridden);
+        $this->assertFalse($support->custom);
+        $this->assertTrue($this->roles()->can($this->user('Sue', 'support'), 'tickets.view'));
+        $this->assertFalse($this->roles()->can($this->user('Sue2', 'support'), 'tickets.reply'), 'the edit took abilities away');
+
+        $this->actingAs($boss)->get('/admin/system/roles')->assertOk()->assertSee('Helpers')->assertSee('Edited')->assertSee('Put back how it came');
+
+        $this->actingAs($boss)->post('/admin/system/roles/support/reset')->assertSessionHas('status');
+        $this->assertSame('Support', $this->roles()->get('support')->label);
+        $this->assertFalse($this->roles()->get('support')->overridden);
+        $this->assertTrue($this->roles()->can($this->user('Sue3', 'support'), 'tickets.reply'));
+
+        // Removing one needs nobody to hold it; Restore brings it back.
+        $this->user('Holder', 'support');
+        $this->actingAs($boss)->delete('/admin/system/roles/support')->assertSessionHasErrors('roles');
+        \Sunlit\Foundation\Admin\Models\RoleAssignment::query()->where('role', 'support')->delete();
+        $this->actingAs($boss)->delete('/admin/system/roles/support')->assertSessionHas('status');
+        $this->assertNull($this->roles()->get('support'));
+        $this->actingAs($boss)->get('/admin/system/roles')->assertOk()->assertSee('Removed roles')->assertSee('Bring back');
+
+        $this->actingAs($boss)->post('/admin/system/roles/support/reset')->assertSessionHas('status');
+        $this->assertSame('Support', $this->roles()->get('support')->label);
+    }
+
+    public function test_system_admin_can_be_renamed_but_keeps_everything_and_stays_on_top(): void
+    {
+        $boss = $this->user('Bo', systemAdmin: true);
+
+        $this->actingAs($boss)->put('/admin/system/roles/system_admin', [
+            'label' => 'Owner',
+            'reports_to' => 'admin',
+            'abilities' => [],
+        ])->assertSessionHas('status');
+
+        $owner = $this->roles()->get('system_admin');
+        $this->assertSame('Owner', $owner->label);
+        $this->assertSame(['*'], $owner->abilities);
+        $this->assertNull($owner->reportsTo);
+        $this->assertTrue($this->roles()->can($boss, 'roles.manage'));
+
+        $this->actingAs($boss)->delete('/admin/system/roles/system_admin')->assertSessionHasErrors('roles');
+        $this->assertNotNull($this->roles()->get('system_admin'));
+    }
+
+    public function test_the_admin_menu_shows_each_person_only_what_their_roles_allow(): void
+    {
+        $this->app['router']->get('/shop/stock', fn () => 'stock')->middleware('web')->name('shop.stock');
+        $this->app['router']->getRoutes()->refreshNameLookups();
+        app(Admins::class)->link('Stock', 'shop.stock', 'What is on the shelf.', 'admin');
+
+        $menu = fn ($user) => collect(app(\Sunlit\Foundation\Admin\AdminMenu::class)->sections($user))->flatMap(fn ($s) => collect($s['items'])->pluck('label'))->all();
+
+        $boss = $menu($this->user('Bo', systemAdmin: true));
+        $this->assertContains('Roles', $boss);
+        $this->assertContains('Stock', $boss);
+
+        $support = $menu($this->user('Sue', 'support'));
+        $this->assertContains('Overview', $support);
+        $this->assertNotContains('Roles', $support);
+        $this->assertNotContains('Stock', $support);
+
+        $page = $this->actingAs($this->user('Bo2', systemAdmin: true))->get('/admin/system')->assertOk();
+        $page->assertSee('data-admin-shell', false)->assertSee('data-admin-menu', false)->assertSee('Back to');
     }
 }

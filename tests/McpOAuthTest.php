@@ -355,7 +355,7 @@ class McpOAuthTest extends TestCase
         $boss = $this->user(['is_admin' => true]);
 
         $this->actingAs($ann)->get('/admin/system/ai')->assertNotFound();
-        $this->actingAs($boss)->get('/admin/system')->assertSee('AI access (MCP)')->assertSee(url('/admin/system/ai'), false);
+        $this->actingAs($boss)->get('/admin/system')->assertSee('AI access')->assertSee(url('/admin/system/ai'), false);
 
         $this->actingAs($boss)->withSession(['foundation.access_token' => '1|plain-abc'])->get('/admin/system/ai')
             ->assertOk()

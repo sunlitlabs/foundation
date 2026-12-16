@@ -30,6 +30,7 @@ abstract class FeedbackTestCase extends TestCase
     {
         parent::defineDatabaseMigrations();
         (require __DIR__.'/../database/admin-roles/2026_12_07_000001_create_foundation_admin_roles_tables.php')->up();
+        (require __DIR__.'/../database/admin-roles/2026_12_15_000001_add_removed_to_foundation_admin_roles.php')->up();
         (require __DIR__.'/../database/feedback/2026_12_07_000002_create_foundation_feedback_tables.php')->up();
 
         Schema::create('notifications', function (Blueprint $table) {

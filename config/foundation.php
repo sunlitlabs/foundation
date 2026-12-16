@@ -30,8 +30,11 @@ return [
         'users_link' => true,
         // Null uses the "users" auth provider's model.
         'user_model' => null,
-        // Blade layout component; null uses foundation.mcp.app_layout (Breeze's app-layout).
-        'layout' => null,
+        // The Admin area draws itself (menu, header, phone drawer), the same in every app. It loads the
+        // app's own compiled styles and scripts: the Vite entry points to include.
+        'assets' => ['resources/css/app.css', 'resources/js/app.js'],
+        // Where "Back to the app" goes: a route name or a path. Null tries "dashboard", then "/".
+        'home' => null,
         // Admin > Setup: keys and connections (Switchboard, Twilio, push) set on a page instead of
         // in the environment. A saved value wins; blank falls back to the environment.
         'setup_page' => true,
@@ -454,7 +457,7 @@ return [
         'enabled' => false,
         'path' => 'feedback',
         'admin_path' => 'admin/feedback',
-        // Blade layout component; null uses foundation.admin.layout, else foundation.mcp.app_layout.
+        // Blade layout component for people's own tickets; null uses foundation.mcp.app_layout (the Admin screens use the Admin shell).
         'layout' => null,
 
         'types' => [

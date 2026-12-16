@@ -32,7 +32,7 @@ class InvitationsController extends Controller
             ->paginate(25);
 
         return view('foundation::invitations.index', [
-            'layout' => SystemAdminController::layout(),
+            'layout' => $admin ? SystemAdminController::layout() : SystemAdminController::appLayout(),
             'admin' => $admin,
             'invitations' => $list,
             'service' => $this->invitations,

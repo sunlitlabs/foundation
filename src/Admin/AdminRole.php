@@ -18,5 +18,7 @@ final class AdminRole
         public readonly ?string $reportsTo = null,
         public readonly ?string $description = null,
         public readonly bool $custom = false,
+        /** A role from code whose name, abilities or place an admin has changed on the Roles page. */
+        public readonly bool $overridden = false,
     ) {}
 }

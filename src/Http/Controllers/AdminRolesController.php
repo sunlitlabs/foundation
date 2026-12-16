@@ -11,7 +11,8 @@ use Sunlit\Foundation\Admin\CannotChangeAdmin;
 
 /**
  * Admin → Roles: the levels of admin, what each may do, and new ones. Needs the roles.manage
- * ability (System Admin by default). Roles defined in code are shown but changed in code.
+ * ability (System Admin by default). Every role can be edited, the ones that came with the app
+ * too; Reset puts one back and System Admin always keeps full access.
  */
 class AdminRolesController extends Controller
 {
@@ -24,6 +25,7 @@ class AdminRolesController extends Controller
             'roles' => $roles,
             'tree' => $roles->tree(),
             'catalog' => $roles->catalog(),
+            'removed' => $roles->removed(),
         ]);
     }
 
@@ -63,7 +65,21 @@ class AdminRolesController extends Controller
             return back()->withErrors(['roles' => $e->getMessage()]);
         }
 
-        return redirect()->route('foundation.admin.roles')->with('status', __('The role is deleted.'));
+        return redirect()->route('foundation.admin.roles')->with('status', __('The role is removed.'));
+    }
+
+    /** Put a role that came with the app back as it was defined, or bring back one that was removed. */
+    public function reset(AdminRoles $roles, string $role): RedirectResponse
+    {
+        abort_unless($roles->enabled(), 404);
+
+        try {
+            $roles->reset($role);
+        } catch (CannotChangeAdmin $e) {
+            return back()->withErrors(['roles' => $e->getMessage()]);
+        }
+
+        return redirect()->route('foundation.admin.roles')->with('status', __('The role is back to how it came.'));
     }
 
     /**
