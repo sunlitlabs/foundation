@@ -658,6 +658,7 @@ class AdminRoles
             ['admin', 'Use the app\'s admin screens', 'Admin area'],
             ['system.view', 'See versions and health checks', 'Admin area'],
             ['setup.manage', 'Change keys and connections (Setup)', 'Admin area'],
+            ['queue.manage', 'See, retry and delete failed jobs', 'Admin area'],
             ['texting.manage', 'Test texting', 'Admin area'],
             ['people.view', 'See everyone with an account', 'People'],
             ['people.manage', 'Approve accounts', 'People'],
@@ -677,7 +678,7 @@ class AdminRoles
         // Plain English here; screens translate what they show with __().
         $this->defined[self::SYSTEM_ADMIN] = new AdminRole(self::SYSTEM_ADMIN, 'System Admin', ['*'], null, 'Everything, including roles and AI access.');
         $this->defined[self::ADMIN] = new AdminRole(self::ADMIN, 'Admin', [
-            'admin', 'system.view', 'setup.manage', 'texting.manage', 'people.view', 'people.manage', 'roles.assign', 'tickets.manage',
+            'admin', 'system.view', 'setup.manage', 'queue.manage', 'texting.manage', 'people.view', 'people.manage', 'roles.assign', 'tickets.manage',
         ], self::SYSTEM_ADMIN, 'Most things, except roles and AI access.');
         $this->defined[self::SUPPORT] = new AdminRole(self::SUPPORT, 'Support', ['tickets.view', 'tickets.reply', 'accounts.view', 'accounts.notes'], self::ADMIN, 'Reads and answers tickets, and keeps notes on accounts.');
     }

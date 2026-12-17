@@ -107,10 +107,11 @@ class Doctor
                 if ($connection === 'sync') {
                     return Result::ok('sync (jobs run inline)');
                 }
-                $failed = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+                $failed = app(\Sunlit\Foundation\Queue\FailedJobs::class)->count();
+                $where = config('foundation.admin.routes') ? 'Retry or delete them under Admin, Failed jobs.' : 'See php artisan queue:failed.';
 
                 return $failed > 0
-                    ? Result::warn("{$connection}: {$failed} failed job(s). A worker must run (php artisan queue:work).")
+                    ? Result::warn("{$connection}: {$failed} failed job(s). {$where}")
                     : Result::ok("{$connection} (a worker must run)");
             },
             'Web push keys' => fn () => match (true) {

@@ -16,6 +16,7 @@ use Sunlit\Foundation\Admin\CannotChangeAdmin;
 use Sunlit\Foundation\Doctor\Doctor;
 use Sunlit\Foundation\Doctor\Result;
 use Sunlit\Foundation\Mcp\McpOAuth;
+use Sunlit\Foundation\Queue\FailedJobs;
 use Sunlit\Foundation\Support\AppVersion;
 
 /**
@@ -48,7 +49,18 @@ class SystemAdminController extends Controller
 
         $showSystem = $can('system.view');
 
+        // Error messages can quote data, so the list needs its own ability, not just system.view.
+        $jobs = app(FailedJobs::class);
+        $failedIds = $can('queue.manage') ? $jobs->ids() : null;
+        // Nothing to say on a sync queue with nothing left over from before.
+        if ($failedIds === [] && config('queue.default') === 'sync') {
+            $failedIds = null;
+        }
+
         return view('foundation::admin.system', [
+            'showFailedJobs' => $failedIds !== null,
+            'failedTotal' => count($failedIds ?? []),
+            'failedJobs' => $jobs->describe(array_slice($failedIds ?? [], 0, 50)),
             'layout' => self::layout(),
             'showSystem' => $showSystem,
             'roleLine' => $roles->enabled() ? __('You are signed in as :roles.', ['roles' => collect($roles->rolesFor($user))->map(fn ($key) => __($roles->get($key)?->label ?? $key))->join(', ')]) : null,
