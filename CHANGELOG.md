@@ -2,6 +2,13 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.34.0 - 2026-12-17
+
+- **Failed queue jobs are on the Admin page**: time, queue, job class and the first line of the error (never the payload), newest 50, with **Retry** and **Delete** per job and **Retry all** and **Clear all**. No more `artisan` inside a container. Deleting asks first. It reads through Laravel's failer, so apps with no `failed_jobs` table just don't show it.
+- New ability **`queue.manage`** (System Admin and Admin). If an app redefines the `admin` role, or someone edited it on Admin → Roles, add the ability there.
+- The **Queue** health check no longer says a worker must be run when all it knows is that jobs failed; it says where to deal with them.
+- Compatible: `composer update sunlitlabs/foundation`, then rebuild the front end (the new view uses Tailwind classes). No migration.
+
 ## v1.33.0 - 2026-12-15
 
 - **The Admin area is its own view with its own menu**, the same in every app. `<x-foundation::admin.shell>` draws every Admin page (a menu on the left, a drawer on phones, "Back to the app", who you are, the version) and loads the app's compiled assets from `foundation.admin.assets` (default `resources/css/app.css`, `resources/js/app.js`). **`foundation.admin.layout` is gone**: Admin no longer borrows the app's layout. People's own pages (their tickets, ideas, invitations, notifications) keep using the app's layout.

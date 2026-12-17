@@ -143,6 +143,10 @@
             </section>
         </div>
         @endif
+
+        @if ($showFailedJobs)
+            @include('foundation::admin.partials.failed-jobs')
+        @endif
     </div>
     </x-foundation::page>
 </x-dynamic-component>
