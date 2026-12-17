@@ -14,6 +14,7 @@ use Sunlit\Foundation\FoundationServiceProvider;
 use Sunlit\Foundation\Http\Controllers\NotificationController;
 use Sunlit\Foundation\Notifications\AppNotification;
 use Sunlit\Foundation\Notifications\Concerns\HasNotificationPreferences;
+use Sunlit\Foundation\Notifications\Opened;
 use Sunlit\Foundation\Notifications\TestNotification;
 
 class NotificationInboxTest extends TestCase
@@ -37,6 +38,7 @@ class NotificationInboxTest extends TestCase
     protected function defineRoutes($router): void
     {
         $router->get('/login', fn () => 'login')->name('login');
+        $router->get('/orders/{id}', fn (string $id) => $id === '7' ? 'order '.auth()->user()?->unreadNotifications()->count() : abort(404))->middleware('web');
         $router->get('/bell', fn () => Blade::render('<x-foundation::notification-bell />'))->middleware('web');
         $router->get('/prompt', fn () => Blade::render('<x-foundation::push-prompt />'))->middleware('web');
     }
@@ -86,6 +88,41 @@ class NotificationInboxTest extends TestCase
         $this->assertNotNull($ann->notifications()->first()->read_at);
 
         $this->actingAs($ann)->get('/notifications')->assertSee('all caught up', false);
+    }
+
+    public function test_opening_the_page_a_notification_is_about_marks_it_read(): void
+    {
+        $ann = $this->user();
+        $bob = $this->user();
+        $ann->notify(new Shipped);
+        $bob->notify(new Shipped);
+
+        $this->actingAs($ann)->get('/orders/8')->assertNotFound();
+        $this->actingAs($ann)->get('/orders/7', ['Sec-Purpose' => 'prefetch'])->assertOk();
+        $this->actingAs($ann)->get('/notifications')->assertOk();
+        $this->assertSame(1, $ann->unreadNotifications()->count());
+
+        $this->actingAs($ann)->get('/orders/7?tab=items')->assertOk()->assertSee('order 0');
+        $this->assertSame(0, $ann->unreadNotifications()->count());
+        $this->assertSame(1, $bob->unreadNotifications()->count());
+
+        config()->set('foundation.notifications.read_on_open', false);
+        $this->actingAs($bob)->get('/orders/7')->assertOk();
+        $this->assertSame(1, $bob->unreadNotifications()->count());
+    }
+
+    public function test_opened_matches_the_path_and_the_query_the_notification_asks_for(): void
+    {
+        $ann = $this->user();
+        $ann->notify(new Shipped);
+
+        $this->assertSame(0, Opened::mark($ann, '/orders'));
+        $this->assertSame(0, Opened::mark($ann, '/orders/77'));
+        $this->assertSame(1, Opened::mark($ann, 'https://shop.example.test/orders/7/#items'));
+
+        $ann->notifications()->first()->update(['data' => ['url' => '/orders?id=7'], 'read_at' => null]);
+        $this->assertSame(0, Opened::mark($ann, '/orders?id=8'));
+        $this->assertSame(1, Opened::mark($ann, '/orders?page=2&id=7'));
     }
 
     public function test_mark_all_read_and_delete(): void
