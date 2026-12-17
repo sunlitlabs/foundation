@@ -135,6 +135,14 @@ if (config('foundation.admin.routes')) {
         Route::delete($path.'/users/{user}', [$controller, 'destroy'])->middleware([$ability('people.manage'), 'throttle:30,1'])->name('foundation.admin.users.destroy');
         Route::post($path.'/users/{user}/approve', [$controller, 'approve'])->middleware([$ability('people.manage'), 'throttle:30,1'])->name('foundation.admin.users.approve');
 
+        $failed = \Sunlit\Foundation\Http\Controllers\FailedJobsController::class;
+        Route::middleware([$ability('queue.manage'), 'throttle:60,1'])->group(function () use ($path, $failed) {
+            Route::post($path.'/failed-jobs/retry', [$failed, 'retryAll'])->name('foundation.admin.failed-jobs.retry-all');
+            Route::post($path.'/failed-jobs/{job}/retry', [$failed, 'retry'])->name('foundation.admin.failed-jobs.retry');
+            Route::delete($path.'/failed-jobs', [$failed, 'clear'])->name('foundation.admin.failed-jobs.clear');
+            Route::delete($path.'/failed-jobs/{job}', [$failed, 'destroy'])->name('foundation.admin.failed-jobs.destroy');
+        });
+
         if (config('foundation.admin.setup_page', true)) {
             Route::middleware($ability('setup.manage'))->group(function () use ($path) {
                 Route::get($path.'/setup', [\Sunlit\Foundation\Http\Controllers\SystemSetupController::class, 'index'])->name('foundation.admin.setup');
