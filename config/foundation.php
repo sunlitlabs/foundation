@@ -350,6 +350,8 @@ return [
         'path' => 'notifications',
         'layout' => null,
         'per_page' => 20,
+        // Opening the page a notification links to marks it read.
+        'read_on_open' => true,
     ],
 
     /*

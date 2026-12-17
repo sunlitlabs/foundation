@@ -102,6 +102,13 @@ class FoundationServiceProvider extends ServiceProvider
             }
         }
 
+        // Through the kernel: it replaces the router's groups with its own when it is built.
+        $this->callAfterResolving(\Illuminate\Contracts\Http\Kernel::class, function ($kernel): void {
+            if (method_exists($kernel, 'appendMiddlewareToGroup') && isset($kernel->getMiddlewareGroups()['web'])) {
+                $kernel->appendMiddlewareToGroup('web', \Sunlit\Foundation\Http\Middleware\MarkOpenedNotifications::class);
+            }
+        });
+
         \Sunlit\Foundation\Settings\SystemSetup::registerDefaults();
         $this->app->booted(fn () => \Sunlit\Foundation\Settings\SystemSetup::apply());
 
