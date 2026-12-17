@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.35.0 - 2026-12-17
+
+- **Notifications are marked read when the thing they are about is opened.** Visiting the page an unread notification's `url()` points to marks it read, however the person got there. On by default; switch off with `foundation.notifications.read_on_open`. For something opened without a page visit (a Livewire modal, an API call), call `Notifications\Opened::mark($user, $url)`.
+- Compatible: `composer update sunlitlabs/foundation`. No migration.
+
 ## v1.34.0 - 2026-12-17
 
 - **Failed queue jobs are on the Admin page**: time, queue, job class and the first line of the error (never the payload), newest 50, with **Retry** and **Delete** per job and **Retry all** and **Clear all**. No more `artisan` inside a container. Deleting asks first. It reads through Laravel's failer, so apps with no `failed_jobs` table just don't show it.
