@@ -232,8 +232,54 @@
         if (url.hash && url.href.split('#')[0] === location.href.split('#')[0]) return false;
         return true;
     }
+    // wire:navigate starts navigating on mouseup (after mousedown) or on Enter keydown, before any
+    // click, and only cancels the click. So a deliberate Cancel/Discard on such a link is noted when
+    // it is pressed, and honoured by the livewire:navigate handler below; the click that follows
+    // must not act on it again. The note lasts only for the press that made it.
+    var armed = null;
+    function navigating(el) {
+        // The element Livewire would navigate for, when Livewire is there to do it.
+        if (! window.Livewire || ! el || ! el.closest) return null;
+        var a = el.closest('a[href]');
+        return a && hasNavigate(a) ? a : null;
+    }
+    function discardScope(discard) {
+        var which = discard.getAttribute('data-unsaved-discard');
+        var g = guardFor(discard);
+        return which || (g && g.el) || null;
+    }
+    function arm(e) {
+        armed = null;
+        if (! e.target || ! e.target.closest) return;
+        var link = navigating(e.target);
+        if (! link) return;
+        var discard = e.target.closest('[data-unsaved-discard]');
+        if (discard && (discard === link || link.contains(discard) || discard.contains(link))) {
+            armed = { link: link, scope: discardScope(discard) };
+        }
+    }
+    function disarmSoon() { setTimeout(function () { armed = null; }, 0); }
+    document.addEventListener('mousedown', function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { armed = null; return; }
+        arm(e);
+    }, true);
+    document.addEventListener('mouseup', disarmSoon, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        arm(e);
+        disarmSoon();
+    }, true);
+    function sameUrl(a, b) {
+        try { return new URL(a, location.href).href === new URL(b, location.href).href; } catch (err) { return false; }
+    }
+
     document.addEventListener('click', function (e) {
         if (bypassClick || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || ! e.target.closest) return;
+        // While the question is open, nothing on the page may count the form as discarded or ask again.
+        if (pending) return;
+        // wire:navigate links (Cancel/Discard and data-unsaved-confirm too) are handled at
+        // livewire:navigate, which has already happened by the time this click arrives.
+        if (navigating(e.target)) return;
 
         var discard = e.target.closest('[data-unsaved-discard]');
         if (discard) {
@@ -291,10 +337,19 @@
     // Livewire 3: wire:navigate links, Livewire.navigate(), redirects with navigate: true, and
     // back/forward between wire:navigate pages.
     document.addEventListener('livewire:navigate', function (e) {
-        if (leaving || ! isDirty(null)) return;
-        e.preventDefault();
         var detail = e.detail || {};
         var url = detail.url ? String(detail.url.href || detail.url) : null;
+        // A Cancel/Discard wire:navigate link that was just pressed: its form is discarded on
+        // purpose, so it does not count. It is only cleaned once the navigation goes ahead: never
+        // while a question is open, and not if the person then chooses Stay.
+        var discarded = armed;
+        armed = null;
+        var skip = (discarded && ! pending && ! detail.history && url && sameUrl(url, discarded.link.href)) ? scoped(discarded.scope) : [];
+        var unsaved = Array.from(guards).some(function (g) { return g.el.isConnected && skip.indexOf(g) === -1 && g.dirty(); });
+        if (leaving || ! unsaved) { skip.forEach(function (g) { g.clean(); }); return; }
+        e.preventDefault();
+        // Already asking (a second press while the dialog is up): do not ask again.
+        if (pending) return;
         if (detail.history) history.pushState(currentState, '', currentUrl); // stay put: undo the back/forward step
         ask().then(function (leave) {
             if (! leave) return;

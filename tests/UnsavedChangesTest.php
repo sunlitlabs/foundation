@@ -37,6 +37,27 @@ class UnsavedChangesTest extends TestCase
         }
     }
 
+    public function test_a_discard_on_a_wire_navigate_link_is_honoured_without_asking_and_never_while_asking(): void
+    {
+        // wire:navigate navigates on mouseup or Enter keydown, before the click: the discard is
+        // noted when pressed and applied at livewire:navigate; the click never cleans while the
+        // question is open, so choosing "Stay" keeps the form unsaved.
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringContainsString("document.addEventListener('mousedown', function (e) {", $html);
+        $this->assertStringContainsString("if (e.key !== 'Enter') return;", $html);
+        $this->assertStringContainsString('armed = { link: link, scope: discardScope(discard) };', $html);
+        $this->assertStringContainsString("(discarded && ! pending && ! detail.history && url && sameUrl(url, discarded.link.href)) ? scoped(discarded.scope) : []", $html);
+        $this->assertStringContainsString("if (pending) return;\n        // wire:navigate links", $html);
+        $this->assertStringContainsString('if (navigating(e.target)) return;', $html);
+
+        // The discarded form is left out when deciding to ask, and cleaned only when no question is needed.
+        $navigate = substr($html, strpos($html, "addEventListener('livewire:navigate'"));
+        $this->assertStringContainsString("skip.indexOf(g) === -1 && g.dirty()", $navigate);
+        $this->assertStringContainsString("if (leaving || ! unsaved) { skip.forEach(function (g) { g.clean(); }); return; }", $navigate);
+        $this->assertStringNotContainsString('clean(discarded.scope)', $html);
+    }
+
     public function test_it_renders_once_a_page_however_often_it_is_included(): void
     {
         $html = Blade::render('<x-foundation::unsaved-changes /><div><x-foundation::unsaved-changes /></div>');
