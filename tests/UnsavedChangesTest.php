@@ -58,6 +58,24 @@ class UnsavedChangesTest extends TestCase
         $this->assertStringNotContainsString('clean(discarded.scope)', $html);
     }
 
+    public function test_a_discard_note_outlives_the_press_until_livewire_navigates(): void
+    {
+        // Livewire 3 and 4 navigate one animation frame after mouseup (links.js:
+        // requestAnimationFrame(() => whenReleased())), so the note must not be cleared on
+        // mouseup or by a 0 ms timer: it lasts until livewire:navigate uses it, the next press,
+        // or a fallback timeout.
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringNotContainsString("addEventListener('mouseup'", $html);
+        $this->assertStringNotContainsString('disarmSoon', $html);
+        $this->assertStringNotContainsString('armed = null; }, 0)', $html);
+        $this->assertStringContainsString('var ARM_MS = 1000;', $html);
+        $this->assertStringContainsString('armTimer = setTimeout(disarm, ARM_MS);', $html);
+
+        $navigate = substr($html, strpos($html, "addEventListener('livewire:navigate'"));
+        $this->assertStringContainsString("var discarded = armed;\n        disarm();", $navigate);
+    }
+
     public function test_it_renders_once_a_page_however_often_it_is_included(): void
     {
         $html = Blade::render('<x-foundation::unsaved-changes /><div><x-foundation::unsaved-changes /></div>');

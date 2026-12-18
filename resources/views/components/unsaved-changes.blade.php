@@ -233,10 +233,15 @@
         return true;
     }
     // wire:navigate starts navigating on mouseup (after mousedown) or on Enter keydown, before any
-    // click, and only cancels the click. So a deliberate Cancel/Discard on such a link is noted when
-    // it is pressed, and honoured by the livewire:navigate handler below; the click that follows
-    // must not act on it again. The note lasts only for the press that made it.
+    // click, and only cancels the click. Livewire 3 and 4 defer that to the next animation frame
+    // (mouseup -> requestAnimationFrame -> navigate), so the note must outlive the press. A deliberate
+    // Cancel/Discard on such a link is noted when it is pressed and kept until the livewire:navigate
+    // handler below uses it, the next press replaces it, or ARM_MS passes. It is only ever applied
+    // to a navigation to that same link's URL. The click that follows must not act on it again.
+    var ARM_MS = 1000;
     var armed = null;
+    var armTimer = null;
+    function disarm() { armed = null; if (armTimer) { clearTimeout(armTimer); armTimer = null; } }
     function navigating(el) {
         // The element Livewire would navigate for, when Livewire is there to do it.
         if (! window.Livewire || ! el || ! el.closest) return null;
@@ -249,25 +254,23 @@
         return which || (g && g.el) || null;
     }
     function arm(e) {
-        armed = null;
+        disarm();
         if (! e.target || ! e.target.closest) return;
         var link = navigating(e.target);
         if (! link) return;
         var discard = e.target.closest('[data-unsaved-discard]');
         if (discard && (discard === link || link.contains(discard) || discard.contains(link))) {
             armed = { link: link, scope: discardScope(discard) };
+            armTimer = setTimeout(disarm, ARM_MS);
         }
     }
-    function disarmSoon() { setTimeout(function () { armed = null; }, 0); }
     document.addEventListener('mousedown', function (e) {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { armed = null; return; }
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { disarm(); return; }
         arm(e);
     }, true);
-    document.addEventListener('mouseup', disarmSoon, true);
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter') return;
         arm(e);
-        disarmSoon();
     }, true);
     function sameUrl(a, b) {
         try { return new URL(a, location.href).href === new URL(b, location.href).href; } catch (err) { return false; }
@@ -343,7 +346,7 @@
         // purpose, so it does not count. It is only cleaned once the navigation goes ahead: never
         // while a question is open, and not if the person then chooses Stay.
         var discarded = armed;
-        armed = null;
+        disarm();
         var skip = (discarded && ! pending && ! detail.history && url && sameUrl(url, discarded.link.href)) ? scoped(discarded.scope) : [];
         var unsaved = Array.from(guards).some(function (g) { return g.el.isConnected && skip.indexOf(g) === -1 && g.dirty(); });
         if (leaving || ! unsaved) { skip.forEach(function (g) { g.clean(); }); return; }
