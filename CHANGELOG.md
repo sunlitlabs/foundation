@@ -2,6 +2,13 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.36.0 - 2026-12-18
+
+- **Leaving a form with unsaved changes asks first.** `<x-foundation::unsaved-changes />` (once in the layout) plus `x-unsaved` on a form or editor: closing the tab or reloading gets the browser's prompt; links, `wire:navigate`, back/forward between `wire:navigate` pages, and tabs or modal closes marked `data-unsaved-confirm` get an accessible in-page dialog ("You have unsaved changes. Leave without saving?"). No prompt when nothing changed, after a save or a deliberate discard (`data-unsaved-discard`); a failed validation still counts as unsaved. `data-unsaved-ignore` for fields that don't count. Livewire: `Support\Concerns\GuardsUnsavedChanges` (`$this->markSaved()`). It never writes to the page, so polling and background refreshes are unaffected.
+- Foundation's own forms use it (Site, AI access, Setup, People, Roles, Invitations, Notifications, Feedback, saved replies, access tokens), and the Admin shell includes the component.
+- **New rule in the synced `CLAUDE.md`:** every form or editor that can lose input warns before leaving unsaved, using the guard. README "Unsaved changes".
+- Compatible: `composer update sunlitlabs/foundation`, add `<x-foundation::unsaved-changes />` to the app's layouts, then rebuild the front end. No migration.
+
 ## v1.35.0 - 2026-12-17
 
 - **Notifications are marked read when the thing they are about is opened.** Visiting the page an unread notification's `url()` points to marks it read, however the person got there. On by default; switch off with `foundation.notifications.read_on_open`. For something opened without a page visit (a Livewire modal, an API call), call `Notifications\Opened::mark($user, $url)`.

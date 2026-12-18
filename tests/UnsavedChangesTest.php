@@ -1,0 +1,101 @@
+<?php
+
+namespace Sunlit\Foundation\Tests;
+
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+use Sunlit\Foundation\Support\Concerns\GuardsUnsavedChanges;
+use Sunlit\Foundation\Support\UnsavedChanges;
+
+class UnsavedChangesTest extends TestCase
+{
+    public function test_the_component_renders_an_accessible_dialog_with_clear_wording(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringContainsString('<dialog id="foundation-unsaved-dialog"', $html);
+        $this->assertStringContainsString('role="alertdialog"', $html);
+        $this->assertStringContainsString('aria-labelledby="foundation-unsaved-title"', $html);
+        $this->assertStringContainsString('aria-describedby="foundation-unsaved-message"', $html);
+        $this->assertStringContainsString('You have unsaved changes. Leave without saving?', $html);
+        $this->assertStringContainsString('Leave without saving', $html);
+        $this->assertMatchesRegularExpression('/value="stay" autofocus/', $html, 'Staying is the default, focused choice.');
+        $this->assertStringContainsString('<form method="dialog"', $html, 'Escape and the buttons close it natively.');
+        $this->assertStringContainsString('wire:ignore', $html, 'Livewire refreshes leave the dialog alone.');
+        $this->assertStringContainsString('data-event="'.UnsavedChanges::EVENT.'"', $html);
+        $this->assertStringContainsString('data-errors=""', $html);
+    }
+
+    public function test_the_script_covers_unload_links_submits_livewire_and_alpine(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        foreach (["'beforeunload'", "'livewire:navigate'", "'livewire:navigated'", "hook('commit'", "directive('unsaved'", "magic('unsaved'",
+            "'[data-unsaved-confirm]'", "'[data-unsaved-discard]'", "'[data-unsaved-ignore]'", 'data-unsaved-dirty', 'window.FoundationUnsaved =', 'data-navigate-once'] as $needle) {
+            $this->assertStringContainsString($needle, $html);
+        }
+    }
+
+    public function test_it_renders_once_a_page_however_often_it_is_included(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes /><div><x-foundation::unsaved-changes /></div>');
+
+        $this->assertSame(1, substr_count($html, 'id="foundation-unsaved-dialog"'));
+        $this->assertSame(1, substr_count($html, 'window.FoundationUnsaved ='));
+    }
+
+    public function test_a_page_that_came_back_with_errors_starts_unsaved(): void
+    {
+        view()->share('errors', (new ViewErrorBag)->put('default', new MessageBag(['site_name' => 'Required.'])));
+
+        $this->assertStringContainsString('data-errors="1"', Blade::render('<x-foundation::unsaved-changes />'));
+    }
+
+    public function test_the_wording_is_translatable(): void
+    {
+        app('translator')->addLines(['*.You have unsaved changes. Leave without saving?' => 'Du hast ungespeicherte Änderungen. Ohne Speichern gehen?'], 'de');
+        app()->setLocale('de');
+
+        $this->assertSame('Du hast ungespeicherte Änderungen. Ohne Speichern gehen?', UnsavedChanges::wording()['message']);
+    }
+
+    public function test_mark_saved_dispatches_the_event_for_the_component_or_a_named_form(): void
+    {
+        $component = new class
+        {
+            use GuardsUnsavedChanges;
+
+            /** @var list<array{0: string, 1: array<string, mixed>}> */
+            public array $sent = [];
+
+            public function getId(): string
+            {
+                return 'abc123';
+            }
+
+            public function dispatch(string $event, mixed ...$params): void
+            {
+                $this->sent[] = [$event, $params];
+            }
+        };
+
+        $component->markSaved();
+        $component->markSaved('profile');
+
+        $this->assertSame([
+            [UnsavedChanges::EVENT, ['component' => 'abc123', 'form' => null]],
+            [UnsavedChanges::EVENT, ['component' => 'abc123', 'form' => 'profile']],
+        ], $component->sent);
+    }
+
+    public function test_the_package_settings_pages_guard_their_forms(): void
+    {
+        $admin = $this->makeUser(['is_admin' => true]);
+
+        $html = $this->actingAs($admin)->get('/admin/system/site')->assertOk()->getContent();
+
+        $this->assertStringContainsString('x-unsaved', $html);
+        $this->assertSame(1, substr_count($html, 'id="foundation-unsaved-dialog"'));
+    }
+}

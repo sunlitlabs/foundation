@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="__('Site')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             <x-foundation::page-header :title="__('Site')" :subtitle="__('The name of this site and who may create an account.')" class="!mb-0" />
@@ -7,7 +8,7 @@
         <x-foundation::flash />
 
         <x-foundation::card class="p-4 sm:p-6">
-            <form method="POST" action="{{ route('foundation.admin.site.save') }}" class="space-y-5">
+            <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.site.save') }}" class="space-y-5">
                 @csrf
 
                 @if ($registration->managesName())

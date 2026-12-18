@@ -39,7 +39,7 @@
         <p class="text-sm text-green-600">{{ __('Token revoked.') }}</p>
     @endif
 
-    <form method="POST" action="{{ route('foundation.access-tokens.store') }}" class="space-y-3">
+    <form x-data x-unsaved method="POST" action="{{ route('foundation.access-tokens.store') }}" class="space-y-3">
         @csrf
         <div>
             <label for="token_name" class="block text-sm font-medium text-gray-700">{{ __('Token name') }}</label>
@@ -92,3 +92,5 @@
     @endif
 </section>
 @endif
+
+<x-foundation::unsaved-changes />

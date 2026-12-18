@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="__('Setup')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             <x-foundation::page-header :title="__('Setup')" :subtitle="__('Keys and connections for :app. A value saved here wins; leave a box empty to use the environment\'s.', ['app' => config('app.name')])" class="!mb-0" />
@@ -15,7 +16,7 @@
                 <h2 class="text-base font-semibold text-gray-900">{{ $group['label'] }}</h2>
                 <p class="mt-0.5 text-sm text-gray-600">{{ $group['description'] }}</p>
 
-                <form method="POST" action="{{ route('foundation.admin.setup.save', $key) }}" class="mt-4 space-y-4" autocomplete="off">
+                <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.setup.save', $key) }}" class="mt-4 space-y-4" autocomplete="off">
                     @csrf
                     @foreach ($group['fields'] as $name => $field)
                         @php
