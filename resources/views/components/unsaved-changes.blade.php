@@ -385,11 +385,14 @@
         if (! window.Livewire || typeof window.Livewire.hook !== 'function' || window.Livewire.__foundationUnsaved) return;
         window.Livewire.__foundationUnsaved = true;
         // Clean before the response's redirect runs, so a save that redirects does not ask.
-        window.Livewire.hook('commit', function (commit) {
-            commit.succeed(function (response) {
-                var list = (response && response.effects && response.effects.dispatches) || [];
-                list.forEach(function (d) { if (d && d.name === eventName()) saved(d.params); });
-            });
+        // Livewire 3 and 4 run the redirect (window.location or Alpine.navigate, which fires
+        // livewire:navigate at once) inside an 'effect' listener, and send dispatches three
+        // microtasks later; the 'commit' hook's succeed comes after both. processEffects()
+        // triggers 'effects' (component, effects) before any 'effect' listener, so read the
+        // markSaved() dispatch from there.
+        window.Livewire.hook('effects', function (component, effects) {
+            var list = (effects && effects.dispatches) || [];
+            list.forEach(function (d) { if (d && d.name === eventName()) saved(d.params); });
         });
     }
     hookLivewire();

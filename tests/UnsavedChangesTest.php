@@ -10,6 +10,19 @@ use Sunlit\Foundation\Support\UnsavedChanges;
 
 class UnsavedChangesTest extends TestCase
 {
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+        $app['config']->set('foundation.admin.routes', true);
+        $app['config']->set('foundation.admin.roles.enabled', false);
+        $app['config']->set('auth.providers.users.model', User::class);
+    }
+
+    protected function defineRoutes($router): void
+    {
+        $router->get('/login', fn () => 'login')->name('login');
+    }
+
     public function test_the_component_renders_an_accessible_dialog_with_clear_wording(): void
     {
         $html = Blade::render('<x-foundation::unsaved-changes />');
@@ -31,7 +44,7 @@ class UnsavedChangesTest extends TestCase
     {
         $html = Blade::render('<x-foundation::unsaved-changes />');
 
-        foreach (["'beforeunload'", "'livewire:navigate'", "'livewire:navigated'", "hook('commit'", "directive('unsaved'", "magic('unsaved'",
+        foreach (["'beforeunload'", "'livewire:navigate'", "'livewire:navigated'", "hook('effects'", "directive('unsaved'", "magic('unsaved'",
             "'[data-unsaved-confirm]'", "'[data-unsaved-discard]'", "'[data-unsaved-ignore]'", 'data-unsaved-dirty', 'window.FoundationUnsaved =', 'data-navigate-once'] as $needle) {
             $this->assertStringContainsString($needle, $html);
         }
@@ -76,6 +89,18 @@ class UnsavedChangesTest extends TestCase
         $this->assertStringContainsString("var discarded = armed;\n        disarm();", $navigate);
     }
 
+    public function test_mark_saved_is_read_before_a_redirect_in_the_same_response(): void
+    {
+        // Livewire 3.8 and 4.4 redirect inside an 'effect' listener (navigate: true fires
+        // livewire:navigate at once) and send dispatches three microtasks later; the 'commit'
+        // hook's succeed comes later still. Only the 'effects' hook runs before the redirect.
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringNotContainsString("hook('commit'", $html);
+        $this->assertStringContainsString("window.Livewire.hook('effects', function (component, effects) {", $html);
+        $this->assertStringContainsString('if (d && d.name === eventName()) saved(d.params);', $html);
+    }
+
     public function test_it_renders_once_a_page_however_often_it_is_included(): void
     {
         $html = Blade::render('<x-foundation::unsaved-changes /><div><x-foundation::unsaved-changes /></div>');
@@ -93,10 +118,11 @@ class UnsavedChangesTest extends TestCase
 
     public function test_the_wording_is_translatable(): void
     {
-        app('translator')->addLines(['*.You have unsaved changes. Leave without saving?' => 'Du hast ungespeicherte Änderungen. Ohne Speichern gehen?'], 'de');
+        // addLines() splits keys on dots, so use a dot-free line; the message goes through the same __().
+        app('translator')->addLines(['*.Stay on this page' => 'Auf dieser Seite bleiben'], 'de');
         app()->setLocale('de');
 
-        $this->assertSame('Du hast ungespeicherte Änderungen. Ohne Speichern gehen?', UnsavedChanges::wording()['message']);
+        $this->assertSame('Auf dieser Seite bleiben', UnsavedChanges::wording()['stay']);
     }
 
     public function test_mark_saved_dispatches_the_event_for_the_component_or_a_named_form(): void
@@ -132,7 +158,7 @@ class UnsavedChangesTest extends TestCase
     {
         $admin = $this->makeUser(['is_admin' => true]);
 
-        $html = $this->actingAs($admin)->get('/admin/system/site')->assertOk()->getContent();
+        $html = $this->actingAs($admin)->get('/admin/system/users')->assertOk()->getContent();
 
         $this->assertStringContainsString('x-unsaved', $html);
         $this->assertSame(1, substr_count($html, 'id="foundation-unsaved-dialog"'));

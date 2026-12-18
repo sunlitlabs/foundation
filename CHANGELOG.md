@@ -8,6 +8,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 - Foundation's own forms use it (Site, AI access, Setup, People, Roles, Invitations, Notifications, Feedback, saved replies, access tokens), and the Admin shell includes the component.
 - **New rule in the synced `CLAUDE.md`:** every form or editor that can lose input warns before leaving unsaved, using the guard. README "Unsaved changes".
 - `data-unsaved-discard` and `data-unsaved-confirm` work on `wire:navigate` links (Livewire navigates one animation frame after mouseup, or on Enter, before the click; the press is remembered until then, up to 1 s): a discard leaves without asking, a confirm asks once, and nothing is counted as discarded while the question is open.
+- A save that redirects in the same response (`$this->markSaved()` then `redirect()`, with or without `navigate: true`) does not ask: the guard reads `markSaved()` from Livewire's `effects` hook, which Livewire 3.8 and 4.4 run before the redirect. The browser event comes three microtasks later and the `commit` hook's success callback later still, which is why it asked before.
 - Compatible: `composer update sunlitlabs/foundation`, add `<x-foundation::unsaved-changes />` to the app's layouts, then rebuild the front end. No migration.
 
 ## v1.35.0 - 2026-12-17
