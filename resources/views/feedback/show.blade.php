@@ -22,7 +22,7 @@
             </div>
             <h1 class="mt-1 text-xl font-semibold text-gray-900 sm:text-2xl">{{ $ticket->subject }}</h1>
             @if (! $isAuthor && $ticket->submitter)
-                <p class="mt-0.5 text-sm text-gray-500">{{ __('Suggested by :name', ['name' => $ticket->submitter->name]) }} · {{ $ticket->created_at->diffForHumans() }}</p>
+                <p class="mt-0.5 text-sm text-gray-500">{{ __('Suggested by :name', ['name' => $ticket->submitter->name]) }} · <x-foundation::time :value="$ticket->created_at" format="relative" /></p>
             @endif
         </div>
 
@@ -53,7 +53,7 @@
                     @endif
                     @include('foundation::feedback.partials.attachments', ['attachments' => $ticket->attachments])
                     @if ($ticket->edited_at)
-                        <p class="mt-2 text-xs text-gray-500" title="{{ $ticket->edited_at->toDayDateTimeString() }}">{{ __('edited :when', ['when' => $ticket->edited_at->diffForHumans()]) }}</p>
+                        <p class="mt-2 text-xs text-gray-500">{{ \Sunlit\Foundation\Support\Time::sentence(__('edited :when'), $ticket->edited_at, 'relative') }}</p>
                     @endif
 
                     <div class="mt-3 flex flex-wrap items-center gap-x-4 text-sm">

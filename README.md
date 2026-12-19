@@ -457,7 +457,7 @@ Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::cu
 
 #### Showing a time
 
-Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layout (it includes `timezone-detect`, so nothing else is needed for the cookie; `nonce="..."` for a CSP nonce). It inlines its own script: nothing to publish or build. Then:
+Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layout (it includes `timezone-detect`, so nothing else is needed for the cookie; `nonce="..."` for a CSP nonce). It inlines its own script: nothing to publish or build. Foundation's own screens (the Admin shell, `<x-foundation::page>`, `foundation::layout`, the access tokens and connected apps sections) show times this way and load the script themselves; your layouts need it for your own times, and having both is harmless. Then:
 
 ```blade
 <x-foundation::time :value="$post->created_at" />                    {{-- Dec 19, 2026, 2:30 PM --}}

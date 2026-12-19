@@ -26,7 +26,7 @@
                             @if (! empty($data['body']))
                                 <p class="mt-0.5 text-sm text-gray-600">{{ $data['body'] }}</p>
                             @endif
-                            <p class="mt-1 text-xs text-gray-500"><time datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->diffForHumans() }}</time></p>
+                            <p class="mt-1 text-xs text-gray-500"><x-foundation::time :value="$notification->created_at" format="relative" /></p>
                         </div>
                         <div class="flex shrink-0 items-center gap-1">
                             @if (! empty($data['url']))
