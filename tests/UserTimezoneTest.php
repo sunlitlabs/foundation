@@ -147,4 +147,27 @@ class UserTimezoneTest extends TestCase
         $this->assertStringContainsString('max-age=31536000', $html);
         $this->assertStringContainsString('Intl.DateTimeFormat().resolvedOptions().timeZone', $html);
     }
+
+    public function test_legacy_browser_names_map_to_the_canonical_zone(): void
+    {
+        $this->withTz('Asia/Calcutta')->get('/_tz')->assertContent('Asia/Kolkata');
+        $this->withTz('Europe/Kiev')->get('/_tz')->assertContent('Europe/Kyiv');
+        $this->withTz('Asia/Saigon')->get('/_tz')->assertContent('Asia/Ho_Chi_Minh');
+    }
+
+    public function test_abbreviations_and_offsets_in_the_cookie_are_rejected(): void
+    {
+        foreach (['+05:00', 'EST', 'GMT+5', 'Mars/Base'] as $junk) {
+            $this->withTz($junk)->get('/_tz')->assertContent('UTC');
+        }
+    }
+
+    public function test_utc_forces_the_zone_inside_a_request(): void
+    {
+        $this->actingAs($this->makeUser(['timezone' => 'Asia/Tokyo']));
+        $this->withTz('Europe/Paris');
+        Route::middleware('web')->get('/_tz-forced', fn () => Timezone::current().'|'.Timezone::utc(fn () => Timezone::current()).'|'.Timezone::current());
+
+        $this->get('/_tz-forced')->assertContent('Asia/Tokyo|UTC|Asia/Tokyo');
+    }
 }

@@ -21,15 +21,87 @@ class Timezone
 
     private static bool $inRequest = false;
 
-    public static function valid(mixed $zone): bool
+    /** Depth of utc() calls in flight; above zero, current() is UTC. */
+    private static int $forcedUtc = 0;
+
+    /**
+     * Run a callback with current() forced to UTC: render a mailable or notification
+     * for someone else, or any job that runs inline (sync queue) inside a web request.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function utc(callable $callback): mixed
     {
-        return is_string($zone) && $zone !== '' && in_array($zone, self::identifiers(), true);
+        self::$forcedUtc++;
+        try {
+            return $callback();
+        } finally {
+            self::$forcedUtc--;
+        }
     }
 
-    /** A valid IANA id, or null. */
+    /** Legacy names browsers still report, and the canonical id each maps to. */
+    private const ALIASES = [
+        'Asia/Calcutta' => 'Asia/Kolkata', 'Asia/Saigon' => 'Asia/Ho_Chi_Minh', 'Europe/Kiev' => 'Europe/Kyiv',
+        'America/Buenos_Aires' => 'America/Argentina/Buenos_Aires', 'Asia/Katmandu' => 'Asia/Kathmandu',
+        'Asia/Rangoon' => 'Asia/Yangon', 'Asia/Dacca' => 'Asia/Dhaka', 'Asia/Thimbu' => 'Asia/Thimphu',
+        'Asia/Ulan_Bator' => 'Asia/Ulaanbaatar', 'Atlantic/Faeroe' => 'Atlantic/Faroe', 'Pacific/Truk' => 'Pacific/Chuuk',
+        'Pacific/Ponape' => 'Pacific/Pohnpei', 'America/Indianapolis' => 'America/Indiana/Indianapolis',
+        'America/Louisville' => 'America/Kentucky/Louisville', 'Asia/Istanbul' => 'Europe/Istanbul',
+        'Australia/Canberra' => 'Australia/Sydney', 'US/Pacific' => 'America/Los_Angeles', 'US/Eastern' => 'America/New_York',
+        'US/Central' => 'America/Chicago', 'US/Mountain' => 'America/Denver', 'US/Alaska' => 'America/Anchorage',
+        'US/Hawaii' => 'Pacific/Honolulu', 'Etc/UTC' => 'UTC', 'Etc/GMT' => 'UTC',
+    ];
+
+    /** Is this a valid IANA zone id (canonical or a known legacy name)? */
+    public static function valid(mixed $zone): bool
+    {
+        return self::normalize($zone) !== null;
+    }
+
+    /** A valid, canonical IANA id, or null. Legacy names map to their canonical id; abbreviations and offsets are rejected. */
     public static function clean(mixed $zone): ?string
     {
-        return self::valid($zone) ? $zone : null;
+        return self::normalize($zone);
+    }
+
+    private static function normalize(mixed $zone): ?string
+    {
+        if (! is_string($zone) || $zone === '' || strlen($zone) > 64) {
+            return null;
+        }
+        if (in_array($zone, self::identifiers(), true)) {
+            return $zone;
+        }
+        // Region/City shaped only: no "EST", "+05:00" or "GMT+5".
+        if (! preg_match('#^[A-Za-z]+(/[A-Za-z0-9_+-]+)+$#', $zone)) {
+            return null;
+        }
+        if (isset(self::ALIASES[$zone])) {
+            $to = self::ALIASES[$zone];
+
+            return in_array($to, self::identifiers(), true) ? $to : null;
+        }
+        try {
+            $tz = new DateTimeZone($zone);
+        } catch (\Throwable) {
+            return null;
+        }
+        // PHP knows it (a backward-compatible link): use the listed id at the same place, else keep it.
+        $loc = $tz->getLocation();
+        if ($loc && $loc['country_code'] !== '??') {
+            foreach (DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $loc['country_code']) as $id) {
+                $l = (new DateTimeZone($id))->getLocation();
+                if ($l && $l['latitude'] === $loc['latitude'] && $l['longitude'] === $loc['longitude']) {
+                    return $id;
+                }
+            }
+        }
+
+        return $zone;
     }
 
     /** @return list<string> */
@@ -55,13 +127,13 @@ class Timezone
 
     public static function detected(): ?string
     {
-        return self::$inRequest ? self::$detected : null;
+        return self::$inRequest && self::$forcedUtc === 0 ? self::$detected : null;
     }
 
     /** The signed-in user's saved zone, or null (not signed in, nothing saved, or not valid). */
     public static function saved(): ?string
     {
-        if (! self::$inRequest) {
+        if (! self::$inRequest || self::$forcedUtc > 0) {
             return null;
         }
 
