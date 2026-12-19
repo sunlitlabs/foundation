@@ -27,7 +27,7 @@
                             <p class="break-all font-medium text-gray-900">{{ $job['job'] }}</p>
                             <p class="text-xs text-gray-500">
                                 @if ($job['failed_at'])
-                                    <time datetime="{{ $job['failed_at']->toIso8601String() }}">{{ $job['failed_at']->format('Y-m-d H:i:s T') }}</time>
+                                    <x-foundation::time :value="$job['failed_at']" />
                                     <span aria-hidden="true">·</span>
                                 @endif
                                 {{ __('queue :queue', ['queue' => $job['queue']]) }}

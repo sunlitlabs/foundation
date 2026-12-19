@@ -31,7 +31,7 @@
                                             @endif
                                         </td>
                                         <td class="py-2 pe-4 text-gray-900">{{ $connection->client_name }}</td>
-                                        <td class="py-2 pe-4 text-gray-500">{{ \Illuminate\Support\Carbon::parse($connection->authorized_at)->diffForHumans() }}</td>
+                                        <td class="py-2 pe-4 text-gray-500"><x-foundation::time :value="\Illuminate\Support\Carbon::parse($connection->authorized_at)" format="relative" /></td>
                                         <td class="py-2 text-end">
                                             <form method="POST" action="{{ route('foundation.connected-apps.admin.revoke', [$connection->client_id, $connection->user_id]) }}">
                                                 @csrf
@@ -65,7 +65,7 @@
                                         <td class="py-2 pe-4 text-gray-900">{{ $client->name }}</td>
                                         <td class="py-2 pe-4 text-gray-500">{{ collect($client->redirect_uris)->map(fn ($u) => parse_url($u, PHP_URL_HOST))->unique()->implode(', ') }}</td>
                                         <td class="py-2 pe-4 text-gray-500">{{ $client->active_tokens_count }}</td>
-                                        <td class="py-2 pe-4 text-gray-500">{{ $client->created_at?->diffForHumans() }}</td>
+                                        <td class="py-2 pe-4 text-gray-500"><x-foundation::time :value="$client->created_at" format="relative" /></td>
                                         <td class="py-2 text-end">
                                             @if ($client->revoked)
                                                 <span class="text-xs text-gray-500">{{ __('Blocked') }}</span>

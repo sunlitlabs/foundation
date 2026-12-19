@@ -87,7 +87,7 @@ class FailedJobsTest extends TestCase
             ->assertOk()
             ->assertSee('App\\Jobs\\SendPush')
             ->assertSee('pushes')
-            ->assertSee('2026-12-16 10:00:00')
+            ->assertSee('Dec 16, 2026, 10:00 AM')
             ->assertSee('RuntimeException: endpoint said no')
             ->assertDontSee('payload-secret')
             ->assertDontSee('trace-line');

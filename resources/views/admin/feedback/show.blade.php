@@ -30,7 +30,7 @@
         <div class="grid gap-5 lg:grid-cols-3 lg:items-start">
             <div class="space-y-5 lg:col-span-2">
                 <x-foundation::card class="p-4 sm:p-6">
-                    <p class="text-xs text-gray-500">{{ $ticket->submitter?->name ?? __('Someone') }} · {{ $ticket->created_at->toDayDateTimeString() }}@if ($ticket->edited_at) · {{ __('edited :when', ['when' => $ticket->edited_at->diffForHumans()]) }}@endif</p>
+                    <p class="text-xs text-gray-500">{{ $ticket->submitter?->name ?? __('Someone') }} · <x-foundation::time :value="$ticket->created_at" />@if ($ticket->edited_at) · {{ \Sunlit\Foundation\Support\Time::sentence(__('edited :when'), $ticket->edited_at, 'relative') }}@endif</p>
                     <x-foundation::ticket-text :text="$ticket->body" class="mt-2 text-gray-800" />
                     @if ($ticket->expected)
                         <p class="mt-3 text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('Expected') }}</p>
@@ -41,7 +41,7 @@
                         <details class="mt-3 text-xs text-gray-500">
                             <summary class="cursor-pointer">{{ __('What it said before it was edited') }}</summary>
                             @foreach ($ticket->revisions as $revision)
-                                <div class="mt-2 rounded bg-gray-50 p-2"><span class="font-medium">{{ $revision->editor?->name }} · {{ $revision->created_at?->diffForHumans() }}</span>
+                                <div class="mt-2 rounded bg-gray-50 p-2"><span class="font-medium">{{ $revision->editor?->name }} · <x-foundation::time :value="$revision->created_at" format="relative" /></span>
                                     @foreach ($revision->before as $field => $was) <x-foundation::ticket-text :text="$field.': '.$was" /> @endforeach
                                 </div>
                             @endforeach
@@ -191,7 +191,7 @@
                     <x-foundation::card class="space-y-2 p-4">
                         <h2 class="font-medium text-gray-900">{{ __('Notes about :name', ['name' => $ticket->submitter->name]) }}</h2>
                         @forelse ($submitterNotes as $note)
-                            <p class="rounded bg-amber-50 p-2 text-gray-800">@if ($note->pinned) 📌 @endif{{ \Illuminate\Support\Str::limit($note->body, 160) }} <span class="block text-xs text-gray-500">{{ $note->author?->name }} · {{ $note->created_at->diffForHumans() }}</span></p>
+                            <p class="rounded bg-amber-50 p-2 text-gray-800">@if ($note->pinned) 📌 @endif{{ \Illuminate\Support\Str::limit($note->body, 160) }} <span class="block text-xs text-gray-500">{{ $note->author?->name }} · <x-foundation::time :value="$note->created_at" format="relative" /></span></p>
                         @empty <p class="text-gray-500">{{ __('No notes yet.') }}</p> @endforelse
                         @if ($canNotes)
                             <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.feedback.people.notes', $ticket->submitter->getKey()) }}" class="space-y-2">

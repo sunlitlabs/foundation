@@ -38,7 +38,7 @@
                                         <span class="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-medium text-white">{{ __('New reply') }}</span>
                                     @endif
                                 </span>
-                                <span class="block text-xs text-gray-500">#{{ $ticket->number }} · {{ $ticket->typeLabel() }} · {{ $ticket->last_activity_at?->diffForHumans() ?? $ticket->created_at->diffForHumans() }}</span>
+                                <span class="block text-xs text-gray-500">#{{ $ticket->number }} · {{ $ticket->typeLabel() }} · <x-foundation::time :value="$ticket->last_activity_at ?? $ticket->created_at" format="relative" /></span>
                             </span>
                             <x-foundation::ticket-status :ticket="$ticket" />
                         </a>

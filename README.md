@@ -455,7 +455,7 @@ Display is per viewer: a saved setting, else the browser's zone ([Showing times 
 8. Rebuild the front end so Tailwind picks up the setting's classes.
 9. Set `app.timezone` to `UTC`. An app that already stores local times converts them in the same release (below), then runs `php artisan foundation:doctor`.
 
-The package's own screens (Admin, feedback, invitations, tokens, notifications) do not use `<x-foundation::time>` yet.
+The package's own screens (Admin, feedback, invitations, tokens, notifications) already show times this way; step 6 is only for your own views and any foundation views you published or overrode.
 
 **An app that already stores local times migrates once, per app (not here):**
 
@@ -475,7 +475,7 @@ Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::cu
 
 #### Showing a time
 
-Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layout (it includes `timezone-detect`, so nothing else is needed for the cookie; `nonce="..."` for a CSP nonce). It inlines its own script: nothing to publish or build. Then:
+Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layout (it includes `timezone-detect`, so nothing else is needed for the cookie; `nonce="..."` for a CSP nonce). It inlines its own script: nothing to publish or build. Foundation's own screens (the Admin shell, `<x-foundation::page>`, `foundation::layout`, the access tokens and connected apps sections) show times this way and load the script themselves; your layouts need it for your own times, and having both is harmless. Then:
 
 ```blade
 <x-foundation::time :value="$post->created_at" />                    {{-- Dec 19, 2026, 2:30 PM --}}
