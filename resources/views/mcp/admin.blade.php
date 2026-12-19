@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="__('AI access')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             <a href="{{ route('foundation.admin') }}" class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-800">
@@ -9,7 +10,7 @@
         </div>
 
         <x-foundation::card class="p-4 sm:p-6">
-            <form method="POST" action="{{ route('foundation.admin.mcp.update') }}" class="space-y-5">
+            <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.mcp.update') }}" class="space-y-5">
                 @csrf
 
                 @php

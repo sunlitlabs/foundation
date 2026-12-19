@@ -55,7 +55,7 @@
                     <div class="mt-2 flex flex-wrap items-center gap-x-4 text-xs">
                         <details class="group">
                             <summary class="inline-flex min-h-8 cursor-pointer list-none items-center text-gray-500 hover:text-gray-800">{{ __('Edit') }}</summary>
-                            <form method="POST" action="{{ route('foundation.feedback.messages.update', $message) }}" class="mt-2 space-y-2">
+                            <form x-data x-unsaved method="POST" action="{{ route('foundation.feedback.messages.update', $message) }}" class="mt-2 space-y-2">
                                 @csrf @method('PATCH')
                                 <textarea name="body" rows="3" maxlength="10000" class="block w-full rounded-md border-gray-300 text-sm shadow-sm">{{ $message->body }}</textarea>
                                 <x-foundation::button>{{ __('Save') }}</x-foundation::button>

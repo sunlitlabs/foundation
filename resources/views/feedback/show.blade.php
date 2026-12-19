@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="$ticket->subject">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             @if ($isAuthor)
@@ -65,7 +66,7 @@
                         @if ($isAuthor && ! $ticket->trashed())
                             <details class="group">
                                 <summary class="inline-flex min-h-11 cursor-pointer list-none items-center text-gray-600 underline hover:text-gray-900">{{ __('Edit') }}</summary>
-                                <form method="POST" action="{{ route('foundation.feedback.update', $ticket->number) }}" class="mt-2 space-y-3 rounded-lg bg-gray-50 p-4">
+                                <form x-data x-unsaved method="POST" action="{{ route('foundation.feedback.update', $ticket->number) }}" class="mt-2 space-y-3 rounded-lg bg-gray-50 p-4">
                                     @csrf @method('PATCH')
                                     <div>
                                         <label for="edit-subject" class="block text-sm font-medium text-gray-700">{{ __('Title') }}</label>
@@ -99,7 +100,7 @@
                 @if ($ticket->rating)
                     <p class="text-sm text-gray-700">{{ __('You rated this :n out of 5. Thank you.', ['n' => $ticket->rating]) }}</p>
                 @else
-                    <form method="POST" action="{{ route('foundation.feedback.rate', $ticket->number) }}" class="space-y-3">
+                    <form x-data x-unsaved method="POST" action="{{ route('foundation.feedback.rate', $ticket->number) }}" class="space-y-3">
                         @csrf
                         <fieldset>
                             <legend class="text-sm font-medium text-gray-900">{{ __('How did we do?') }}</legend>
@@ -123,7 +124,7 @@
         {{-- Reply, close, reopen. --}}
         @if ($canReply)
             <x-foundation::card class="p-4 sm:p-6">
-                <form method="POST" action="{{ route('foundation.feedback.reply', $ticket->number) }}" enctype="multipart/form-data" class="space-y-3">
+                <form x-data x-unsaved method="POST" action="{{ route('foundation.feedback.reply', $ticket->number) }}" enctype="multipart/form-data" class="space-y-3">
                     @csrf
                     <label for="reply-body" class="block text-sm font-medium text-gray-800">{{ $isAuthor ? __('Reply') : __('Add a comment') }}</label>
                     <textarea id="reply-body" name="body" rows="4" maxlength="10000" class="block w-full rounded-md border-gray-300 shadow-sm"></textarea>

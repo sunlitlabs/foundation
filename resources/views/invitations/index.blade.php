@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="$admin ? __('Invitations') : __('Invite someone')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             @if ($admin)
@@ -17,7 +18,7 @@
             @if ($remaining === 0)
                 <p class="text-sm text-gray-600">{{ __('You have used all of your invitations. Withdraw one that has not been used to free it up.') }}</p>
             @else
-                <form method="POST" action="{{ route($admin ? 'foundation.admin.invitations.store' : 'foundation.invitations.store') }}" class="space-y-3">
+                <form x-data x-unsaved method="POST" action="{{ route($admin ? 'foundation.admin.invitations.store' : 'foundation.invitations.store') }}" class="space-y-3">
                     @csrf
                     <p class="text-sm text-gray-600">
                         {{ __('Fill in what you know, or nothing at all to just make a link you can share.') }}

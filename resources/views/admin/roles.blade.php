@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="__('Roles')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             <x-foundation::page-header :title="__('Roles')" :subtitle="__('Each role reports to the one above it, holds everything the roles beneath it hold, and can give and take away the roles beneath it.')" class="!mb-0" />
@@ -37,7 +38,7 @@
                             <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900">
                                 <span aria-hidden="true" class="transition group-open:rotate-90">›</span>{{ __('Change this role') }}
                             </summary>
-                            <form method="POST" action="{{ route('foundation.admin.roles.update', $role->key) }}" class="mt-2 space-y-4 rounded-lg bg-gray-50 p-4">
+                            <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.roles.update', $role->key) }}" class="mt-2 space-y-4 rounded-lg bg-gray-50 p-4">
                                 @csrf
                                 @method('PUT')
                                 @include('foundation::admin.partials.role-fields', ['role' => $role, 'tree' => $tree, 'catalog' => $catalog, 'roles' => $roles, 'prefix' => $role->key.'-', 'locked' => $locked])
@@ -84,7 +85,7 @@
         <x-foundation::card class="p-4 sm:p-6">
             <h2 class="text-base font-semibold text-gray-900">{{ __('Add a role') }}</h2>
             <p class="mt-0.5 text-sm text-gray-600">{{ __('For a branch of its own, like a technical support manager. It holds what you tick here plus whatever the roles beneath it hold.') }}</p>
-            <form method="POST" action="{{ route('foundation.admin.roles.store') }}" class="mt-4 space-y-4">
+            <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.roles.store') }}" class="mt-4 space-y-4">
                 @csrf
                 @include('foundation::admin.partials.role-fields', ['role' => null, 'tree' => $tree, 'catalog' => $catalog, 'roles' => $roles, 'prefix' => 'new-'])
                 <x-foundation::button>{{ __('Add role') }}</x-foundation::button>

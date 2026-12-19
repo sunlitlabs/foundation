@@ -1,5 +1,6 @@
 @php($step = 0)
 <x-dynamic-component :component="$layout" :title="__('Set up :app', ['app' => config('app.name')])">
+    <x-foundation::unsaved-changes />
     <div class="space-y-6">
         <div>
             <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">{{ __('First-time setup') }}</p>
@@ -7,7 +8,7 @@
             <p class="mt-1 text-sm text-gray-600">{{ __('Create the first account. It becomes the system admin, and this page goes away once it exists.') }}</p>
         </div>
 
-        <form method="POST" action="{{ route('foundation.setup.store') }}" class="space-y-8">
+        <form x-data x-unsaved method="POST" action="{{ route('foundation.setup.store') }}" class="space-y-8">
             @csrf
 
             @if ($siteName !== null)

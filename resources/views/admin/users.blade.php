@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="$roles->enabled() ? __('People') : __('Users')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             <x-foundation::page-header :title="$roles->enabled() ? __('People') : __('Users and system admins')" :subtitle="$roles->enabled() ? __('Everyone with an account, and which admin roles they hold. You can give and take away the roles beneath your own.') : __('System admins can manage the whole install, across every group in it.')" class="!mb-0" />
@@ -21,7 +22,7 @@
         @if ($canApprove)
             <details class="rounded-xl border border-gray-200 bg-white" @if ($errors->any() && old('name') !== null) open @endif>
                 <summary class="flex min-h-11 cursor-pointer items-center px-4 py-3 text-sm font-medium text-gray-800">{{ __('Add a person') }}</summary>
-                <form method="POST" action="{{ route('foundation.admin.users.store') }}" class="space-y-3 border-t border-gray-100 px-4 py-4">
+                <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.users.store') }}" class="space-y-3 border-t border-gray-100 px-4 py-4">
                     @csrf
                     <p class="text-sm text-gray-600">{{ __('Works whatever the sign-up setting is. They get a link to choose their own password.') }}</p>
                     <div class="grid gap-3 sm:grid-cols-2">
@@ -103,7 +104,7 @@
                                 <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-medium text-gray-600 hover:text-gray-900">
                                     <span aria-hidden="true" class="transition group-open:rotate-90">›</span>{{ __('Roles') }}
                                 </summary>
-                                <form method="POST" action="{{ route('foundation.admin.users.roles', $user->getKey()) }}" class="mt-2 space-y-2 rounded-lg bg-gray-50 p-4">
+                                <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.users.roles', $user->getKey()) }}" class="mt-2 space-y-2 rounded-lg bg-gray-50 p-4">
                                     @csrf
                                     @foreach ($roles->tree() as $row)
                                         @continue(! isset($manageable[$row['role']->key]))
