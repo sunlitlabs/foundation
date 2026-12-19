@@ -234,7 +234,7 @@ class Sms
             'confirm_url' => $this->confirmUrl($consent),
             'terms_url' => Route::has('foundation.sms-terms') ? route('foundation.sms-terms') : null,
             'privacy_url' => Route::has('foundation.privacy') ? route('foundation.privacy') : null,
-            'requested_at' => $consent->requested_at?->toIso8601String(),
+            'requested_at' => \Sunlit\Foundation\Support\Utc::iso($consent->requested_at),
             'ip' => $consent->ip,
             'user_agent' => $consent->user_agent,
         ];

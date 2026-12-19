@@ -84,6 +84,13 @@ class Doctor
                     : Result::ok($url);
             },
             'HTTPS links' => fn () => \Sunlit\Foundation\Support\PublicUrl::check(),
+            'Time zone is UTC' => function () {
+                $zone = (string) config('app.timezone');
+
+                return strtoupper($zone) === 'UTC'
+                    ? Result::ok('UTC')
+                    : Result::warn("app.timezone is {$zone}: store and exchange times in UTC (set APP_TIMEZONE=UTC and convert stored times once). README \"Times and timezones\".");
+            },
             'Database' => function () {
                 DB::connection()->getPdo();
 

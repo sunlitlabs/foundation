@@ -435,6 +435,17 @@ Short messages that pop up, say what happened ("Bought a rope.", "Could not save
 
 Tones are `success` (the default), `error`, `warning` and `info`. Errors stay twice as long and are announced as alerts; hovering or focusing a toast pauses it. The style is neutral (dark, with a coloured icon), so it suits any app.
 
+## Times and timezones
+
+**UTC is the one standard for stored and exchanged times.** `config('app.timezone')` is `UTC` (set `APP_TIMEZONE=UTC` or leave the Laravel default), the Docker stub sets `TZ` to `UTC`, and every `datetime`/`timestamp` column, cache value, queue payload and log line holds UTC. Times in JSON, API and MCP output are ISO 8601 with `Z` (`2026-12-19T14:30:00Z`, from `Support\Utc::iso()`), and the feedback CSV export uses the same. Convert to a person's zone only when displaying; never store a local time, and never call `date_default_timezone_set()` for a user (it changes the whole process). `foundation:doctor` warns ("Time zone is UTC") when `app.timezone` is not UTC.
+
+**An app that already stores local times migrates once, per app (not here):**
+
+1. Write a migration that converts each existing time column: read the value as the old zone and write it back as UTC, e.g. `Carbon::parse($value, 'America/Chicago')->utc()` per row (or `CONVERT_TZ(col, 'America/Chicago', 'UTC')` in MySQL), covering `created_at`/`updated_at` too. Run it once.
+2. In the same release set `app.timezone` to `UTC`.
+3. MySQL: set the session zone to UTC (`'timezone' => '+00:00'` on the connection in `config/database.php`) so `TIMESTAMP` columns read and write consistently.
+4. Deploy the migration and the config change together; run `foundation:doctor`.
+
 ## Unsaved changes
 
 **Rule for every app:** a form or editor that can lose what someone typed or chose must ask before they leave it unsaved. Foundation's own forms (Site, AI access, Setup, People, Roles, Invitations, Notifications, Feedback, saved replies, access tokens) already do.

@@ -33,7 +33,7 @@ class AccountNotes extends FeedbackTool
                 'person' => $person->name,
                 'notes' => AccountNote::query()->where('noteable_type', $person->getMorphClass())->where('noteable_id', (string) $person->getKey())
                     ->orderByDesc('pinned')->orderByDesc('id')->with('author')->get()
-                    ->map(fn (AccountNote $n) => ['id' => $n->id, 'body' => $n->body, 'pinned' => $n->pinned, 'by' => $n->author?->name, 'at' => $n->created_at?->toIso8601String()])->all(),
+                    ->map(fn (AccountNote $n) => ['id' => $n->id, 'body' => $n->body, 'pinned' => $n->pinned, 'by' => $n->author?->name, 'at' => \Sunlit\Foundation\Support\Utc::iso($n->created_at)])->all(),
                 'tickets' => Ticket::query()->where('user_id', (string) $person->getKey())->orderByDesc('id')->limit(50)->get()
                     ->map(fn (Ticket $t) => $this->ticketData($t))->all(),
             ]);

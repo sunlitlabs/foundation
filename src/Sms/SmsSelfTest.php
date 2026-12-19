@@ -33,7 +33,7 @@ final class SmsSelfTest
 
     public static function begin(string $phone): void
     {
-        Cache::put(self::key($phone), ['sent_at' => now()->toIso8601String(), 'replied_at' => null], now()->addHours(self::HOURS));
+        Cache::put(self::key($phone), ['sent_at' => \Sunlit\Foundation\Support\Utc::iso(now()), 'replied_at' => null], now()->addHours(self::HOURS));
     }
 
     /** @return array{sent_at: string, replied_at: ?string}|null */
@@ -56,7 +56,7 @@ final class SmsSelfTest
             return null;
         }
 
-        Cache::put(self::key($consent->phone), ['replied_at' => now()->toIso8601String()] + $state, now()->addHours(self::HOURS));
+        Cache::put(self::key($consent->phone), ['replied_at' => \Sunlit\Foundation\Support\Utc::iso(now())] + $state, now()->addHours(self::HOURS));
 
         return app(Sms::class)->message('selftest_reply');
     }
@@ -64,7 +64,7 @@ final class SmsSelfTest
     /** The provider called the app: a "text" (a reply) or an "event" (a consent change). */
     public static function received(string $kind): void
     {
-        Cache::put('foundation.sms.last_inbound', ['at' => now()->toIso8601String(), 'kind' => $kind], now()->addDays(30));
+        Cache::put('foundation.sms.last_inbound', ['at' => \Sunlit\Foundation\Support\Utc::iso(now()), 'kind' => $kind], now()->addDays(30));
     }
 
     /** @return array{at: Carbon, kind: string}|null */

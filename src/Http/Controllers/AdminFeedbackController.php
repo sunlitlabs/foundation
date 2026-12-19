@@ -261,7 +261,7 @@ class AdminFeedbackController extends Controller
                     fputcsv($out, array_map(fn ($cell) => $this->safeCell($cell), [
                         $ticket->number, $ticket->type, $ticket->status, $ticket->priority, $ticket->subject,
                         $ticket->submitter?->name, $ticket->assignee?->name,
-                        $ticket->created_at?->toDateTimeString(), $ticket->first_response_at?->toDateTimeString(), $ticket->closed_at?->toDateTimeString(),
+                        \Sunlit\Foundation\Support\Utc::iso($ticket->created_at), \Sunlit\Foundation\Support\Utc::iso($ticket->first_response_at), \Sunlit\Foundation\Support\Utc::iso($ticket->closed_at),
                         $ticket->votes_count, $ticket->rating,
                     ]));
                 }
