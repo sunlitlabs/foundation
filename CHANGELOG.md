@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## Unreleased
+
+- **UTC is the standard for stored and exchanged times.** `foundation:doctor` warns when `app.timezone` is not UTC; times in MCP, SMS and feedback output and the feedback CSV are ISO 8601 with `Z`; synced `CLAUDE.md` rule and README "Times and timezones" (with how an app migrates local times).
+
 ## v1.36.0 - 2026-12-18
 
 - **Leaving a form with unsaved changes asks first.** `<x-foundation::unsaved-changes />` (once in the layout) plus `x-unsaved` on a form or editor: closing the tab or reloading gets the browser's prompt; links, `wire:navigate`, back/forward between `wire:navigate` pages, and tabs or modal closes marked `data-unsaved-confirm` get an accessible in-page dialog ("You have unsaved changes. Leave without saving?"). No prompt when nothing changed, after a save or a deliberate discard (`data-unsaved-discard`); a failed validation still counts as unsaved. `data-unsaved-ignore` for fields that don't count. Livewire: `Support\Concerns\GuardsUnsavedChanges` (`$this->markSaved()`). It never writes to the page, so polling and background refreshes are unaffected.

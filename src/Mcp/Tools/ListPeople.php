@@ -38,7 +38,7 @@ class ListPeople extends SystemTool
             'email' => $person->email,
             'approved' => $admins->hasApproval($person) ? $person->isApproved() : true,
             'system_admin' => $admins->check($person),
-            'joined' => $person->created_at?->toIso8601String(),
+            'joined' => \Sunlit\Foundation\Support\Utc::iso($person->created_at),
         ])->all()]);
     }
 

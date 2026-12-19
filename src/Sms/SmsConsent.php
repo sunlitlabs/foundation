@@ -90,7 +90,7 @@ class SmsConsent extends Model
 
     public function record(string $event, ?string $via = null): static
     {
-        $this->log = [...($this->log ?? []), array_filter(['at' => now()->toIso8601String(), 'event' => $event, 'via' => $via])];
+        $this->log = [...($this->log ?? []), array_filter(['at' => \Sunlit\Foundation\Support\Utc::iso(now()), 'event' => $event, 'via' => $via])];
 
         return $this;
     }
