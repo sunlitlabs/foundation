@@ -179,6 +179,7 @@ class FoundationServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../stubs/migrations/add_is_admin_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_is_admin_to_users_table.php')], 'foundation-admin-migrations');
             $this->publishes([__DIR__.'/../stubs/migrations/add_timezone_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_timezone_to_users_table.php')], 'foundation-timezone-migrations');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/foundation')], 'foundation-views');
+            $this->publishes([__DIR__.'/../resources/assets/foundation-time.js' => public_path('vendor/foundation/foundation-time.js')], 'foundation-assets');
 
             $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class, \Sunlit\Foundation\Console\AdminCommand::class, \Sunlit\Foundation\Console\SwitchboardCommand::class, \Sunlit\Foundation\Console\FeedbackTidyCommand::class]);
         }

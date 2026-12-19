@@ -1,0 +1,425 @@
+{
+    "now": "2026-12-19T12:00:00Z",
+    "cases": [
+        {
+            "when": "2026-12-19T12:00:00Z",
+            "seconds_ago": 0,
+            "expected": "just now"
+        },
+        {
+            "when": "2026-12-19T12:00:00Z",
+            "seconds_ago": 0,
+            "expected": "just now"
+        },
+        {
+            "when": "2026-12-19T11:59:59Z",
+            "seconds_ago": 1,
+            "expected": "just now"
+        },
+        {
+            "when": "2026-12-19T12:00:01Z",
+            "seconds_ago": -1,
+            "expected": "just now"
+        },
+        {
+            "when": "2026-12-19T11:59:16Z",
+            "seconds_ago": 44,
+            "expected": "just now"
+        },
+        {
+            "when": "2026-12-19T12:00:44Z",
+            "seconds_ago": -44,
+            "expected": "just now"
+        },
+        {
+            "when": "2026-12-19T11:59:15Z",
+            "seconds_ago": 45,
+            "expected": "a minute ago"
+        },
+        {
+            "when": "2026-12-19T12:00:45Z",
+            "seconds_ago": -45,
+            "expected": "in a minute"
+        },
+        {
+            "when": "2026-12-19T11:58:31Z",
+            "seconds_ago": 89,
+            "expected": "a minute ago"
+        },
+        {
+            "when": "2026-12-19T12:01:29Z",
+            "seconds_ago": -89,
+            "expected": "in a minute"
+        },
+        {
+            "when": "2026-12-19T11:58:30Z",
+            "seconds_ago": 90,
+            "expected": "2 minutes ago"
+        },
+        {
+            "when": "2026-12-19T12:01:30Z",
+            "seconds_ago": -90,
+            "expected": "in 2 minutes"
+        },
+        {
+            "when": "2026-12-19T11:58:01Z",
+            "seconds_ago": 119,
+            "expected": "2 minutes ago"
+        },
+        {
+            "when": "2026-12-19T12:01:59Z",
+            "seconds_ago": -119,
+            "expected": "in 2 minutes"
+        },
+        {
+            "when": "2026-12-19T11:58:00Z",
+            "seconds_ago": 120,
+            "expected": "2 minutes ago"
+        },
+        {
+            "when": "2026-12-19T12:02:00Z",
+            "seconds_ago": -120,
+            "expected": "in 2 minutes"
+        },
+        {
+            "when": "2026-12-19T11:57:31Z",
+            "seconds_ago": 149,
+            "expected": "2 minutes ago"
+        },
+        {
+            "when": "2026-12-19T12:02:29Z",
+            "seconds_ago": -149,
+            "expected": "in 2 minutes"
+        },
+        {
+            "when": "2026-12-19T11:57:30Z",
+            "seconds_ago": 150,
+            "expected": "3 minutes ago"
+        },
+        {
+            "when": "2026-12-19T12:02:30Z",
+            "seconds_ago": -150,
+            "expected": "in 3 minutes"
+        },
+        {
+            "when": "2026-12-19T11:15:01Z",
+            "seconds_ago": 2699,
+            "expected": "45 minutes ago"
+        },
+        {
+            "when": "2026-12-19T12:44:59Z",
+            "seconds_ago": -2699,
+            "expected": "in 45 minutes"
+        },
+        {
+            "when": "2026-12-19T11:15:00Z",
+            "seconds_ago": 2700,
+            "expected": "about an hour ago"
+        },
+        {
+            "when": "2026-12-19T12:45:00Z",
+            "seconds_ago": -2700,
+            "expected": "in about an hour"
+        },
+        {
+            "when": "2026-12-19T10:30:01Z",
+            "seconds_ago": 5399,
+            "expected": "about an hour ago"
+        },
+        {
+            "when": "2026-12-19T13:29:59Z",
+            "seconds_ago": -5399,
+            "expected": "in about an hour"
+        },
+        {
+            "when": "2026-12-19T10:30:00Z",
+            "seconds_ago": 5400,
+            "expected": "about 2 hours ago"
+        },
+        {
+            "when": "2026-12-19T13:30:00Z",
+            "seconds_ago": -5400,
+            "expected": "in about 2 hours"
+        },
+        {
+            "when": "2026-12-19T10:29:59Z",
+            "seconds_ago": 5401,
+            "expected": "about 2 hours ago"
+        },
+        {
+            "when": "2026-12-19T13:30:01Z",
+            "seconds_ago": -5401,
+            "expected": "in about 2 hours"
+        },
+        {
+            "when": "2026-12-19T10:00:01Z",
+            "seconds_ago": 7199,
+            "expected": "about 2 hours ago"
+        },
+        {
+            "when": "2026-12-19T13:59:59Z",
+            "seconds_ago": -7199,
+            "expected": "in about 2 hours"
+        },
+        {
+            "when": "2026-12-19T10:00:00Z",
+            "seconds_ago": 7200,
+            "expected": "about 2 hours ago"
+        },
+        {
+            "when": "2026-12-19T14:00:00Z",
+            "seconds_ago": -7200,
+            "expected": "in about 2 hours"
+        },
+        {
+            "when": "2026-12-18T14:30:01Z",
+            "seconds_ago": 77399,
+            "expected": "about 21 hours ago"
+        },
+        {
+            "when": "2026-12-20T09:29:59Z",
+            "seconds_ago": -77399,
+            "expected": "in about 21 hours"
+        },
+        {
+            "when": "2026-12-18T14:30:00Z",
+            "seconds_ago": 77400,
+            "expected": "about 22 hours ago"
+        },
+        {
+            "when": "2026-12-20T09:30:00Z",
+            "seconds_ago": -77400,
+            "expected": "in about 22 hours"
+        },
+        {
+            "when": "2026-12-18T14:00:01Z",
+            "seconds_ago": 79199,
+            "expected": "about 22 hours ago"
+        },
+        {
+            "when": "2026-12-20T09:59:59Z",
+            "seconds_ago": -79199,
+            "expected": "in about 22 hours"
+        },
+        {
+            "when": "2026-12-18T14:00:00Z",
+            "seconds_ago": 79200,
+            "expected": "about 1 day ago"
+        },
+        {
+            "when": "2026-12-20T10:00:00Z",
+            "seconds_ago": -79200,
+            "expected": "in about 1 day"
+        },
+        {
+            "when": "2026-12-18T00:00:00Z",
+            "seconds_ago": 129600,
+            "expected": "about 1 day ago"
+        },
+        {
+            "when": "2026-12-21T00:00:00Z",
+            "seconds_ago": -129600,
+            "expected": "in about 1 day"
+        },
+        {
+            "when": "2026-12-17T12:00:01Z",
+            "seconds_ago": 172799,
+            "expected": "about 1 day ago"
+        },
+        {
+            "when": "2026-12-21T11:59:59Z",
+            "seconds_ago": -172799,
+            "expected": "in about 1 day"
+        },
+        {
+            "when": "2026-12-17T12:00:00Z",
+            "seconds_ago": 172800,
+            "expected": "about 2 days ago"
+        },
+        {
+            "when": "2026-12-21T12:00:00Z",
+            "seconds_ago": -172800,
+            "expected": "in about 2 days"
+        },
+        {
+            "when": "2026-12-16T12:00:01Z",
+            "seconds_ago": 259199,
+            "expected": "about 2 days ago"
+        },
+        {
+            "when": "2026-12-22T11:59:59Z",
+            "seconds_ago": -259199,
+            "expected": "in about 2 days"
+        },
+        {
+            "when": "2026-12-16T12:00:00Z",
+            "seconds_ago": 259200,
+            "expected": "about 3 days ago"
+        },
+        {
+            "when": "2026-12-22T12:00:00Z",
+            "seconds_ago": -259200,
+            "expected": "in about 3 days"
+        },
+        {
+            "when": "2026-12-12T12:00:01Z",
+            "seconds_ago": 604799,
+            "expected": "about 6 days ago"
+        },
+        {
+            "when": "2026-12-26T11:59:59Z",
+            "seconds_ago": -604799,
+            "expected": "in about 6 days"
+        },
+        {
+            "when": "2026-12-12T12:00:00Z",
+            "seconds_ago": 604800,
+            "expected": "about 1 week ago"
+        },
+        {
+            "when": "2026-12-26T12:00:00Z",
+            "seconds_ago": -604800,
+            "expected": "in about 1 week"
+        },
+        {
+            "when": "2026-12-05T12:00:01Z",
+            "seconds_ago": 1209599,
+            "expected": "about 1 week ago"
+        },
+        {
+            "when": "2027-01-02T11:59:59Z",
+            "seconds_ago": -1209599,
+            "expected": "in about 1 week"
+        },
+        {
+            "when": "2026-12-05T12:00:00Z",
+            "seconds_ago": 1209600,
+            "expected": "about 2 weeks ago"
+        },
+        {
+            "when": "2027-01-02T12:00:00Z",
+            "seconds_ago": -1209600,
+            "expected": "in about 2 weeks"
+        },
+        {
+            "when": "2026-11-28T12:00:00Z",
+            "seconds_ago": 1814400,
+            "expected": "about 3 weeks ago"
+        },
+        {
+            "when": "2027-01-09T12:00:00Z",
+            "seconds_ago": -1814400,
+            "expected": "in about 3 weeks"
+        },
+        {
+            "when": "2026-11-19T12:00:01Z",
+            "seconds_ago": 2591999,
+            "expected": "about 4 weeks ago"
+        },
+        {
+            "when": "2027-01-18T11:59:59Z",
+            "seconds_ago": -2591999,
+            "expected": "in about 4 weeks"
+        },
+        {
+            "when": "2026-11-19T12:00:00Z",
+            "seconds_ago": 2592000,
+            "expected": "about 1 month ago"
+        },
+        {
+            "when": "2027-01-18T12:00:00Z",
+            "seconds_ago": -2592000,
+            "expected": "in about 1 month"
+        },
+        {
+            "when": "2026-10-20T12:00:01Z",
+            "seconds_ago": 5183999,
+            "expected": "about 1 month ago"
+        },
+        {
+            "when": "2027-02-17T11:59:59Z",
+            "seconds_ago": -5183999,
+            "expected": "in about 1 month"
+        },
+        {
+            "when": "2026-10-20T12:00:00Z",
+            "seconds_ago": 5184000,
+            "expected": "about 2 months ago"
+        },
+        {
+            "when": "2027-02-17T12:00:00Z",
+            "seconds_ago": -5184000,
+            "expected": "in about 2 months"
+        },
+        {
+            "when": "2026-09-20T12:00:00Z",
+            "seconds_ago": 7776000,
+            "expected": "about 3 months ago"
+        },
+        {
+            "when": "2027-03-19T12:00:00Z",
+            "seconds_ago": -7776000,
+            "expected": "in about 3 months"
+        },
+        {
+            "when": "2026-01-23T12:00:00Z",
+            "seconds_ago": 28512000,
+            "expected": "about 11 months ago"
+        },
+        {
+            "when": "2027-11-14T12:00:00Z",
+            "seconds_ago": -28512000,
+            "expected": "in about 11 months"
+        },
+        {
+            "when": "2025-12-25T12:00:00Z",
+            "seconds_ago": 31017600,
+            "expected": "about 11 months ago"
+        },
+        {
+            "when": "2027-12-13T12:00:00Z",
+            "seconds_ago": -31017600,
+            "expected": "in about 11 months"
+        },
+        {
+            "when": "2025-12-24T12:00:00Z",
+            "seconds_ago": 31104000,
+            "expected": "about 11 months ago"
+        },
+        {
+            "when": "2027-12-14T12:00:00Z",
+            "seconds_ago": -31104000,
+            "expected": "in about 11 months"
+        },
+        {
+            "when": "2025-12-19T12:00:01Z",
+            "seconds_ago": 31535999,
+            "expected": "about 11 months ago"
+        },
+        {
+            "when": "2027-12-19T11:59:59Z",
+            "seconds_ago": -31535999,
+            "expected": "in about 11 months"
+        },
+        {
+            "when": "2025-12-19T12:00:00Z",
+            "seconds_ago": 31536000,
+            "expected": "over a year ago"
+        },
+        {
+            "when": "2027-12-19T12:00:00Z",
+            "seconds_ago": -31536000,
+            "expected": "in over a year"
+        },
+        {
+            "when": "2024-10-10T12:00:00Z",
+            "seconds_ago": 69120000,
+            "expected": "over a year ago"
+        },
+        {
+            "when": "2029-02-26T12:00:00Z",
+            "seconds_ago": -69120000,
+            "expected": "in over a year"
+        }
+    ]
+}

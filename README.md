@@ -457,6 +457,31 @@ Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::cu
 
 **Browser mode is not written to the user.** Choosing "Use my browser's setting" keeps `timezone` null and the browser's cookie is the memory, so travelling or a new laptop just works and nothing is saved that the person did not choose. (Copying the detected zone into the user would freeze it at the first visit.) Anyone who wants a fixed zone picks one.
 
+## Relative time ("5 minutes ago")
+
+`Sunlit\Foundation\Support\RelativeTime::describe($when, $now = null)` describes a moment in words relative to now, past and future. `$when` and `$now` take a Carbon/DateTime, a parseable string or a Unix timestamp (seconds); `$now` defaults to the current time. The browser twin is `window.FoundationTime.relative(date, now)` (Date, ISO string or milliseconds), shipped as `resources/assets/foundation-time.js`; publish it with `php artisan vendor:publish --tag=foundation-assets` (to `public/vendor/foundation/foundation-time.js`) and load it with a `<script>`. Both give identical output. English only; the wording sits in one `WORDS` table in each file. No timezone logic: only the gap between two moments matters.
+
+d is the whole seconds between the two moments (sub-second parts dropped). Past reads "… ago", future "in …".
+
+| d | Words | N |
+|---|---|---|
+| 0-44 s | just now (both directions) | |
+| 45-89 s | a minute ago / in a minute | |
+| 90 s - 44 min 59 s | N minutes | round(d/60), half up: 2-45 |
+| 45-89 min | about an hour | |
+| 90 min - 21 h 59 min | about N hours | round(d/3600), half up: 2-22 |
+| 22-47 h | about 1 day | |
+| 2-6 days | about N days | floor(d/1 day) |
+| 7-13 days | about 1 week | |
+| 14-29 days | about N weeks | floor(d/7 days): 2-4 |
+| 30-59 days | about 1 month | |
+| 60-364 days | about N months | floor(d/30 days), at most 11 |
+| 365 days and over | over a year | |
+
+Minutes and hours round to the nearest (1 h 40 reads "about 2 hours"); from days up the number truncates, so a thing is never described as older or further off than it is. A month is 30 days and a year 365: calendar-exact months are not worth a PHP/JS mismatch risk for a vague phrase. Integer maths only, so the two cannot round differently.
+
+**Keeping PHP and JS identical:** `tests/fixtures/relative-time.json` lists moments around every boundary (both directions) with the expected words. PHPUnit checks the PHP side against it, and runs the JS side too when `node` is installed. By hand: `node tests/fixtures/relative-time.test.js`. Change a threshold in `RelativeTime.php`, `foundation-time.js`, this table and the fixture together.
+
 ## Unsaved changes
 
 **Rule for every app:** a form or editor that can lose what someone typed or chose must ask before they leave it unsaved. Foundation's own forms (Site, AI access, Setup, People, Roles, Invitations, Notifications, Feedback, saved replies, access tokens) already do.
