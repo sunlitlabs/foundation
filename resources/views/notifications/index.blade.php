@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="__('Notifications')">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <x-foundation::page-header :title="__('Notifications')" :subtitle="$unread > 0 ? trans_choice(':count unread|:count unread', $unread, ['count' => $unread]) : __('You are all caught up.')" class="!mb-0">
             @if ($unread > 0)
@@ -60,7 +61,7 @@
             <h2 class="text-base font-semibold text-gray-900">{{ __('How you get notified') }}</h2>
 
             @if (count($kinds) > 0)
-                <form method="POST" action="{{ route('foundation.notifications.preferences') }}" class="mt-4 space-y-3">
+                <form x-data x-unsaved method="POST" action="{{ route('foundation.notifications.preferences') }}" class="mt-4 space-y-3">
                     @csrf
                     @method('PATCH')
                     @foreach ($kinds as $kind)

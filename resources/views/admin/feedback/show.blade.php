@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="'#'.$ticket->number.' '.$ticket->subject">
+    <x-foundation::unsaved-changes />
     @php($ctx = $ticket->context ?? [])
     @php($statuses = $feedback->statusesFor($ticket->type))
     <x-foundation::page class="space-y-5">
@@ -52,7 +53,7 @@
 
                 @if ($canReply && ! $ticket->trashed())
                     <x-foundation::card class="p-4 sm:p-6">
-                        <form method="POST" action="{{ route('foundation.admin.feedback.reply', $ticket->number) }}" enctype="multipart/form-data" class="space-y-3"
+                        <form x-unsaved method="POST" action="{{ route('foundation.admin.feedback.reply', $ticket->number) }}" enctype="multipart/form-data" class="space-y-3"
                               x-data="{ kind: 'reply', body: @js(old('body', '')), canned: @js($canned->map(fn ($c) => ['title' => $c->title, 'body' => $c->body])->values()),
                                         insert(i) { if (i === '') return; const t = this.canned[i].body.replaceAll('{name}', @js($ticket->submitter?->name ?? '')).replaceAll('{number}', @js((string) $ticket->number)); this.body = this.body ? this.body + '\n\n' + t : t; } }">
                             @csrf
@@ -126,14 +127,14 @@
                         @endif
                     </div>
                     @if ($canReply && ! $ticket->trashed())
-                        <form method="POST" action="{{ route('foundation.admin.feedback.status', $ticket->number) }}" class="flex gap-2">
+                        <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.feedback.status', $ticket->number) }}" class="flex gap-2">
                             @csrf
                             <select name="status" aria-label="{{ __('Status') }}" class="min-h-11 min-w-0 flex-1 rounded-md border-gray-300 text-sm shadow-sm">
                                 @foreach ($statuses as $status) <option value="{{ $status }}" @selected($status === $ticket->status)>{{ $feedback->statusLabel($status) }}</option> @endforeach
                             </select>
                             <x-foundation::button variant="secondary">{{ __('Set') }}</x-foundation::button>
                         </form>
-                        <form method="POST" action="{{ route('foundation.admin.feedback.assign', $ticket->number) }}" class="flex gap-2">
+                        <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.feedback.assign', $ticket->number) }}" class="flex gap-2">
                             @csrf
                             <select name="assignee" aria-label="{{ __('Assigned to') }}" class="min-h-11 min-w-0 flex-1 rounded-md border-gray-300 text-sm shadow-sm">
                                 <option value="">{{ __('Nobody') }}</option>
@@ -155,7 +156,7 @@
                     <x-foundation::card class="p-4">
                         <details>
                             <summary class="flex min-h-11 cursor-pointer items-center font-medium text-gray-800">{{ __('Priority, tags and more') }}</summary>
-                            <form method="POST" action="{{ route('foundation.admin.feedback.update', $ticket->number) }}" class="mt-2 space-y-3">
+                            <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.feedback.update', $ticket->number) }}" class="mt-2 space-y-3">
                                 @csrf @method('PATCH')
                                 <label class="block text-gray-700">{{ __('Priority') }}
                                     <select name="priority" class="mt-1 block min-h-11 w-full rounded-md border-gray-300 text-sm shadow-sm">@foreach ($feedback->priorities() as $key => $label) <option value="{{ $key }}" @selected($key === $ticket->priority)>{{ __($label) }}</option> @endforeach</select></label>
@@ -193,7 +194,7 @@
                             <p class="rounded bg-amber-50 p-2 text-gray-800">@if ($note->pinned) 📌 @endif{{ \Illuminate\Support\Str::limit($note->body, 160) }} <span class="block text-xs text-gray-500">{{ $note->author?->name }} · {{ $note->created_at->diffForHumans() }}</span></p>
                         @empty <p class="text-gray-500">{{ __('No notes yet.') }}</p> @endforelse
                         @if ($canNotes)
-                            <form method="POST" action="{{ route('foundation.admin.feedback.people.notes', $ticket->submitter->getKey()) }}" class="space-y-2">
+                            <form x-data x-unsaved method="POST" action="{{ route('foundation.admin.feedback.people.notes', $ticket->submitter->getKey()) }}" class="space-y-2">
                                 @csrf
                                 <textarea name="body" rows="2" required maxlength="5000" aria-label="{{ __('Add a note') }}" class="block w-full rounded-md border-gray-300 text-sm shadow-sm"></textarea>
                                 <x-foundation::button variant="secondary">{{ __('Add note') }}</x-foundation::button>

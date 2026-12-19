@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="__('Send feedback')">
+    <x-foundation::unsaved-changes />
     @php($config = $feedback->type($type))
     <x-foundation::page class="space-y-5">
         <div>
@@ -32,7 +33,7 @@
         @endif
 
         <x-foundation::card class="p-4 sm:p-6">
-            <form method="POST" action="{{ route('foundation.feedback.store') }}" enctype="multipart/form-data" class="space-y-4"
+            <form x-unsaved method="POST" action="{{ route('foundation.feedback.store') }}" enctype="multipart/form-data" class="space-y-4"
                   x-data="{ context: '', similar: [], timer: null,
                             snap() { try { this.context = JSON.stringify(window.foundationFeedback ? window.foundationFeedback.snapshot() : {}); } catch (e) { this.context = ''; } },
                             look(text) { @if ($type === 'feature') clearTimeout(this.timer); this.timer = setTimeout(() => { if (text.length < 8) { this.similar = []; return; } fetch(@js(route('foundation.feedback.similar')) + '?q=' + encodeURIComponent(text), { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((d) => { this.similar = d; }).catch(() => {}); }, 400); @endif },

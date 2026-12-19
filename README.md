@@ -21,6 +21,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
 | **Toasts** | `<x-foundation::toasts />` once in the layout, `SendsToasts` for Livewire (`$this->toast('Saved.')`) and `Toast::flash()` before a redirect (see [Toasts](#toasts)) |
+| **Unsaved changes** | `<x-foundation::unsaved-changes />` once in the layout, `x-unsaved` on each form or editor, `GuardsUnsavedChanges` (`$this->markSaved()`) for Livewire: leaving with unsaved input asks first (see [Unsaved changes](#unsaved-changes)) |
 | **Join codes and invites** | `HasJoinCode` for tenants, `Invitations\JoinCode`, `Invitations\PendingInvite` (an invite that waits through sign-up), `<x-foundation::invite-card>` (see [Join codes and invites](#join-codes-and-invites)) |
 | **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
 | **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
@@ -433,6 +434,36 @@ Short messages that pop up, say what happened ("Bought a rope.", "Could not save
    - From JavaScript: `window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Saved.', tone: 'success' } }))`.
 
 Tones are `success` (the default), `error`, `warning` and `info`. Errors stay twice as long and are announced as alerts; hovering or focusing a toast pauses it. The style is neutral (dark, with a coloured icon), so it suits any app.
+
+## Unsaved changes
+
+**Rule for every app:** a form or editor that can lose what someone typed or chose must ask before they leave it unsaved. Foundation's own forms (Site, AI access, Setup, People, Roles, Invitations, Notifications, Feedback, saved replies, access tokens) already do.
+
+When something in a guarded form changed and was not saved, leaving asks "You have unsaved changes. Leave without saving?":
+
+- closing the tab, reloading or typing an address: the browser's own prompt (browsers don't let pages choose its words);
+- links, `wire:navigate`, `Livewire.navigate()`, redirects with `navigate: true`, the back button between `wire:navigate` pages, tabs and modal close buttons marked `data-unsaved-confirm`: an in-page dialog. "Stay on this page" is focused; Escape stays; focus goes back where it was. It is a native `<dialog>` with `role="alertdialog"`, so it traps focus and screen readers announce it.
+
+It does not ask when nothing changed (typing something and deleting it again counts as nothing), after a save, when a submit is saving that very form, or after a cancel or discard on purpose. It does ask after a failed validation: the input is still unsaved.
+
+1. Put `<x-foundation::unsaved-changes />` once in each layout, near the end of `<body>` (beside `<x-foundation::toasts />`). It needs Alpine (Livewire and Breeze bring it). Package pages and the Admin shell include it themselves; it renders once a page.
+2. Add `x-unsaved` to each form or editor (and `x-data` if the element has none):
+
+   ```blade
+   <form method="POST" action="{{ route('posts.update', $post) }}" x-data x-unsaved> ... </form>
+   <form wire:submit="save" x-data x-unsaved> ... </form>
+   <div x-data x-unsaved="notes"> ...an editor... </div>
+   ```
+
+3. Livewire: `use Sunlit\Foundation\Support\Concerns\GuardsUnsavedChanges;` and call `$this->markSaved()` after the save worked, and in a deliberate cancel or discard action. `validate()` throws first when the input is wrong, so a failed save stays unsaved. `markSaved('notes')` cleans only `x-unsaved="notes"`; without a name it cleans the guards inside that component. It is marked before a redirect in the same response runs, so save-then-redirect does not ask.
+4. Mark what doesn't count and what is deliberate:
+   - `data-unsaved-ignore` on a field or a wrapper: filters, search boxes, "show 50 per page", anything that loses nothing.
+   - `data-unsaved-discard` on a Cancel or Discard button or link: throws the changes away without asking (`data-unsaved-discard="#form"` for a form elsewhere). It works on `wire:navigate` links too (it is noted when the link is pressed and kept until Livewire navigates, a frame after mouseup, or for 1 s at most). It never discards while the question is open, so choosing "Stay" keeps the form unsaved.
+   - `data-unsaved-confirm` on a tab, a "close" button of a modal, or anything else that would discard the form inside the page: asks first, and only then runs its click (`data-unsaved-confirm="#form"` to ask only about that form).
+   - From Alpine: `$unsaved.dirty`, `$unsaved.confirm()` (a promise of true when it's fine to go on, for Escape or a backdrop click: `x-on:keydown.escape="$unsaved.confirm().then(ok => ok && (open = false))"`), `$unsaved.saved()`, `$unsaved.discard()`, and `$unsaved.changed()` for editors that don't use form fields. From plain JS: `window.FoundationUnsaved.isDirty()`, `.confirm()`, `.saved()`, `.discard()`.
+   - `data-unsaved-dirty` on the guard starts it unsaved. Plain (non-Livewire) forms start unsaved by themselves when the page came back with validation errors, so on a page with several forms, all of them do.
+
+Changes are read from what the person does (input and change events on fields, `contenteditable` included), compared with the value the field had before. The guard never writes to the page or to Livewire, so polling, `wire:poll` and background refreshes neither make a form look changed nor lose its changes, and the dialog has `wire:ignore`. Test it in the app: the page renders `x-unsaved`, and the Livewire save calls `markSaved()` (assert the `foundation-unsaved-saved` dispatch: `->assertDispatched('foundation-unsaved-saved')`).
 
 ## Package screens in the app's style
 

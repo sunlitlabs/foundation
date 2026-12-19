@@ -126,6 +126,7 @@
     </main>
 
     <x-foundation::toasts />
+    <x-foundation::unsaved-changes />
 
     @if ($livewire)
         @livewireScripts

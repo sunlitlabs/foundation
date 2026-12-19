@@ -1,4 +1,5 @@
 <x-dynamic-component :component="$layout" :title="$name">
+    <x-foundation::unsaved-changes />
     <x-foundation::page class="space-y-5">
         <div>
             <a href="{{ route('foundation.admin.feedback') }}" class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-gray-500 hover:text-gray-800">
@@ -32,7 +33,7 @@
                 <p class="text-sm text-gray-500">{{ __('No notes yet.') }}</p>
             @endforelse
             @if ($canNotes)
-                <form method="POST" action="{{ $noteAction }}" class="space-y-2">
+                <form x-data x-unsaved method="POST" action="{{ $noteAction }}" class="space-y-2">
                     @csrf
                     <textarea name="body" rows="3" required maxlength="5000" aria-label="{{ __('Add a note') }}" class="block w-full rounded-md border-gray-300 text-sm shadow-sm"></textarea>
                     <label class="flex min-h-11 items-center gap-2 text-sm text-gray-700"><input type="checkbox" name="pinned" value="1" class="rounded border-gray-300"> {{ __('Pin to the top') }}</label>
