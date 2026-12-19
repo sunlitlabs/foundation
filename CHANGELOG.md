@@ -4,6 +4,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- **Per-user time zone and one place to ask for it.** `Support\Timezone::current()` (saved zone, else browser cookie `foundation_tz`, else UTC; always UTC outside a web request), `Concerns\HasTimezone` (`$user->timezone()`, validated on set), the `foundation-timezone-migrations` publish tag (nullable `users.timezone`), `DetectTimezone` middleware (added to `web`), `<x-foundation::timezone-detect />` and `<x-foundation::timezone-setting />` with a `PUT /timezone` route. Browser mode is not written to the user. Compatible: opt in per app; no change without the migration and trait. README "Showing times in the viewer's zone".
 - **Relative time in words, same in PHP and the browser.** `Support\RelativeTime::describe($when, $now = null)` and `window.FoundationTime.relative(date, now)` (`foundation-assets` publish tag): "just now", "5 minutes ago", "in about 2 hours", "over a year ago". Thresholds in a README table; a shared JSON fixture keeps both identical. No Blade component yet.
 - **UTC is the standard for stored and exchanged times.** `foundation:doctor` warns when `app.timezone` is not UTC; times in MCP, SMS and feedback output and the feedback CSV are ISO 8601 with `Z`; synced `CLAUDE.md` rule and README "Times and timezones" (with how an app migrates local times).
 

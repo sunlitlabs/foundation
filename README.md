@@ -446,6 +446,17 @@ Tones are `success` (the default), `error`, `warning` and `info`. Errors stay tw
 3. MySQL: set the session zone to UTC (`'timezone' => '+00:00'` on the connection in `config/database.php`) so `TIMESTAMP` columns read and write consistently.
 4. Deploy the migration and the config change together; run `foundation:doctor`.
 
+### Showing times in the viewer's zone
+
+Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::current()` answers "what zone is this viewer in?": the signed-in user's saved zone, else the zone their browser reported, else `UTC`. Console commands, queues and mail (anything outside a web request) are always `UTC`. Work that runs inside a request (a mailable or notification for another person, a job on the `sync` queue) is not: wrap it in `Timezone::utc(fn () => ...)` to force `UTC` there. `Timezone::show($time)` returns a time converted to it.
+
+1. `php artisan vendor:publish --tag=foundation-timezone-migrations` and migrate: a nullable `timezone` string on `users` (null = "Use my browser's setting").
+2. `use Sunlit\Foundation\Support\Concerns\HasTimezone;` on the User model. `$user->timezone()` returns a valid IANA id or null; setting `$user->timezone = 'Mars/Base'` throws, and `''` becomes null.
+3. Put `<x-foundation::timezone-detect />` once in the layout. A tiny script (`Intl.DateTimeFormat().resolvedOptions().timeZone`) sets the `foundation_tz` cookie (SameSite=Lax, 1 year). The `DetectTimezone` middleware (added to the `web` group) checks it against the IANA list (legacy names such as `Asia/Calcutta` map to their canonical id; abbreviations like `EST` and offsets like `+05:00` are ignored), and exempts the cookie from encryption. It works signed out once the cookie exists; the very first request has no cookie and shows UTC. Pass `nonce="..."` to the component's script via `$nonce` if the app uses a CSP nonce.
+4. On the settings page add `<x-foundation::timezone-setting />`: a labelled select ("Use my browser's setting", "UTC", then every zone grouped by region with its offset) that works without JS (a search box appears with JS), and a line saying the zone in effect, its offset and where it came from. It saves through `PUT /timezone` (`foundation.timezone.update`, `web` + `auth`; change the path with `foundation.timezone.path`) or to `action="..."`.
+
+**Browser mode is not written to the user.** Choosing "Use my browser's setting" keeps `timezone` null and the browser's cookie is the memory, so travelling or a new laptop just works and nothing is saved that the person did not choose. (Copying the detected zone into the user would freeze it at the first visit.) Anyone who wants a fixed zone picks one.
+
 ## Relative time ("5 minutes ago")
 
 `Sunlit\Foundation\Support\RelativeTime::describe($when, $now = null)` describes a moment in words relative to now, past and future. `$when` and `$now` take a Carbon/DateTime, a parseable string or a Unix timestamp (seconds); `$now` defaults to the current time. The browser twin is `window.FoundationTime.relative(date, now)` (Date, ISO string or milliseconds), shipped as `resources/assets/foundation-time.js`; publish it with `php artisan vendor:publish --tag=foundation-assets` (to `public/vendor/foundation/foundation-time.js`) and load it with a `<script>`. Both give identical output. English only; the wording sits in one `WORDS` table in each file. No timezone logic: only the gap between two moments matters.
