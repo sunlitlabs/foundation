@@ -455,11 +455,31 @@ Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::cu
 3. Put `<x-foundation::timezone-detect />` once in the layout. A tiny script (`Intl.DateTimeFormat().resolvedOptions().timeZone`) sets the `foundation_tz` cookie (SameSite=Lax, 1 year). The `DetectTimezone` middleware (added to the `web` group) checks it against the IANA list (legacy names such as `Asia/Calcutta` map to their canonical id; abbreviations like `EST` and offsets like `+05:00` are ignored), and exempts the cookie from encryption. It works signed out once the cookie exists; the very first request has no cookie and shows UTC. Pass `nonce="..."` to the component's script via `$nonce` if the app uses a CSP nonce.
 4. On the settings page add `<x-foundation::timezone-setting />`: a labelled select ("Use my browser's setting", "UTC", then every zone grouped by region with its offset) that works without JS (a search box appears with JS), and a line saying the zone in effect, its offset and where it came from. It saves through `PUT /timezone` (`foundation.timezone.update`, `web` + `auth`; change the path with `foundation.timezone.path`) or to `action="..."`.
 
+#### Showing a time
+
+Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layout (it includes `timezone-detect`, so nothing else is needed for the cookie; `nonce="..."` for a CSP nonce). It inlines its own script: nothing to publish or build. Then:
+
+```blade
+<x-foundation::time :value="$post->created_at" />                    {{-- Dec 19, 2026, 2:30 PM --}}
+<x-foundation::time :value="$post->created_at" format="date" />      {{-- Dec 19, 2026 --}}
+<x-foundation::time :value="$post->created_at" format="time" />      {{-- 2:30 PM --}}
+<x-foundation::time :value="$post->created_at" format="relative" />  {{-- 5 minutes ago --}}
+<x-foundation::time :value="$post->sent_at">Not sent yet</x-foundation::time>
+@foundationTime($post->created_at, 'datetime')
+```
+
+Each is `<time datetime="2026-12-19T14:30:00Z" title="Saturday, December 19, 2026 at 3:30 PM (UTC+01:00)">…</time>`. A null value renders nothing (the component's slot, if given). `zone="Asia/Tokyo"` (third argument of the directive) shows that zone to everyone. In PHP, `Support\Time::date()`, `time()`, `dateTime()` and `title()` take `($when, $zone = null)` and return null for null; a string without a zone is read as UTC. English only.
+
+- **No flash.** The server renders in the zone it knows: the saved setting, else the cookie, else UTC. People without a saved zone get `data-foundation-zone="browser"` on the element, and the script at the end of the body rewrites it in the browser's zone while the page is still being parsed, so a first visit (no cookie yet) or a stale cookie (travel) does not show the wrong time. The same script sets the cookie, so from the next request server and browser agree. That is why it goes after the content and not in a deferred bundle.
+- **Relative times stay current** without asking the server: every 30 s under an hour old, every minute under a day, then hourly; no timer while the tab is hidden. The exact time is in `title` and also in visually hidden text, so it does not need a hover.
+- The script reapplies after `wire:navigate` and Livewire updates (a `MutationObserver`), writes only inside its own `<time>` elements (not inside `contenteditable`) and fires no input events, so `x-unsaved` forms never look changed.
+- `tests/fixtures/time-format.json` holds the PHP and JS formats to the same text; change both files and the fixture together.
+
 **Browser mode is not written to the user.** Choosing "Use my browser's setting" keeps `timezone` null and the browser's cookie is the memory, so travelling or a new laptop just works and nothing is saved that the person did not choose. (Copying the detected zone into the user would freeze it at the first visit.) Anyone who wants a fixed zone picks one.
 
 ## Relative time ("5 minutes ago")
 
-`Sunlit\Foundation\Support\RelativeTime::describe($when, $now = null)` describes a moment in words relative to now, past and future. `$when` and `$now` take a Carbon/DateTime, a parseable string or a Unix timestamp (seconds); `$now` defaults to the current time. The browser twin is `window.FoundationTime.relative(date, now)` (Date, ISO string or milliseconds), shipped as `resources/assets/foundation-time.js`; publish it with `php artisan vendor:publish --tag=foundation-assets` (to `public/vendor/foundation/foundation-time.js`) and load it with a `<script>`. Both give identical output. English only; the wording sits in one `WORDS` table in each file. No timezone logic: only the gap between two moments matters.
+`Sunlit\Foundation\Support\RelativeTime::describe($when, $now = null)` describes a moment in words relative to now, past and future. `$when` and `$now` take a Carbon/DateTime, a parseable string or a Unix timestamp (seconds); `$now` defaults to the current time. The browser twin is `window.FoundationTime.relative(date, now)` (Date, ISO string or milliseconds), shipped as `resources/assets/foundation-time.js`; publish it with `php artisan vendor:publish --tag=foundation-assets` (to `public/vendor/foundation/foundation-time.js`) and load it with a `<script>`. Both give identical output. English only; the wording sits in one `WORDS` table in each file. No timezone logic: only the gap between two moments matters. In Blade, use `format="relative"` (see "Showing a time"), which needs no publishing.
 
 d is the whole seconds between the two moments (sub-second parts dropped). Past reads "… ago", future "in …".
 
