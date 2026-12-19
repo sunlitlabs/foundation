@@ -127,6 +127,9 @@
 
     <x-foundation::toasts />
     <x-foundation::unsaved-changes />
+@once('foundation-time-script')
+<x-foundation::time-script :nonce="\Illuminate\Support\Facades\Vite::cspNonce()" />
+@endonce
 
     @if ($livewire)
         @livewireScripts

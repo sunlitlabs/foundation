@@ -22,7 +22,7 @@
                     <x-foundation::ticket-text :text="$note->body" class="text-gray-800" />
                     <p class="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-gray-500">
                         @if ($note->pinned) <span>📌 {{ __('Pinned') }}</span> @endif
-                        <span>{{ $note->author?->name }} · {{ $note->created_at->diffForHumans() }}</span>
+                        <span>{{ $note->author?->name }} · <x-foundation::time :value="$note->created_at" format="relative" /></span>
                         @if ($canNotes)
                             <form method="POST" action="{{ route('foundation.admin.feedback.notes.update', $note) }}" class="inline">@csrf @method('PATCH')<input type="hidden" name="pinned" value="{{ $note->pinned ? 0 : 1 }}"><button type="submit" class="min-h-8 underline">{{ $note->pinned ? __('Unpin') : __('Pin') }}</button></form>
                             <form method="POST" action="{{ route('foundation.admin.feedback.notes.destroy', $note) }}" class="inline" onsubmit="return confirm(@js(__('Delete this note?')))">@csrf @method('DELETE')<button type="submit" class="min-h-8 underline">{{ __('Delete') }}</button></form>
@@ -49,7 +49,7 @@
                     <ul class="divide-y divide-gray-100">
                         @forelse ($list as $ticket)
                             <li><a href="{{ route('foundation.admin.feedback.show', $ticket->number) }}" class="flex min-h-12 items-center gap-3 px-4 py-3 hover:bg-gray-50 sm:px-6">
-                                <span class="min-w-0 flex-1"><span class="block truncate font-medium text-gray-900">{{ $ticket->subject }}</span><span class="text-xs text-gray-500">#{{ $ticket->number }} · {{ $ticket->typeLabel() }} · {{ $ticket->created_at->toFormattedDateString() }}</span></span>
+                                <span class="min-w-0 flex-1"><span class="block truncate font-medium text-gray-900">{{ $ticket->subject }}</span><span class="text-xs text-gray-500">#{{ $ticket->number }} · {{ $ticket->typeLabel() }} · <x-foundation::time :value="$ticket->created_at" format="date" /></span></span>
                                 <x-foundation::ticket-status :ticket="$ticket" />
                             </a></li>
                         @empty <li class="px-4 py-6 text-center text-sm text-gray-500">{{ __('None.') }}</li> @endforelse

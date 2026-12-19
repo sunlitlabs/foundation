@@ -67,9 +67,9 @@
                                     @if ($admin && $invitation->inviter)
                                         {{ __('From :name', ['name' => $invitation->inviter->name]) }} &middot;
                                     @endif
-                                    {{ $invitation->created_at->toFormattedDateString() }}
+                                    <x-foundation::time :value="$invitation->created_at" format="date" />
                                     @if ($status === 'pending' && $invitation->expires_at)
-                                        &middot; {{ __('expires :date', ['date' => $invitation->expires_at->toFormattedDateString()]) }}
+                                        &middot; {{ \Sunlit\Foundation\Support\Time::sentence(__('expires :date'), $invitation->expires_at, 'date') }}
                                     @endif
                                 </p>
                             </div>

@@ -85,6 +85,15 @@ class Time
             .'>'.$body.'</time>');
     }
 
+    /**
+     * A translated line with a time inside it: sentence(__('edited :when'), $at, 'relative') puts the
+     * <time> element where ':when' (the line's first placeholder) is, and escapes the rest.
+     */
+    public static function sentence(string $line, DateTimeInterface|string|int|null $when, string $format = 'datetime'): HtmlString
+    {
+        return new HtmlString(preg_replace_callback('/:\w+/', fn () => (string) self::html($when, $format), e($line), 1));
+    }
+
     /** The browser side, for <x-foundation::time-script /> to inline: nothing to publish or bundle. */
     public static function script(): HtmlString
     {
