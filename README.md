@@ -20,6 +20,8 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only), `Registration` (site name, sign-up mode, `open()`, `approvalRequired()`), the `HasApproval` trait and the Admin → Site page (see [Site name, sign-up and approval](#site-name-sign-up-and-approval)) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
+| **Times and timezones** | UTC for storage and exchange (`Support\Utc::iso()`, a doctor check), `Support\Timezone::current()`, the `HasTimezone` trait, `<x-foundation::time>` and `@foundationTime` (`Support\Time`) with `<x-foundation::time-script />`, `<x-foundation::timezone-detect />`, `<x-foundation::timezone-setting />` (see [Times and timezones](#times-and-timezones)) |
+| **Relative time** | `Support\RelativeTime::describe()` and `FoundationTime.relative()`: "5 minutes ago", the same words in PHP and the browser (see [Relative time](#relative-time-5-minutes-ago)) |
 | **Toasts** | `<x-foundation::toasts />` once in the layout, `SendsToasts` for Livewire (`$this->toast('Saved.')`) and `Toast::flash()` before a redirect (see [Toasts](#toasts)) |
 | **Unsaved changes** | `<x-foundation::unsaved-changes />` once in the layout, `x-unsaved` on each form or editor, `GuardsUnsavedChanges` (`$this->markSaved()`) for Livewire: leaving with unsaved input asks first (see [Unsaved changes](#unsaved-changes)) |
 | **Join codes and invites** | `HasJoinCode` for tenants, `Invitations\JoinCode`, `Invitations\PendingInvite` (an invite that waits through sign-up), `<x-foundation::invite-card>` (see [Join codes and invites](#join-codes-and-invites)) |
@@ -438,6 +440,22 @@ Tones are `success` (the default), `error`, `warning` and `info`. Errors stay tw
 ## Times and timezones
 
 **UTC is the one standard for stored and exchanged times.** `config('app.timezone')` is `UTC` (set `APP_TIMEZONE=UTC` or leave the Laravel default), the Docker stub sets `TZ` to `UTC`, and every `datetime`/`timestamp` column, cache value, queue payload and log line holds UTC. Times in JSON, API and MCP output are ISO 8601 with `Z` (`2026-12-19T14:30:00Z`, from `Support\Utc::iso()`), and the feedback CSV export uses the same. Convert to a person's zone only when displaying; never store a local time, and never call `date_default_timezone_set()` for a user (it changes the whole process). `foundation:doctor` warns ("Time zone is UTC") when `app.timezone` is not UTC.
+
+Display is per viewer: a saved setting, else the browser's zone ([Showing times in the viewer's zone](#showing-times-in-the-viewers-zone)), one time element ([Showing a time](#showing-a-time)) and one wording for "5 minutes ago" ([Relative time](#relative-time-5-minutes-ago)).
+
+**Adopting it in an app** (details in the sections below):
+
+1. `composer update sunlitlabs/foundation`.
+2. `php artisan vendor:publish --tag=foundation-timezone-migrations`, then `php artisan migrate` (adds `users.timezone`). Publish once, and commit the migration.
+3. Add `Sunlit\Foundation\Support\Concerns\HasTimezone` to the User model.
+4. Put `<x-foundation::time-script />` at the end of `<body>` in **every** layout, guest layouts included. It includes `<x-foundation::timezone-detect />`; use that one alone only in a layout that shows no `<x-foundation::time>`. There is no middleware to register: the package adds `DetectTimezone` to the `web` group.
+5. Put `<x-foundation::timezone-setting />` on the settings or profile page. It needs Alpine, and the app must not have its own `PUT /timezone` route (else set `foundation.timezone.path`).
+6. Replace hand-formatted dates and `diffForHumans()` in views with `<x-foundation::time :value="$at" />` (`format="date|time|datetime|relative"`). In mail, queued work and other non-HTML text use `Support\Time`, which is UTC outside a web request, so say "UTC" there.
+7. Treat typed times as the viewer's: parse form input in `Timezone::current()` and convert to UTC before saving, and convert back when filling the field.
+8. Rebuild the front end so Tailwind picks up the setting's classes.
+9. Set `app.timezone` to `UTC`. An app that already stores local times converts them in the same release (below), then runs `php artisan foundation:doctor`.
+
+The package's own screens (Admin, feedback, invitations, tokens, notifications) already show times this way; step 6 is only for your own views and any foundation views you published or overrode.
 
 **An app that already stores local times migrates once, per app (not here):**
 
