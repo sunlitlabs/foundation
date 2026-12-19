@@ -4,6 +4,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- **Relative time in words, same in PHP and the browser.** `Support\RelativeTime::describe($when, $now = null)` and `window.FoundationTime.relative(date, now)` (`foundation-assets` publish tag): "just now", "5 minutes ago", "in about 2 hours", "over a year ago". Thresholds in a README table; a shared JSON fixture keeps both identical. No Blade component yet.
 - **UTC is the standard for stored and exchanged times.** `foundation:doctor` warns when `app.timezone` is not UTC; times in MCP, SMS and feedback output and the feedback CSV are ISO 8601 with `Z`; synced `CLAUDE.md` rule and README "Times and timezones" (with how an app migrates local times).
 
 ## v1.36.0 - 2026-12-18
