@@ -446,6 +446,17 @@ Tones are `success` (the default), `error`, `warning` and `info`. Errors stay tw
 3. MySQL: set the session zone to UTC (`'timezone' => '+00:00'` on the connection in `config/database.php`) so `TIMESTAMP` columns read and write consistently.
 4. Deploy the migration and the config change together; run `foundation:doctor`.
 
+### Showing times in the viewer's zone
+
+Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::current()` answers "what zone is this viewer in?": the signed-in user's saved zone, else the zone their browser reported, else `UTC`. Console commands, queues and mail (anything outside a web request) are always `UTC`. `Timezone::show($time)` returns a time converted to it.
+
+1. `php artisan vendor:publish --tag=foundation-timezone-migrations` and migrate: a nullable `timezone` string on `users` (null = "Use my browser's setting").
+2. `use Sunlit\Foundation\Support\Concerns\HasTimezone;` on the User model. `$user->timezone()` returns a valid IANA id or null; setting `$user->timezone = 'Mars/Base'` throws, and `''` becomes null.
+3. Put `<x-foundation::timezone-detect />` once in the layout. A tiny script (`Intl.DateTimeFormat().resolvedOptions().timeZone`) sets the `foundation_tz` cookie (SameSite=Lax, 1 year). The `DetectTimezone` middleware (added to the `web` group) checks it against `DateTimeZone::listIdentifiers()`, ignores anything else, and exempts the cookie from encryption. It works signed out once the cookie exists; the very first request has no cookie and shows UTC. Pass `nonce="..."` to the component's script via `$nonce` if the app uses a CSP nonce.
+4. On the settings page add `<x-foundation::timezone-setting />`: a labelled select ("Use my browser's setting", "UTC", then every zone grouped by region with its offset) that works without JS (a search box appears with JS), and a line saying the zone in effect, its offset and where it came from. It saves through `PUT /timezone` (`foundation.timezone.update`, `web` + `auth`; change the path with `foundation.timezone.path`) or to `action="..."`.
+
+**Browser mode is not written to the user.** Choosing "Use my browser's setting" keeps `timezone` null and the browser's cookie is the memory, so travelling or a new laptop just works and nothing is saved that the person did not choose. (Copying the detected zone into the user would freeze it at the first visit.) Anyone who wants a fixed zone picks one.
+
 ## Unsaved changes
 
 **Rule for every app:** a form or editor that can lose what someone typed or chose must ask before they leave it unsaved. Foundation's own forms (Site, AI access, Setup, People, Roles, Invitations, Notifications, Feedback, saved replies, access tokens) already do.

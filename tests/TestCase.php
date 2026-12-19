@@ -30,6 +30,7 @@ abstract class TestCase extends Orchestra
             $table->string('password');
             $table->boolean('is_admin')->default(false);
             $table->string('role')->default('user');
+            $table->string('timezone', 64)->nullable();
             $table->timestamps();
         });
 
