@@ -143,6 +143,11 @@ class FoundationServiceProvider extends ServiceProvider
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
         $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
 
+        // @foundationTime($at, 'datetime', $zone): the same element as <x-foundation::time>.
+        if (! array_key_exists('foundationTime', Blade::getCustomDirectives())) {
+            Blade::directive('foundationTime', fn ($expression) => "<?php echo \\Sunlit\\Foundation\\Support\\Time::html({$expression}); ?>");
+        }
+
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule): void {
             $schedule->command('foundation:feedback-tidy')->dailyAt('03:30')->withoutOverlapping()->runInBackground()
                 ->when(fn () => config('foundation.feedback.enabled'));
