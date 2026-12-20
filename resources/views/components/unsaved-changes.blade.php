@@ -1,3 +1,4 @@
+@props(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
 {{--
     Unsaved-changes guard. Put this once in the layout, near the end of <body> (package pages with
     forms also include it; it renders only once a page). Then add `x-unsaved` to each form or
@@ -16,9 +17,10 @@
 
     It never touches the page's DOM or Livewire state, so polling and background refreshes are
     left alone: a field counts only once the person has changed it.
+
+    Its script carries Vite::cspNonce() when the app sets one; nonce="..." passes another.
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
-@php($nonce = \Illuminate\Support\Facades\Vite::cspNonce())
 @once
 <dialog id="foundation-unsaved-dialog" wire:ignore role="alertdialog" aria-modal="true"
         aria-labelledby="foundation-unsaved-title" aria-describedby="foundation-unsaved-message"

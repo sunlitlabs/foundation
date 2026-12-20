@@ -4,7 +4,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
-- Fixed: under a strict CSP the unsaved-changes guard, the feedback widget and the inline styles of `foundation::layout`, the Admin shell and the invitation claim page were blocked. They now carry `Vite::cspNonce()`. Apps that published these views copy the change.
+- Fixed: under a strict CSP the unsaved-changes guard, the feedback widget (and the screenshot library it loads) and the inline styles of `foundation::layout`, the Admin shell and the invitation claim page were blocked. They now carry `Vite::cspNonce()`; `<x-foundation::unsaved-changes />` and `<x-foundation::feedback />` also take `nonce="..."`. Apps that published these views copy the change.
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
 
 ## v1.37.1 - 2026-12-20
