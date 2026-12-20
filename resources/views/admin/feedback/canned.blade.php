@@ -19,7 +19,7 @@
                         @include('foundation::admin.feedback.partials.canned-fields', ['reply' => $reply])
                         <x-foundation::button>{{ __('Save') }}</x-foundation::button>
                     </form>
-                    <form method="POST" action="{{ route('foundation.admin.feedback.canned.destroy', $reply) }}" class="mt-2" onsubmit="return confirm(@js(__('Delete this saved reply?')))">@csrf @method('DELETE')<button type="submit" class="min-h-11 text-sm text-red-700 underline">{{ __('Delete') }}</button></form>
+                    <form method="POST" action="{{ route('foundation.admin.feedback.canned.destroy', $reply) }}" class="mt-2" data-foundation-confirm="{{ __('Delete this saved reply?') }}">@csrf @method('DELETE')<button type="submit" class="min-h-11 text-sm text-red-700 underline">{{ __('Delete') }}</button></form>
                 </details>
             @empty
                 <p class="px-4 py-6 text-center text-sm text-gray-500 sm:px-6">{{ __('No saved replies yet.') }}</p>

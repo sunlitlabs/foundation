@@ -79,7 +79,7 @@
                                     <x-foundation::button>{{ __('Save') }}</x-foundation::button>
                                 </form>
                             </details>
-                            <form method="POST" action="{{ route('foundation.feedback.destroy', $ticket->number) }}" onsubmit="return confirm(@js(__('Delete this? You will not see it any more.')))">
+                            <form method="POST" action="{{ route('foundation.feedback.destroy', $ticket->number) }}" data-foundation-confirm="{{ __('Delete this? You will not see it any more.') }}">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="inline-flex min-h-11 items-center text-gray-600 underline hover:text-red-700">{{ __('Delete') }}</button>
                             </form>

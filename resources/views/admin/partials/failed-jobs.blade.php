@@ -14,7 +14,7 @@
                     @csrf
                     <x-foundation::button type="submit">{{ __('Retry all') }}</x-foundation::button>
                 </form>
-                <form method="POST" action="{{ route('foundation.admin.failed-jobs.clear') }}" onsubmit="return confirm(@js(__('Delete all failed jobs? They cannot be retried afterwards.')))">
+                <form method="POST" action="{{ route('foundation.admin.failed-jobs.clear') }}" data-foundation-confirm="{{ __('Delete all failed jobs? They cannot be retried afterwards.') }}">
                     @csrf
                     @method('DELETE')
                     <x-foundation::button variant="secondary" type="submit">{{ __('Clear all') }}</x-foundation::button>
@@ -39,7 +39,7 @@
                                 @csrf
                                 <x-foundation::button variant="secondary" type="submit">{{ __('Retry') }}</x-foundation::button>
                             </form>
-                            <form method="POST" action="{{ route('foundation.admin.failed-jobs.destroy', $job['id']) }}" onsubmit="return confirm(@js(__('Delete this failed job? It cannot be retried afterwards.')))">
+                            <form method="POST" action="{{ route('foundation.admin.failed-jobs.destroy', $job['id']) }}" data-foundation-confirm="{{ __('Delete this failed job? It cannot be retried afterwards.') }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="inline-flex min-h-11 items-center px-2 text-sm font-medium text-red-600 hover:text-red-800">{{ __('Delete') }}</button>
