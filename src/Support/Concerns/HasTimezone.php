@@ -14,7 +14,16 @@ trait HasTimezone
     /** A valid IANA id, or null when nothing (or something unusable) is saved. */
     public function timezone(): ?string
     {
-        return Timezone::clean($this->attributes['timezone'] ?? null); // not getAttribute(): a method named timezone() would be tried as a relation
+        return Timezone::clean($this->attributes['timezone'] ?? null); // the stored value, without casts or accessors
+    }
+
+    /**
+     * Without this accessor, `$user->timezone` on a model loaded without the column (just created
+     * without one, or a partial select) is taken for a relation named timezone() and throws.
+     */
+    public function getTimezoneAttribute(?string $value): ?string
+    {
+        return $value;
     }
 
     /** Validates on set: anything but null, '' or an IANA id throws. */

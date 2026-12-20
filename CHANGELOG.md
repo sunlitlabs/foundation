@@ -4,6 +4,13 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+## v1.37.1 - 2026-12-20
+
+- Fixed: reading `$user->timezone` on a `HasTimezone` model loaded without the column (a user just created without one, as at registration, or a partial select) threw `LogicException`; it is now null.
+- Fixed: typing in the search box of `<x-foundation::timezone-setting />` and leaving no longer asks about unsaved changes.
+- README adoption step 6 warns not to pass date-only values to `<x-foundation::time>`.
+- Compatible: `composer update sunlitlabs/foundation`. No migration. Apps that published the setting's view add `data-unsaved-ignore` to its search input.
+
 ## v1.37.0 - 2026-12-19
 
 - **Foundation's own screens show times in the viewer's zone.** Admin (feedback, texting, failed jobs, connected apps), feedback, invitations, access tokens, notifications and connected apps use `<x-foundation::time>` and load `<x-foundation::time-script />` themselves. Relative wording is now foundation's ("about 1 day ago"), and failed jobs no longer show seconds. Emails still give dates in UTC. Apps that published or overrode these views keep their old formatting until they update them.
