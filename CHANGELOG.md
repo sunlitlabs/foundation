@@ -5,6 +5,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 ## Unreleased
 
 - Fixed: under a strict script CSP, deletes and revokes on foundation's screens were sent without asking, the feedback filter and idea sort selects did nothing, and the share link was not selected on focus. The inline `on…` handlers are now `data-foundation-*` attributes, read by a script the package serves at `/foundation/actions.js`. Apps that published these views keep the inline handlers until they update them.
+- `<x-foundation::unsaved-changes />` works without Alpine (it attaches `x-unsaved` elements itself), takes `:nonce` (else uses `Vite::cspNonce()`) for a strict CSP, and README "Unsaved changes" lists the dialog's styling hooks for apps without Tailwind. Apps that attach by hand or add the nonce to the rendered tag can drop that. Apps that published the view keep the old one.
 - Fixed: under a strict CSP the unsaved-changes guard, the feedback widget (and the screenshot library it loads) and the inline styles of `foundation::layout`, the Admin shell and the invitation claim page were blocked. They now carry `Vite::cspNonce()`; `<x-foundation::unsaved-changes />` and `<x-foundation::feedback />` also take `nonce="..."`. Apps that published these views copy the change.
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
 
