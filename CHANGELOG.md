@@ -4,6 +4,8 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
+
 ## v1.37.1 - 2026-12-20
 
 - Fixed: reading `$user->timezone` on a `HasTimezone` model loaded without the column (a user just created without one, as at registration, or a partial select) threw `LogicException`; it is now null.

@@ -12,6 +12,7 @@ class UserTimezoneTest extends TestCase
         $router->get('/login', fn () => 'login')->name('login');
         Route::middleware('web')->get('/_tz', fn () => Timezone::current());
         Route::middleware('web')->get('/_tz-setting', fn () => \Illuminate\Support\Facades\Blade::render('<x-foundation::timezone-setting />'));
+        Route::middleware('web')->get('/_tz-setting-nonce', fn () => \Illuminate\Support\Facades\Blade::render('<x-foundation::timezone-setting :nonce="$nonce" />', ['nonce' => 'abc123']));
     }
 
     protected function defineDatabaseMigrations(): void
@@ -31,6 +32,14 @@ class UserTimezoneTest extends TestCase
     private function withTz(?string $cookie)
     {
         return $cookie === null ? $this : $this->withUnencryptedCookie(Timezone::COOKIE, $cookie);
+    }
+
+    public function test_the_setting_puts_a_passed_nonce_on_its_script(): void
+    {
+        $html = $this->get('/_tz-setting-nonce')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<script  nonce="abc123" >', $html);
+        $this->assertSame(1, substr_count($html, 'nonce='), 'The nonce belongs on the script, not the form.');
     }
 
     public function test_console_is_utc_even_with_a_signed_in_user_and_cookie(): void
