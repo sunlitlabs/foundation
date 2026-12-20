@@ -4,6 +4,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- Fixed: a strict CSP (`default-src 'self'`) blocked inline styles in foundation's views: the standalone pages lost all styling, and the Admin screens lost role indents, scrollbar and checkbox tweaks and `x-cloak`. They now use Tailwind classes and two stylesheets the package serves (`/foundation/page.css`, `/foundation/admin.css`), so no CSP change is needed. Rebuild the app's assets on update so the new classes compile. Apps that published these views keep the inline styles until they update them.
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
 
 ## v1.37.1 - 2026-12-20

@@ -50,6 +50,11 @@ if (config('foundation.notifications.routes')) {
     });
 }
 
+// Same-origin stylesheets for the package's own pages: a strict CSP blocks <style> elements.
+Route::get('foundation/{name}.css', \Sunlit\Foundation\Support\Stylesheet::class)
+    ->whereIn('name', ['page', 'admin'])
+    ->name('foundation.stylesheet');
+
 if (config('foundation.legal.routes')) {
     Route::middleware('web')->group(function () {
         Route::get((string) config('foundation.legal.privacy_path', 'privacy'), [LegalController::class, 'privacy'])->name('foundation.privacy');

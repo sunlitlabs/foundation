@@ -1,0 +1,2 @@
+/* The Admin shell, for apps whose own CSS does not hide x-cloak. */
+[x-cloak] { display: none !important; }
