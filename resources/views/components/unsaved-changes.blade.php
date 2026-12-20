@@ -1,3 +1,5 @@
+@props(['nonce' => null])
+
 {{--
     Unsaved-changes guard. Put this once in the layout, near the end of <body> (package pages with
     forms also include it; it renders only once a page). Then add `x-unsaved` to each form or
@@ -16,28 +18,49 @@
 
     It never touches the page's DOM or Livewire state, so polling and background refreshes are
     left alone: a field counts only once the person has changed it.
+
+    Alpine is optional: without it, [x-unsaved] elements are picked up once the page has loaded.
+    The dialog carries its own styles (no Tailwind needed).
+
+    Strict CSP: pass nonce="..." or set it once with Vite::useCspNonce(). Prefer the latter if the
+    app shows package pages: they include this component themselves, and the first copy wins.
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
 @once
+@php($nonce ??= \Illuminate\Support\Facades\Vite::cspNonce())
+<style @if ($nonce) nonce="{{ $nonce }}" @endif>
+.fu-dialog{box-sizing:border-box;margin:auto;width:calc(100% - 2rem);max-width:24rem;padding:0;border:0;border-radius:1rem;background:#fff;color:#111827;text-align:start;box-shadow:0 25px 50px -12px rgb(0 0 0/.25)}
+.fu-dialog::backdrop{background:rgb(0 0 0/.5)}
+.fu-dialog .fu-body{margin:0;padding:1.25rem}
+.fu-dialog .fu-title{margin:0;font-size:1rem;line-height:1.5rem;font-weight:600;color:inherit}
+.fu-dialog .fu-message{margin:1rem 0 0;font-size:.875rem;line-height:1.25rem;color:#374151}
+.fu-dialog .fu-actions{display:flex;flex-direction:column-reverse;gap:.5rem;margin-top:1rem}
+.fu-dialog .fu-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;margin:0;padding:0 1rem;border:1px solid transparent;border-radius:.375rem;font:inherit;font-size:.875rem;cursor:pointer}
+.fu-dialog .fu-leave{border-color:#fca5a5;background:#fff;color:#b91c1c;font-weight:500}
+.fu-dialog .fu-leave:hover{background:#fef2f2}
+.fu-dialog .fu-stay{background:#111827;color:#fff;font-weight:600}
+.fu-dialog .fu-stay:hover{background:#374151}
+.fu-dialog .fu-button:focus-visible{outline:2px solid #111827;outline-offset:2px}
+.fu-dialog .fu-leave:focus-visible{outline-color:#ef4444}
+@media (min-width:640px){.fu-dialog .fu-actions{flex-direction:row;justify-content:flex-end}}
+</style>
 <dialog id="foundation-unsaved-dialog" wire:ignore role="alertdialog" aria-modal="true"
         aria-labelledby="foundation-unsaved-title" aria-describedby="foundation-unsaved-message"
         data-event="{{ \Sunlit\Foundation\Support\UnsavedChanges::EVENT }}"
         data-message="{{ $wording['message'] }}"
         data-errors="{{ isset($errors) && $errors->any() ? '1' : '' }}"
-        class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-black/50">
-    <form method="dialog" class="space-y-4 px-5 py-5">
-        <h2 id="foundation-unsaved-title" class="text-base font-semibold">{{ $wording['title'] }}</h2>
-        <p id="foundation-unsaved-message" class="text-sm text-gray-700">{{ $wording['message'] }}</p>
-        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="submit" value="leave" data-unsaved-leave
-                    class="inline-flex min-h-11 items-center justify-center rounded-md border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">{{ $wording['leave'] }}</button>
-            <button type="submit" value="stay" autofocus data-unsaved-stay
-                    class="inline-flex min-h-11 items-center justify-center rounded-md bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2">{{ $wording['stay'] }}</button>
+        class="fu-dialog">
+    <form method="dialog" class="fu-body">
+        <h2 id="foundation-unsaved-title" class="fu-title">{{ $wording['title'] }}</h2>
+        <p id="foundation-unsaved-message" class="fu-message">{{ $wording['message'] }}</p>
+        <div class="fu-actions">
+            <button type="submit" value="leave" data-unsaved-leave class="fu-button fu-leave">{{ $wording['leave'] }}</button>
+            <button type="submit" value="stay" autofocus data-unsaved-stay class="fu-button fu-stay">{{ $wording['stay'] }}</button>
         </div>
     </form>
 </dialog>
+<script data-navigate-once @if ($nonce) nonce="{{ $nonce }}" @endif>
 @verbatim
-<script data-navigate-once>
 (function () {
     if (window.FoundationUnsaved) return;
 
@@ -423,6 +446,12 @@
     if (window.Alpine && typeof window.Alpine.directive === 'function') { registerAlpine(window.Alpine); lateAttach(); }
     document.addEventListener('livewire:navigated', function () { setTimeout(lateAttach, 0); });
 
+    // No Alpine: nothing runs the x-unsaved directive, so attach once the whole page is parsed
+    // (deferred scripts, Alpine among them, have run by then). Attaching twice is harmless.
+    function attachWithoutAlpine() { if (! window.Alpine) lateAttach(); }
+    if (document.readyState === 'complete') setTimeout(attachWithoutAlpine, 0);
+    else document.addEventListener('DOMContentLoaded', attachWithoutAlpine);
+
     window.FoundationUnsaved = {
         attach: attach,
         isDirty: isDirty,
@@ -432,6 +461,6 @@
         allowLeave: allowLeave,
     };
 })();
-</script>
 @endverbatim
+</script>
 @endonce

@@ -3,6 +3,7 @@
 namespace Sunlit\Foundation\Tests;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Sunlit\Foundation\Support\Concerns\GuardsUnsavedChanges;
@@ -107,6 +108,35 @@ class UnsavedChangesTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'id="foundation-unsaved-dialog"'));
         $this->assertSame(1, substr_count($html, 'window.FoundationUnsaved ='));
+    }
+
+    public function test_a_passed_nonce_goes_on_the_script_and_the_styles(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes nonce="abc" />');
+
+        $this->assertSame(2, substr_count($html, 'nonce="abc"'));
+        $this->assertMatchesRegularExpression('/<script data-navigate-once\s+nonce="abc"/', $html);
+        $this->assertMatchesRegularExpression('/<style\s+nonce="abc"/', $html);
+    }
+
+    public function test_without_a_passed_nonce_it_uses_the_apps_csp_nonce(): void
+    {
+        $this->assertStringNotContainsString('nonce=', Blade::render('<x-foundation::unsaved-changes />'));
+
+        view()->flushState();
+        Vite::useCspNonce('from-vite');
+
+        $this->assertSame(2, substr_count(Blade::render('<x-foundation::unsaved-changes />'), 'nonce="from-vite"'));
+    }
+
+    public function test_it_needs_neither_alpine_nor_tailwind(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringContainsString('if (! window.Alpine) lateAttach();', $html);
+        $this->assertStringContainsString("addEventListener('DOMContentLoaded', attachWithoutAlpine)", $html);
+        $this->assertStringContainsString('.fu-dialog::backdrop', $html);
+        $this->assertStringContainsString('class="fu-button fu-stay"', $html);
     }
 
     public function test_a_page_that_came_back_with_errors_starts_unsaved(): void
