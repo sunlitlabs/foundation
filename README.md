@@ -532,7 +532,7 @@ When something in a guarded form changed and was not saved, leaving asks "You ha
 It does not ask when nothing changed (typing something and deleting it again counts as nothing), after a save, when a submit is saving that very form, or after a cancel or discard on purpose. It does ask after a failed validation: the input is still unsaved.
 
 1. Put `<x-foundation::unsaved-changes />` once in each layout, near the end of `<body>` (beside `<x-foundation::toasts />`). Alpine is optional. Package pages and the Admin shell include it themselves; it renders once a page.
-   - Strict CSP: pass `:nonce="$nonce"`, and also call `Vite::useCspNonce($nonce)` (it works without a Vite build). Package pages render the component before your layout does, so only the Vite nonce reaches them.
+   - Strict CSP: its script, like `<x-foundation::feedback />`'s, carries `Vite::cspNonce()` when the app sets one; `nonce="..."` passes another. Call `Vite::useCspNonce($nonce)` (it works without a Vite build) rather than only passing the prop: package pages render the component before your layout does, so only the Vite nonce reaches them.
 2. Add `x-unsaved` to each form or editor (and, with Alpine, `x-data` if the element has none). Without Alpine the script attaches them itself: those on the page when it loads, and ones added later when first used (for `data-unsaved-dirty` on one added later, call `window.FoundationUnsaved.attach(el)`). `$unsaved` is Alpine only:
 
    ```blade
