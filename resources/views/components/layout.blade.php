@@ -1,4 +1,5 @@
 @props(['title' => null])
+@php($nonce = \Illuminate\Support\Facades\Vite::cspNonce())
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -6,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
-    <link rel="stylesheet" href="{{ \Sunlit\Foundation\Support\Stylesheet::url('page') }}">
+    <link rel="stylesheet" @if ($nonce) nonce="{{ $nonce }}" @endif href="{{ \Sunlit\Foundation\Support\Stylesheet::url('page') }}">
 </head>
 <body>
 <main>
