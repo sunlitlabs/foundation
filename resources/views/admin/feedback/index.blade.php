@@ -11,7 +11,7 @@
         <x-foundation::flash />
         @error('feedback') <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ $message }}</div> @enderror
 
-        <div class="flex gap-1 overflow-x-auto border-b border-gray-200 text-sm" style="overflow-y:hidden;scrollbar-width:none" role="tablist">
+        <div class="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-gray-200 text-sm" role="tablist">
             @foreach ($views as $key => $definition)
                 <a href="{{ route('foundation.admin.feedback', array_merge($filters, ['view' => $key])) }}" role="tab" aria-selected="{{ $view === $key ? 'true' : 'false' }}" @class(['inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-medium', 'border-gray-900 text-gray-900' => $view === $key, 'border-transparent text-gray-500 hover:text-gray-800' => $view !== $key])>{{ $definition['label'] }}<span class="ml-1.5 text-gray-400">{{ $counts[$key] }}</span></a>
             @endforeach
@@ -20,19 +20,19 @@
         <form method="GET" action="{{ route('foundation.admin.feedback') }}" role="search" class="flex flex-wrap gap-2">
             <input type="hidden" name="view" value="{{ $view }}">
             <x-foundation::input type="search" name="q" :value="$filters['q'] ?? ''" :placeholder="__('Search subject, words or #number')" aria-label="{{ __('Search') }}" class="block min-w-0 flex-1" />
-            <select name="type" aria-label="{{ __('Kind') }}" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select name="type" aria-label="{{ __('Kind') }}" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="">{{ __('All kinds') }}</option>
                 @foreach ($feedback->types() as $key => $type)
                     <option value="{{ $key }}" @selected(($filters['type'] ?? '') === $key)>{{ $feedback->typePlural($key) }}</option>
                 @endforeach
             </select>
-            <select name="priority" aria-label="{{ __('Priority') }}" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select name="priority" aria-label="{{ __('Priority') }}" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="">{{ __('Any priority') }}</option>
                 @foreach ($feedback->priorities() as $key => $label)
                     <option value="{{ $key }}" @selected(($filters['priority'] ?? '') === $key)>{{ __($label) }}</option>
                 @endforeach
             </select>
-            <select name="sort" aria-label="{{ __('Sort') }}" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select name="sort" aria-label="{{ __('Sort') }}" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="">{{ $view === 'needs' ? __('Waiting longest') : __('Latest activity') }}</option>
                 <option value="priority" @selected(($filters['sort'] ?? '') === 'priority')>{{ __('Priority') }}</option>
                 <option value="new" @selected(($filters['sort'] ?? '') === 'new')>{{ __('Newest') }}</option>

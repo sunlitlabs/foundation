@@ -27,7 +27,7 @@
                         <li class="py-4 first:pt-0">
                             <label class="flex items-start gap-3 {{ $unavailable ? 'opacity-60' : 'cursor-pointer' }}">
                                 <input type="checkbox" name="{{ $name }}" value="1" @checked($on && ! $unavailable) @disabled($unavailable)
-                                       class="mt-0.5 h-5 w-5 rounded border-gray-300" style="accent-color: var(--foundation-accent, #111827); color: var(--foundation-accent, #111827)">
+                                       class="mt-0.5 h-5 w-5 rounded border-gray-300 accent-[var(--foundation-accent,#111827)] text-[color:var(--foundation-accent,#111827)]">
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-sm font-medium text-gray-900">{{ $label }}</span>
                                     <span class="block text-sm text-gray-600">{{ $help }}</span>

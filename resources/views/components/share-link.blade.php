@@ -16,8 +16,9 @@
     $body = $text.' '.$url;
     $button = 'inline-flex min-h-11 items-center justify-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50';
 @endphp
+<x-foundation::actions-script />
 <div {{ $attributes->merge(['class' => 'space-y-2']) }} x-data="{ copied: false, qr: false }">
-    <input type="text" readonly value="{{ $url }}" onfocus="this.select()" aria-label="{{ __('Link') }}" class="block w-full rounded-md border-gray-200 bg-gray-50 font-mono text-xs text-gray-700">
+    <input type="text" readonly value="{{ $url }}" data-foundation-select-on-focus aria-label="{{ __('Link') }}" class="block w-full rounded-md border-gray-200 bg-gray-50 font-mono text-xs text-gray-700">
     <div class="flex flex-wrap gap-2">
         <button type="button" class="{{ $button }}"
                 x-on:click="navigator.share ? navigator.share({ text: {{ \Illuminate\Support\Js::from($text) }}, url: {{ \Illuminate\Support\Js::from($url) }} }).catch(() => {}) : (navigator.clipboard?.writeText({{ \Illuminate\Support\Js::from($url) }}), copied = true, setTimeout(() => copied = false, 2000))">

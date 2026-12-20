@@ -92,7 +92,9 @@ class TimeDisplayTest extends TestCase
         $html = Blade::render('<x-foundation::time :value="$at" format="relative" class="text-sm" wire:key="t1" />', ['at' => self::AT]);
 
         $this->assertStringContainsString('class="text-sm" wire:key="t1"><span data-foundation-words>5 minutes ago</span>', $html);
-        $this->assertStringContainsString('user-select:none">, Saturday, December 19, 2026 at 2:30 PM (UTC)</span></time>', $html);
+        $this->assertStringContainsString('<span data-foundation-exact hidden>, Saturday, December 19, 2026 at 2:30 PM (UTC)</span></time>', $html);
+        // A strict CSP blocks style attributes.
+        $this->assertStringNotContainsString('style=', $html);
         $this->assertStringContainsString('title="Saturday, December 19, 2026 at 2:30 PM (UTC)"', $html);
     }
 

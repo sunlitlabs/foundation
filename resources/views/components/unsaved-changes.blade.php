@@ -20,28 +20,13 @@
 
     Alpine is optional: [x-unsaved] elements are attached without it too. The dialog carries its
     own styles (no Tailwind needed); restyle it through the hooks listed in the README ("Unsaved
-    changes"). Its style and script carry Vite::cspNonce() when the app sets one; nonce="..." passes
+    changes"). Its stylesheet (/foundation/unsaved.css) and script carry Vite::cspNonce() when the app sets one; nonce="..." passes
     another. With a strict CSP call Vite::useCspNonce(), so that package pages, which include this
     themselves (and so render it first), get it too.
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
 @once
-<style @if ($nonce) nonce="{{ $nonce }}" @endif>
-.fu-dialog{box-sizing:border-box;margin:auto;width:calc(100% - 2rem);max-width:24rem;padding:0;border:0;border-radius:1rem;background:#fff;color:#111827;text-align:start;box-shadow:0 25px 50px -12px rgb(0 0 0/.25)}
-.fu-dialog::backdrop{background:rgb(0 0 0/.5)}
-.fu-dialog .fu-body{margin:0;padding:1.25rem}
-.fu-dialog .fu-title{margin:0;font-size:1rem;line-height:1.5rem;font-weight:600;color:inherit}
-.fu-dialog .fu-message{margin:1rem 0 0;font-size:.875rem;line-height:1.25rem;color:#374151}
-.fu-dialog .fu-actions{display:flex;flex-direction:column-reverse;gap:.5rem;margin-top:1rem}
-.fu-dialog .fu-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;margin:0;padding:0 1rem;border:1px solid transparent;border-radius:.375rem;font:inherit;font-size:.875rem;cursor:pointer}
-.fu-dialog .fu-leave{border-color:#fca5a5;background:#fff;color:#b91c1c;font-weight:500}
-.fu-dialog .fu-leave:hover{background:#fef2f2}
-.fu-dialog .fu-stay{background:#111827;color:#fff;font-weight:600}
-.fu-dialog .fu-stay:hover{background:#374151}
-.fu-dialog .fu-button:focus-visible{outline:2px solid #111827;outline-offset:2px}
-.fu-dialog .fu-leave:focus-visible{outline-color:#ef4444}
-@media (min-width:640px){.fu-dialog .fu-actions{flex-direction:row;justify-content:flex-end}}
-</style>
+<link rel="stylesheet" href="{{ \Sunlit\Foundation\Support\Stylesheet::url('unsaved') }}" @if ($nonce) nonce="{{ $nonce }}" @endif>
 <dialog id="foundation-unsaved-dialog" wire:ignore role="alertdialog" aria-modal="true"
         aria-labelledby="foundation-unsaved-title" aria-describedby="foundation-unsaved-message"
         data-event="{{ \Sunlit\Foundation\Support\UnsavedChanges::EVENT }}"

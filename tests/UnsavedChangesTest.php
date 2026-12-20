@@ -143,7 +143,7 @@ class UnsavedChangesTest extends TestCase
 
         $this->assertSame(2, substr_count($html, 'nonce="abc"'));
         $this->assertMatchesRegularExpression('/<script data-navigate-once\s+nonce="abc"/', $html);
-        $this->assertMatchesRegularExpression('/<style\s+nonce="abc"/', $html);
+        $this->assertMatchesRegularExpression('/<link rel="stylesheet" href="\/foundation\/unsaved\.css\?v=\w+"\s+nonce="abc"/', $html);
     }
 
     public function test_without_a_passed_nonce_it_uses_the_apps_csp_nonce(): void
@@ -162,7 +162,8 @@ class UnsavedChangesTest extends TestCase
 
         $this->assertStringContainsString("addEventListener('DOMContentLoaded', attachAll)", $html);
         $this->assertStringContainsString('<div data-unsaved-actions', $html);
-        $this->assertStringContainsString('.fu-dialog::backdrop', $html);
+        $this->assertStringContainsString('href="/foundation/unsaved.css?v=', $html);
+        $this->assertStringContainsString('.fu-dialog::backdrop', $this->get('/foundation/unsaved.css')->assertOk()->getContent());
         $this->assertStringContainsString('class="fu-button fu-stay"', $html);
     }
 
