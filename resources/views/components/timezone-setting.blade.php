@@ -22,7 +22,7 @@
 
     <label for="{{ $id }}" class="block text-sm font-medium text-gray-700">{{ __('Time zone') }}</label>
 
-    <input type="search" id="{{ $id }}-search" hidden data-timezone-search autocomplete="off"
+    <input type="search" id="{{ $id }}-search" hidden data-timezone-search data-unsaved-ignore autocomplete="off"
            class="mt-1 block w-full rounded-md border-gray-300 text-sm"
            placeholder="{{ __('Search time zones') }}" aria-label="{{ __('Search time zones') }}" aria-controls="{{ $id }}">
 
