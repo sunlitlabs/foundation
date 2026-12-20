@@ -450,7 +450,7 @@ Display is per viewer: a saved setting, else the browser's zone ([Showing times 
 3. Add `Sunlit\Foundation\Support\Concerns\HasTimezone` to the User model.
 4. Put `<x-foundation::time-script />` at the end of `<body>` in **every** layout, guest layouts included. It includes `<x-foundation::timezone-detect />`; use that one alone only in a layout that shows no `<x-foundation::time>`. There is no middleware to register: the package adds `DetectTimezone` to the `web` group.
 5. Put `<x-foundation::timezone-setting />` on the settings or profile page. It needs Alpine, and the app must not have its own `PUT /timezone` route (else set `foundation.timezone.path`).
-6. Replace hand-formatted dates and `diffForHumans()` in views with `<x-foundation::time :value="$at" />` (`format="date|time|datetime|relative"`). In mail, queued work and other non-HTML text use `Support\Time`, which is UTC outside a web request, so say "UTC" there.
+6. Replace hand-formatted dates and `diffForHumans()` in views with `<x-foundation::time :value="$at" />` (`format="date|time|datetime|relative"`). In mail, queued work and other non-HTML text use `Support\Time`, which is UTC outside a web request, so say "UTC" there. Leave date-only values (`date` casts, such as a due date) out of this: they are midnight UTC, so converting them shows the previous day west of UTC.
 7. Treat typed times as the viewer's: parse form input in `Timezone::current()` and convert to UTC before saving, and convert back when filling the field.
 8. Rebuild the front end so Tailwind picks up the setting's classes.
 9. Set `app.timezone` to `UTC`. An app that already stores local times converts them in the same release (below), then runs `php artisan foundation:doctor`.

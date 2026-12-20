@@ -96,6 +96,28 @@ class UserTimezoneTest extends TestCase
         $user->timezone = 'Mars/Base';
     }
 
+    public function test_reading_the_attribute_when_the_column_was_not_loaded_gives_null(): void
+    {
+        $created = User::create(['name' => 'New', 'email' => 'new@example.com', 'password' => 'x']);
+        $partial = User::query()->select('id')->find($created->id);
+
+        foreach ([new User, $created, $partial] as $user) {
+            $this->assertNull($user->timezone);
+            $this->assertNull($user->timezone());
+        }
+
+        $this->assertSame('Asia/Tokyo', $this->makeUser(['timezone' => 'Asia/Tokyo'])->fresh()->timezone);
+    }
+
+    public function test_the_search_box_does_not_count_as_an_unsaved_change(): void
+    {
+        $this->actingAs($this->makeUser());
+
+        $html = $this->get('/_tz-setting')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<input type="search"[^>]*\sdata-unsaved-ignore[\s>]/', $html);
+    }
+
     public function test_choices_are_grouped_and_include_utc(): void
     {
         $this->assertContains('America/Chicago', Timezone::grouped()['America']);
