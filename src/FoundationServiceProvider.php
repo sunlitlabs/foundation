@@ -106,8 +106,12 @@ class FoundationServiceProvider extends ServiceProvider
         $this->callAfterResolving(\Illuminate\Contracts\Http\Kernel::class, function ($kernel): void {
             if (method_exists($kernel, 'appendMiddlewareToGroup') && isset($kernel->getMiddlewareGroups()['web'])) {
                 $kernel->appendMiddlewareToGroup('web', \Sunlit\Foundation\Http\Middleware\MarkOpenedNotifications::class);
+                $kernel->appendMiddlewareToGroup('web', \Sunlit\Foundation\Http\Middleware\DetectTimezone::class);
             }
         });
+
+        // The browser sets foundation_tz from JS, so it is plain text, not encrypted.
+        \Illuminate\Cookie\Middleware\EncryptCookies::except(\Sunlit\Foundation\Support\Timezone::COOKIE);
 
         \Sunlit\Foundation\Settings\SystemSetup::registerDefaults();
         $this->app->booted(fn () => \Sunlit\Foundation\Settings\SystemSetup::apply());
@@ -138,6 +142,11 @@ class FoundationServiceProvider extends ServiceProvider
         }
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', 'foundation');
         $this->loadRoutesFrom(__DIR__.'/../routes/foundation.php');
+
+        // @foundationTime($at, 'datetime', $zone): the same element as <x-foundation::time>.
+        if (! array_key_exists('foundationTime', Blade::getCustomDirectives())) {
+            Blade::directive('foundationTime', fn ($expression) => "<?php echo \\Sunlit\\Foundation\\Support\\Time::html({$expression}); ?>");
+        }
 
         $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule): void {
             $schedule->command('foundation:feedback-tidy')->dailyAt('03:30')->withoutOverlapping()->runInBackground()
@@ -173,7 +182,9 @@ class FoundationServiceProvider extends ServiceProvider
             $this->publishes([__DIR__.'/../stubs/migrations/add_phone_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_phone_to_users_table.php')], 'foundation-sms-user-migrations');
             $this->publishes([__DIR__.'/../stubs/migrations/add_notification_preferences_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_notification_preferences_to_users_table.php')], 'foundation-push-migrations');
             $this->publishes([__DIR__.'/../stubs/migrations/add_is_admin_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_is_admin_to_users_table.php')], 'foundation-admin-migrations');
+            $this->publishes([__DIR__.'/../stubs/migrations/add_timezone_to_users_table.php.stub' => database_path('migrations/'.date('Y_m_d_His').'_add_timezone_to_users_table.php')], 'foundation-timezone-migrations');
             $this->publishes([__DIR__.'/../resources/views' => resource_path('views/vendor/foundation')], 'foundation-views');
+            $this->publishes([__DIR__.'/../resources/assets/foundation-time.js' => public_path('vendor/foundation/foundation-time.js')], 'foundation-assets');
 
             $this->commands([SyncCommand::class, InstallCommand::class, DoctorCommand::class, \Sunlit\Foundation\Console\AdminCommand::class, \Sunlit\Foundation\Console\SwitchboardCommand::class, \Sunlit\Foundation\Console\FeedbackTidyCommand::class]);
         }

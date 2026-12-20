@@ -50,7 +50,7 @@ final class RecentErrors
             'where' => basename($e->getFile()).':'.$e->getLine(),
             'page' => Diagnostics::url('/'.ltrim(request()->path(), '/')),
             'method' => request()->method(),
-            'at' => now()->toIso8601String(),
+            'at' => \Sunlit\Foundation\Support\Utc::iso(now()),
         ];
 
         Cache::put($key, array_slice($errors, -self::KEEP), now()->addMinutes(self::MINUTES));

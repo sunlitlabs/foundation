@@ -78,7 +78,7 @@
                         <p class="text-xs text-gray-500">
                             {{ in_array($writeAbility, (array) $token->abilities, true) || in_array('*', (array) $token->abilities, true) ? __('Read and write') : __('Read only') }}
                             @if (in_array('system', (array) $token->abilities, true)) &middot; {{ __('System access') }} @endif
-                            &middot; {{ $token->last_used_at ? __('Last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('Never used') }}
+                            &middot; {{ $token->last_used_at ? \Sunlit\Foundation\Support\Time::sentence(__('Last used :when'), $token->last_used_at, 'relative') : __('Never used') }}
                         </p>
                     </div>
                     <form method="POST" action="{{ route('foundation.access-tokens.destroy', $token->getKey()) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Revoke this token?')) }})">
@@ -91,6 +91,9 @@
         </ul>
     @endif
 </section>
+@once('foundation-time-script')
+<x-foundation::time-script :nonce="\Illuminate\Support\Facades\Vite::cspNonce()" />
+@endonce
 @endif
 
 <x-foundation::unsaved-changes />

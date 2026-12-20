@@ -34,8 +34,8 @@ class ListInvitations extends SystemTool
                 'name' => $invitation->name,
                 'email' => $invitation->email,
                 'phone' => $invitation->phone,
-                'made' => $invitation->created_at?->toIso8601String(),
-                'expires' => $invitation->expires_at?->toIso8601String(),
+                'made' => \Sunlit\Foundation\Support\Utc::iso($invitation->created_at),
+                'expires' => \Sunlit\Foundation\Support\Utc::iso($invitation->expires_at),
             ])->all()]);
     }
 }

@@ -145,7 +145,7 @@ class SwitchboardProvider implements HandlesInboundEvents, SmsProvider, TracksCo
     public function consentConfirmed(SmsConsent $consent, string $via): void
     {
         $this->client->confirmConsent($consent->phone, $via, [
-            'confirmed_at' => now()->toIso8601String(),
+            'confirmed_at' => \Sunlit\Foundation\Support\Utc::iso(now()),
             'ip' => request()?->ip(),
             'user_agent' => request()?->userAgent(),
         ]);

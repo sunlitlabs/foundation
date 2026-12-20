@@ -28,5 +28,8 @@
     <header><a href="{{ url('/') }}">{{ config('app.name') }}</a></header>
     {{ $slot }}
 </main>
+@once('foundation-time-script')
+<x-foundation::time-script :nonce="\Illuminate\Support\Facades\Vite::cspNonce()" />
+@endonce
 </body>
 </html>

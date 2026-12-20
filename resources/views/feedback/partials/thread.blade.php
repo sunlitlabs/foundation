@@ -9,7 +9,7 @@
             @continue(! $staff && ! \Sunlit\Foundation\Feedback\Timeline::visibleToPerson($message))
             <li class="flex items-center gap-3 text-xs text-gray-500" wire:key="m{{ $message->id }}">
                 <span class="h-px flex-1 bg-gray-200"></span>
-                <span class="text-center">{{ \Sunlit\Foundation\Feedback\Timeline::describe($message) }} · <time datetime="{{ $message->created_at->toIso8601String() }}" title="{{ $message->created_at->toDayDateTimeString() }}">{{ $message->created_at->diffForHumans() }}</time></span>
+                <span class="text-center">{{ \Sunlit\Foundation\Feedback\Timeline::describe($message) }} · <x-foundation::time :value="$message->created_at" format="relative" /></span>
                 <span class="h-px flex-1 bg-gray-200"></span>
             </li>
         @else
@@ -28,9 +28,9 @@
                     @elseif ($message->is_staff)
                         <span class="rounded bg-indigo-100 px-1.5 py-0.5 font-medium text-indigo-800">{{ __('Team') }}</span>
                     @endif
-                    <time datetime="{{ $message->created_at->toIso8601String() }}" title="{{ $message->created_at->toDayDateTimeString() }}">{{ $message->created_at->diffForHumans() }}</time>
+                    <x-foundation::time :value="$message->created_at" format="relative" />
                     @if ($message->edited_at)
-                        <span title="{{ $message->edited_at->toDayDateTimeString() }}">· {{ __('edited') }}</span>
+                        <span title="{{ \Sunlit\Foundation\Support\Time::title($message->edited_at) }}">· {{ __('edited') }}</span>
                     @endif
                     @if ($message->trashed())
                         <span class="rounded bg-red-100 px-1.5 py-0.5 font-medium text-red-800">{{ __('Deleted') }}</span>

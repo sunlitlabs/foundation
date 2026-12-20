@@ -45,7 +45,7 @@
                     <dt class="text-gray-500">{{ __('Last call from the text service') }}</dt>
                     <dd class="mt-1 text-gray-900">
                         @if ($last)
-                            <time datetime="{{ $last['at']->toIso8601String() }}" title="{{ $last['at']->toDayDateTimeString() }}">{{ $last['at']->diffForHumans() }}</time>
+                            <x-foundation::time :value="$last['at']" format="relative" />
                             <span class="text-gray-500">· {{ $last['kind'] === 'text' ? __('a reply') : __('a change to someone\'s consent') }}</span>
                         @else
                             <span class="text-gray-600">{{ __('Nothing has arrived yet. Reply TEST to a test text below to check.') }}</span>
@@ -90,7 +90,7 @@
                             <p class="mt-1 text-gray-600">
                                 @if ($consent?->isConfirmed())
                                     <x-foundation::badge tone="brand">{{ __('Agreed') }}</x-foundation::badge>
-                                    {{ __('confirmed :date', ['date' => $consent->confirmed_at?->toFormattedDateString()]) }}
+                                    {{ \Sunlit\Foundation\Support\Time::sentence(__('confirmed :date'), $consent->confirmed_at, 'date') }}
                                 @elseif ($consent?->isPending())
                                     <x-foundation::badge tone="warning">{{ __('Waiting for YES') }}</x-foundation::badge>
                                     {{ __('Ask the owner to reply YES to the text, or tap its link.') }}

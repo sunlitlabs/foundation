@@ -26,7 +26,7 @@
                 <li class="flex items-center justify-between gap-4 py-3">
                     <div class="min-w-0">
                         <p class="truncate text-sm font-medium text-gray-900">{{ $connection->client_name }}</p>
-                        <p class="text-xs text-gray-500">{{ __('Connected :when', ['when' => \Illuminate\Support\Carbon::parse($connection->authorized_at)->diffForHumans()]) }}</p>
+                        <p class="text-xs text-gray-500">{{ \Sunlit\Foundation\Support\Time::sentence(__('Connected :when'), \Illuminate\Support\Carbon::parse($connection->authorized_at), 'relative') }}</p>
                     </div>
                     <form method="POST" action="{{ route('foundation.connected-apps.destroy', $connection->client_id) }}">
                         @csrf
@@ -38,4 +38,7 @@
         </ul>
     @endif
 </section>
+@once('foundation-time-script')
+<x-foundation::time-script :nonce="\Illuminate\Support\Facades\Vite::cspNonce()" />
+@endonce
 @endif

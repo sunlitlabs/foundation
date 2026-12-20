@@ -5,3 +5,7 @@
 <div {{ $attributes->merge(['class' => (string) config('foundation.ui.page_class', 'mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8')]) }}>
     {{ $slot }}
 </div>
+{{-- After the content, for the times in it. Harmless if the app's layout loads it too. --}}
+@once('foundation-time-script')
+<x-foundation::time-script :nonce="\Illuminate\Support\Facades\Vite::cspNonce()" />
+@endonce

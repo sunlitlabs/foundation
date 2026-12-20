@@ -20,6 +20,8 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Registration** | the `RegistrationMode` enum (open / approval / invite / closed; defaults to invite only), `Registration` (site name, sign-up mode, `open()`, `approvalRequired()`), the `HasApproval` trait and the Admin → Site page (see [Site name, sign-up and approval](#site-name-sign-up-and-approval)) |
 | **HTTP** | the `foundation.headers` middleware (CSP, frame, referrer, nosniff) and `Foundation::trustProxies()` reading `TRUSTED_PROXIES` |
 | **QR codes** | `Support\QrCode::svg($url)` |
+| **Times and timezones** | UTC for storage and exchange (`Support\Utc::iso()`, a doctor check), `Support\Timezone::current()`, the `HasTimezone` trait, `<x-foundation::time>` and `@foundationTime` (`Support\Time`) with `<x-foundation::time-script />`, `<x-foundation::timezone-detect />`, `<x-foundation::timezone-setting />` (see [Times and timezones](#times-and-timezones)) |
+| **Relative time** | `Support\RelativeTime::describe()` and `FoundationTime.relative()`: "5 minutes ago", the same words in PHP and the browser (see [Relative time](#relative-time-5-minutes-ago)) |
 | **Toasts** | `<x-foundation::toasts />` once in the layout, `SendsToasts` for Livewire (`$this->toast('Saved.')`) and `Toast::flash()` before a redirect (see [Toasts](#toasts)) |
 | **Unsaved changes** | `<x-foundation::unsaved-changes />` once in the layout, `x-unsaved` on each form or editor, `GuardsUnsavedChanges` (`$this->markSaved()`) for Livewire: leaving with unsaved input asks first (see [Unsaved changes](#unsaved-changes)) |
 | **Join codes and invites** | `HasJoinCode` for tenants, `Invitations\JoinCode`, `Invitations\PendingInvite` (an invite that waits through sign-up), `<x-foundation::invite-card>` (see [Join codes and invites](#join-codes-and-invites)) |
@@ -434,6 +436,89 @@ Short messages that pop up, say what happened ("Bought a rope.", "Could not save
    - From JavaScript: `window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Saved.', tone: 'success' } }))`.
 
 Tones are `success` (the default), `error`, `warning` and `info`. Errors stay twice as long and are announced as alerts; hovering or focusing a toast pauses it. The style is neutral (dark, with a coloured icon), so it suits any app.
+
+## Times and timezones
+
+**UTC is the one standard for stored and exchanged times.** `config('app.timezone')` is `UTC` (set `APP_TIMEZONE=UTC` or leave the Laravel default), the Docker stub sets `TZ` to `UTC`, and every `datetime`/`timestamp` column, cache value, queue payload and log line holds UTC. Times in JSON, API and MCP output are ISO 8601 with `Z` (`2026-12-19T14:30:00Z`, from `Support\Utc::iso()`), and the feedback CSV export uses the same. Convert to a person's zone only when displaying; never store a local time, and never call `date_default_timezone_set()` for a user (it changes the whole process). `foundation:doctor` warns ("Time zone is UTC") when `app.timezone` is not UTC.
+
+Display is per viewer: a saved setting, else the browser's zone ([Showing times in the viewer's zone](#showing-times-in-the-viewers-zone)), one time element ([Showing a time](#showing-a-time)) and one wording for "5 minutes ago" ([Relative time](#relative-time-5-minutes-ago)).
+
+**Adopting it in an app** (details in the sections below):
+
+1. `composer update sunlitlabs/foundation`.
+2. `php artisan vendor:publish --tag=foundation-timezone-migrations`, then `php artisan migrate` (adds `users.timezone`). Publish once, and commit the migration.
+3. Add `Sunlit\Foundation\Support\Concerns\HasTimezone` to the User model.
+4. Put `<x-foundation::time-script />` at the end of `<body>` in **every** layout, guest layouts included. It includes `<x-foundation::timezone-detect />`; use that one alone only in a layout that shows no `<x-foundation::time>`. There is no middleware to register: the package adds `DetectTimezone` to the `web` group.
+5. Put `<x-foundation::timezone-setting />` on the settings or profile page. It needs Alpine, and the app must not have its own `PUT /timezone` route (else set `foundation.timezone.path`).
+6. Replace hand-formatted dates and `diffForHumans()` in views with `<x-foundation::time :value="$at" />` (`format="date|time|datetime|relative"`). In mail, queued work and other non-HTML text use `Support\Time`, which is UTC outside a web request, so say "UTC" there.
+7. Treat typed times as the viewer's: parse form input in `Timezone::current()` and convert to UTC before saving, and convert back when filling the field.
+8. Rebuild the front end so Tailwind picks up the setting's classes.
+9. Set `app.timezone` to `UTC`. An app that already stores local times converts them in the same release (below), then runs `php artisan foundation:doctor`.
+
+The package's own screens (Admin, feedback, invitations, tokens, notifications) already show times this way; step 6 is only for your own views and any foundation views you published or overrode.
+
+**An app that already stores local times migrates once, per app (not here):**
+
+1. Write a migration that converts each existing time column: read the value as the old zone and write it back as UTC, e.g. `Carbon::parse($value, 'America/Chicago')->utc()` per row (or `CONVERT_TZ(col, 'America/Chicago', 'UTC')` in MySQL), covering `created_at`/`updated_at` too. Run it once.
+2. In the same release set `app.timezone` to `UTC`.
+3. MySQL: set the session zone to UTC (`'timezone' => '+00:00'` on the connection in `config/database.php`) so `TIMESTAMP` columns read and write consistently.
+4. Deploy the migration and the config change together; run `foundation:doctor`.
+
+### Showing times in the viewer's zone
+
+Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::current()` answers "what zone is this viewer in?": the signed-in user's saved zone, else the zone their browser reported, else `UTC`. Console commands, queues and mail (anything outside a web request) are always `UTC`. Work that runs inside a request (a mailable or notification for another person, a job on the `sync` queue) is not: wrap it in `Timezone::utc(fn () => ...)` to force `UTC` there. `Timezone::show($time)` returns a time converted to it.
+
+1. `php artisan vendor:publish --tag=foundation-timezone-migrations` and migrate: a nullable `timezone` string on `users` (null = "Use my browser's setting").
+2. `use Sunlit\Foundation\Support\Concerns\HasTimezone;` on the User model. `$user->timezone()` returns a valid IANA id or null; setting `$user->timezone = 'Mars/Base'` throws, and `''` becomes null.
+3. Put `<x-foundation::timezone-detect />` once in the layout. A tiny script (`Intl.DateTimeFormat().resolvedOptions().timeZone`) sets the `foundation_tz` cookie (SameSite=Lax, 1 year). The `DetectTimezone` middleware (added to the `web` group) checks it against the IANA list (legacy names such as `Asia/Calcutta` map to their canonical id; abbreviations like `EST` and offsets like `+05:00` are ignored), and exempts the cookie from encryption. It works signed out once the cookie exists; the very first request has no cookie and shows UTC. Pass `nonce="..."` to the component's script via `$nonce` if the app uses a CSP nonce.
+4. On the settings page add `<x-foundation::timezone-setting />`: a labelled select ("Use my browser's setting", "UTC", then every zone grouped by region with its offset) that works without JS (a search box appears with JS), and a line saying the zone in effect, its offset and where it came from. It saves through `PUT /timezone` (`foundation.timezone.update`, `web` + `auth`; change the path with `foundation.timezone.path`) or to `action="..."`.
+
+#### Showing a time
+
+Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layout (it includes `timezone-detect`, so nothing else is needed for the cookie; `nonce="..."` for a CSP nonce). It inlines its own script: nothing to publish or build. Foundation's own screens (the Admin shell, `<x-foundation::page>`, `foundation::layout`, the access tokens and connected apps sections) show times this way and load the script themselves; your layouts need it for your own times, and having both is harmless. Then:
+
+```blade
+<x-foundation::time :value="$post->created_at" />                    {{-- Dec 19, 2026, 2:30 PM --}}
+<x-foundation::time :value="$post->created_at" format="date" />      {{-- Dec 19, 2026 --}}
+<x-foundation::time :value="$post->created_at" format="time" />      {{-- 2:30 PM --}}
+<x-foundation::time :value="$post->created_at" format="relative" />  {{-- 5 minutes ago --}}
+<x-foundation::time :value="$post->sent_at">Not sent yet</x-foundation::time>
+@foundationTime($post->created_at, 'datetime')
+```
+
+Each is `<time datetime="2026-12-19T14:30:00Z" title="Saturday, December 19, 2026 at 3:30 PM (UTC+01:00)">…</time>`. A null value renders nothing (the component's slot, if given). `zone="Asia/Tokyo"` (third argument of the directive) shows that zone to everyone. In PHP, `Support\Time::date()`, `time()`, `dateTime()` and `title()` take `($when, $zone = null)` and return null for null; a string without a zone is read as UTC. English only.
+
+- **No flash.** The server renders in the zone it knows: the saved setting, else the cookie, else UTC. People without a saved zone get `data-foundation-zone="browser"` on the element, and the script at the end of the body rewrites it in the browser's zone while the page is still being parsed, so a first visit (no cookie yet) or a stale cookie (travel) does not show the wrong time. The same script sets the cookie, so from the next request server and browser agree. That is why it goes after the content and not in a deferred bundle.
+- **Relative times stay current** without asking the server: every 30 s under an hour old, every minute under a day, then hourly; no timer while the tab is hidden. The exact time is in `title` and also in visually hidden text, so it does not need a hover.
+- The script reapplies after `wire:navigate` and Livewire updates (a `MutationObserver`), writes only inside its own `<time>` elements (not inside `contenteditable`) and fires no input events, so `x-unsaved` forms never look changed.
+- `tests/fixtures/time-format.json` holds the PHP and JS formats to the same text; change both files and the fixture together.
+
+**Browser mode is not written to the user.** Choosing "Use my browser's setting" keeps `timezone` null and the browser's cookie is the memory, so travelling or a new laptop just works and nothing is saved that the person did not choose. (Copying the detected zone into the user would freeze it at the first visit.) Anyone who wants a fixed zone picks one.
+
+## Relative time ("5 minutes ago")
+
+`Sunlit\Foundation\Support\RelativeTime::describe($when, $now = null)` describes a moment in words relative to now, past and future. `$when` and `$now` take a Carbon/DateTime, a parseable string or a Unix timestamp (seconds); `$now` defaults to the current time. The browser twin is `window.FoundationTime.relative(date, now)` (Date, ISO string or milliseconds), shipped as `resources/assets/foundation-time.js`; publish it with `php artisan vendor:publish --tag=foundation-assets` (to `public/vendor/foundation/foundation-time.js`) and load it with a `<script>`. Both give identical output. English only; the wording sits in one `WORDS` table in each file. No timezone logic: only the gap between two moments matters. In Blade, use `format="relative"` (see "Showing a time"), which needs no publishing.
+
+d is the whole seconds between the two moments (sub-second parts dropped). Past reads "… ago", future "in …".
+
+| d | Words | N |
+|---|---|---|
+| 0-44 s | just now (both directions) | |
+| 45-89 s | a minute ago / in a minute | |
+| 90 s - 44 min 59 s | N minutes | round(d/60), half up: 2-45 |
+| 45-89 min | about an hour | |
+| 90 min - 21 h 59 min | about N hours | round(d/3600), half up: 2-22 |
+| 22-47 h | about 1 day | |
+| 2-6 days | about N days | floor(d/1 day) |
+| 7-13 days | about 1 week | |
+| 14-29 days | about N weeks | floor(d/7 days): 2-4 |
+| 30-59 days | about 1 month | |
+| 60-364 days | about N months | floor(d/30 days), at most 11 |
+| 365 days and over | over a year | |
+
+Minutes and hours round to the nearest (1 h 40 reads "about 2 hours"); from days up the number truncates, so a thing is never described as older or further off than it is. A month is 30 days and a year 365: calendar-exact months are not worth a PHP/JS mismatch risk for a vague phrase. Integer maths only, so the two cannot round differently.
+
+**Keeping PHP and JS identical:** `tests/fixtures/relative-time.json` lists moments around every boundary (both directions) with the expected words. PHPUnit checks the PHP side against it, and runs the JS side too when `node` is installed. By hand: `node tests/fixtures/relative-time.test.js`. Change a threshold in `RelativeTime.php`, `foundation-time.js`, this table and the fixture together.
 
 ## Unsaved changes
 

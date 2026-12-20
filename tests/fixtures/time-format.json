@@ -1,0 +1,19 @@
+[
+  {"at": "2026-12-19T14:30:00Z", "zone": "UTC", "date": "Dec 19, 2026", "time": "2:30 PM", "datetime": "Dec 19, 2026, 2:30 PM", "title": "Saturday, December 19, 2026 at 2:30 PM (UTC)"},
+  {"at": "2026-12-19T14:30:00Z", "zone": "Europe/Paris", "date": "Dec 19, 2026", "time": "3:30 PM", "datetime": "Dec 19, 2026, 3:30 PM", "title": "Saturday, December 19, 2026 at 3:30 PM (UTC+01:00)"},
+  {"at": "2026-12-19T14:30:00Z", "zone": "America/New_York", "date": "Dec 19, 2026", "time": "9:30 AM", "datetime": "Dec 19, 2026, 9:30 AM", "title": "Saturday, December 19, 2026 at 9:30 AM (UTC-05:00)"},
+  {"at": "2026-12-31T23:30:00Z", "zone": "Asia/Kolkata", "date": "Jan 1, 2027", "time": "5:00 AM", "datetime": "Jan 1, 2027, 5:00 AM", "title": "Friday, January 1, 2027 at 5:00 AM (UTC+05:30)"},
+  {"at": "2027-01-01T03:00:00Z", "zone": "America/Los_Angeles", "date": "Dec 31, 2026", "time": "7:00 PM", "datetime": "Dec 31, 2026, 7:00 PM", "title": "Thursday, December 31, 2026 at 7:00 PM (UTC-08:00)"},
+  {"at": "2026-12-19T00:00:00Z", "zone": "UTC", "date": "Dec 19, 2026", "time": "12:00 AM", "datetime": "Dec 19, 2026, 12:00 AM", "title": "Saturday, December 19, 2026 at 12:00 AM (UTC)"},
+  {"at": "2026-12-19T12:00:00Z", "zone": "UTC", "date": "Dec 19, 2026", "time": "12:00 PM", "datetime": "Dec 19, 2026, 12:00 PM", "title": "Saturday, December 19, 2026 at 12:00 PM (UTC)"},
+  {"at": "2026-03-08T06:59:59Z", "zone": "America/New_York", "date": "Mar 8, 2026", "time": "1:59 AM", "datetime": "Mar 8, 2026, 1:59 AM", "title": "Sunday, March 8, 2026 at 1:59 AM (UTC-05:00)"},
+  {"at": "2026-03-08T07:00:00Z", "zone": "America/New_York", "date": "Mar 8, 2026", "time": "3:00 AM", "datetime": "Mar 8, 2026, 3:00 AM", "title": "Sunday, March 8, 2026 at 3:00 AM (UTC-04:00)"},
+  {"at": "2026-11-01T05:30:00Z", "zone": "America/New_York", "date": "Nov 1, 2026", "time": "1:30 AM", "datetime": "Nov 1, 2026, 1:30 AM", "title": "Sunday, November 1, 2026 at 1:30 AM (UTC-04:00)"},
+  {"at": "2026-11-01T06:30:00Z", "zone": "America/New_York", "date": "Nov 1, 2026", "time": "1:30 AM", "datetime": "Nov 1, 2026, 1:30 AM", "title": "Sunday, November 1, 2026 at 1:30 AM (UTC-05:00)"},
+  {"at": "2026-03-29T00:59:59Z", "zone": "Europe/London", "date": "Mar 29, 2026", "time": "12:59 AM", "datetime": "Mar 29, 2026, 12:59 AM", "title": "Sunday, March 29, 2026 at 12:59 AM (UTC)"},
+  {"at": "2026-03-29T01:00:00Z", "zone": "Europe/London", "date": "Mar 29, 2026", "time": "2:00 AM", "datetime": "Mar 29, 2026, 2:00 AM", "title": "Sunday, March 29, 2026 at 2:00 AM (UTC+01:00)"},
+  {"at": "2026-10-03T15:30:00Z", "zone": "Australia/Lord_Howe", "date": "Oct 4, 2026", "time": "2:30 AM", "datetime": "Oct 4, 2026, 2:30 AM", "title": "Sunday, October 4, 2026 at 2:30 AM (UTC+11:00)"},
+  {"at": "2026-06-01T00:00:00Z", "zone": "Asia/Kathmandu", "date": "Jun 1, 2026", "time": "5:45 AM", "datetime": "Jun 1, 2026, 5:45 AM", "title": "Monday, June 1, 2026 at 5:45 AM (UTC+05:45)"},
+  {"at": "2026-12-19T14:30:00Z", "zone": "America/St_Johns", "date": "Dec 19, 2026", "time": "11:00 AM", "datetime": "Dec 19, 2026, 11:00 AM", "title": "Saturday, December 19, 2026 at 11:00 AM (UTC-03:30)"},
+  {"at": "2026-12-19T14:30:00Z", "zone": "Pacific/Kiritimati", "date": "Dec 20, 2026", "time": "4:30 AM", "datetime": "Dec 20, 2026, 4:30 AM", "title": "Sunday, December 20, 2026 at 4:30 AM (UTC+14:00)"}
+]

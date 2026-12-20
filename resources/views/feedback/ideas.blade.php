@@ -48,7 +48,7 @@
                                 <x-foundation::ticket-status :ticket="$idea" />
                             </span>
                             <span class="mt-0.5 line-clamp-2 block text-sm text-gray-600">{{ \Illuminate\Support\Str::limit($idea->body, 180) }}</span>
-                            <span class="mt-1 block text-xs text-gray-500">{{ trans_choice(':count comment|:count comments', $idea->replies_count) }} · {{ $idea->created_at->diffForHumans() }}</span>
+                            <span class="mt-1 block text-xs text-gray-500">{{ trans_choice(':count comment|:count comments', $idea->replies_count) }} · <x-foundation::time :value="$idea->created_at" format="relative" /></span>
                         </a>
                     </li>
                 @empty

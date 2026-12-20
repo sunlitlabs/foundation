@@ -262,3 +262,6 @@ if (config('foundation.feedback.enabled') && config('foundation.admin.routes')) 
         });
     });
 }
+
+Route::middleware(['web', 'auth'])->put(trim((string) config('foundation.timezone.path', 'timezone'), '/'), [\Sunlit\Foundation\Http\Controllers\TimezoneController::class, 'update'])
+    ->name('foundation.timezone.update');

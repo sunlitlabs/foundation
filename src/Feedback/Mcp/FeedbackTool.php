@@ -86,8 +86,8 @@ abstract class FeedbackTool extends Tool
             'person_id' => $ticket->user_id,
             'assigned_to' => $ticket->assignee?->name,
             'votes' => $ticket->votes_count,
-            'opened' => $ticket->created_at?->toIso8601String(),
-            'last_activity' => $ticket->last_activity_at?->toIso8601String(),
+            'opened' => \Sunlit\Foundation\Support\Utc::iso($ticket->created_at),
+            'last_activity' => \Sunlit\Foundation\Support\Utc::iso($ticket->last_activity_at),
             'deleted' => $ticket->trashed(),
         ];
     }
@@ -102,7 +102,7 @@ abstract class FeedbackTool extends Tool
             'team' => $message->is_staff,
             'body' => $message->body,
             'event' => $message->data,
-            'at' => $message->created_at?->toIso8601String(),
+            'at' => \Sunlit\Foundation\Support\Utc::iso($message->created_at),
         ];
     }
 

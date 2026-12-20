@@ -80,7 +80,7 @@
                                             <span class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">{{ $feedback->priorityLabel($ticket->priority) }}</span>
                                         @endif
                                     </span>
-                                    <span class="block truncate text-xs text-gray-500">#{{ $ticket->number }} · {{ $ticket->typeLabel() }} · {{ $ticket->submitter?->name ?? __('Someone') }} · {{ ($ticket->last_user_activity_at ?? $ticket->created_at)->diffForHumans() }}@if ($ticket->assignee) · {{ $ticket->assignee->name }}@endif @if ($ticket->type === 'feature') · {{ trans_choice(':count vote|:count votes', $ticket->votes_count) }}@endif</span>
+                                    <span class="block truncate text-xs text-gray-500">#{{ $ticket->number }} · {{ $ticket->typeLabel() }} · {{ $ticket->submitter?->name ?? __('Someone') }} · <x-foundation::time :value="$ticket->last_user_activity_at ?? $ticket->created_at" format="relative" />@if ($ticket->assignee) · {{ $ticket->assignee->name }}@endif @if ($ticket->type === 'feature') · {{ trans_choice(':count vote|:count votes', $ticket->votes_count) }}@endif</span>
                                 </span>
                                 <x-foundation::ticket-status :ticket="$ticket" />
                             </a>
