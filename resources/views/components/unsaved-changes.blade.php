@@ -1,5 +1,4 @@
-@props(['nonce' => null])
-
+@props(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
 {{--
     Unsaved-changes guard. Put this once in the layout, near the end of <body> (package pages with
     forms also include it; it renders only once a page). Then add `x-unsaved` to each form or
@@ -22,12 +21,12 @@
     Alpine is optional: without it, [x-unsaved] elements are picked up once the page has loaded.
     The dialog carries its own styles (no Tailwind needed).
 
-    Strict CSP: pass nonce="..." or set it once with Vite::useCspNonce(). Prefer the latter if the
-    app shows package pages: they include this component themselves, and the first copy wins.
+    Its style and script carry Vite::cspNonce() when the app sets one; nonce="..." passes another. Under a
+    strict CSP prefer Vite::useCspNonce() if the app shows package pages: they include this
+    component themselves, and the first copy wins.
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
 @once
-@php($nonce ??= \Illuminate\Support\Facades\Vite::cspNonce())
 <style @if ($nonce) nonce="{{ $nonce }}" @endif>
 .fu-dialog{box-sizing:border-box;margin:auto;width:calc(100% - 2rem);max-width:24rem;padding:0;border:0;border-radius:1rem;background:#fff;color:#111827;text-align:start;box-shadow:0 25px 50px -12px rgb(0 0 0/.25)}
 .fu-dialog::backdrop{background:rgb(0 0 0/.5)}
