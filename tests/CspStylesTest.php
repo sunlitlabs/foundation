@@ -33,7 +33,7 @@ class CspStylesTest extends TestCase
     {
         $this->get('/privacy')->assertOk()->assertSee('href="/foundation/page.css?v=', false);
 
-        foreach (['page' => '.foundation-password', 'admin' => '[x-cloak]'] as $name => $rule) {
+        foreach (['page' => '.foundation-password', 'admin' => '[x-cloak]', 'unsaved' => '.fu-dialog::backdrop'] as $name => $rule) {
             $response = $this->get('/foundation/'.$name.'.css')->assertOk();
             $this->assertStringStartsWith('text/css', $response->headers->get('Content-Type'));
             $this->assertStringContainsString($rule, $response->getContent());

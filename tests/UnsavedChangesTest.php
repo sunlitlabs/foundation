@@ -137,6 +137,36 @@ class UnsavedChangesTest extends TestCase
         $this->assertSame(1, substr_count($html, 'window.FoundationUnsaved ='));
     }
 
+    public function test_a_passed_nonce_goes_on_the_script_and_the_styles(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes nonce="abc" />');
+
+        $this->assertSame(2, substr_count($html, 'nonce="abc"'));
+        $this->assertMatchesRegularExpression('/<script data-navigate-once\s+nonce="abc"/', $html);
+        $this->assertMatchesRegularExpression('/<link rel="stylesheet" href="\/foundation\/unsaved\.css\?v=\w+"\s+nonce="abc"/', $html);
+    }
+
+    public function test_without_a_passed_nonce_it_uses_the_apps_csp_nonce(): void
+    {
+        $this->assertStringNotContainsString('nonce=', Blade::render('<x-foundation::unsaved-changes />'));
+
+        view()->flushState();
+        Vite::useCspNonce('from-vite');
+
+        $this->assertSame(2, substr_count(Blade::render('<x-foundation::unsaved-changes />'), 'nonce="from-vite"'));
+    }
+
+    public function test_it_needs_neither_alpine_nor_tailwind(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringContainsString("addEventListener('DOMContentLoaded', attachAll)", $html);
+        $this->assertStringContainsString('<div data-unsaved-actions', $html);
+        $this->assertStringContainsString('href="/foundation/unsaved.css?v=', $html);
+        $this->assertStringContainsString('.fu-dialog::backdrop', $this->get('/foundation/unsaved.css')->assertOk()->getContent());
+        $this->assertStringContainsString('class="fu-button fu-stay"', $html);
+    }
+
     public function test_a_page_that_came_back_with_errors_starts_unsaved(): void
     {
         view()->share('errors', (new ViewErrorBag)->put('default', new MessageBag(['site_name' => 'Required.'])));

@@ -55,7 +55,7 @@ if (config('foundation.notifications.routes')) {
 
 // Same-origin stylesheets for the package's own pages: a strict CSP blocks <style> elements.
 Route::get('foundation/{name}.css', \Sunlit\Foundation\Support\Stylesheet::class)
-    ->whereIn('name', ['page', 'admin'])
+    ->whereIn('name', ['page', 'admin', 'unsaved'])
     ->name('foundation.stylesheet');
 
 if (config('foundation.legal.routes')) {
