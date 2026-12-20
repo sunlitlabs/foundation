@@ -5,7 +5,6 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 ## Unreleased
 
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
-- Fixed: under a `style-src` without `'unsafe-inline'`, the screen-reader copy of relative times showed on screen. With Vite's CSP nonce it has no style attribute any more (it is hidden by `sr-only` and by the time script), foundation's screens have no `style` attributes, and their `<style>` blocks and the feedback window's screenshot script carry the nonce. Rebuild the app's CSS (new Tailwind classes); apps that published these views make the same change there.
 
 ## v1.37.1 - 2026-12-20
 

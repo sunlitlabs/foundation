@@ -1,5 +1,4 @@
 @props(['title' => null])
-@php($nonce = \Illuminate\Support\Facades\Vite::cspNonce())
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>
@@ -7,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>{{ $title ? $title.' · ' : '' }}{{ config('app.name') }}</title>
-    <style @if ($nonce) nonce="{{ $nonce }}" @endif>
+    <style>
         :root { --bg: #fafaf9; --card: #fff; --text: #1c1917; --muted: #57534e; --line: #e7e5e4; --accent: #3f6212; }
         @media (prefers-color-scheme: dark) { :root { --bg: #1c1917; --card: #292524; --text: #f5f5f4; --muted: #a8a29e; --line: #44403c; --accent: #a3e635; } }
         * { box-sizing: border-box; }

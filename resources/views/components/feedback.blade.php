@@ -17,7 +17,6 @@
         'scriptUrl' => route('foundation.feedback.script'),
         'listUrl' => route('foundation.feedback.index'),
         'csrf' => csrf_token(),
-        'nonce' => \Illuminate\Support\Facades\Vite::cspNonce(),
         'route' => request()->route()?->getName(),
         'types' => $types,
         'screenshot' => (bool) config('foundation.feedback.widget.screenshot', true),
@@ -116,7 +115,7 @@
                 loadScript() {
                     return new Promise((resolve, reject) => {
                         if (window.htmlToImage) return resolve();
-                        var s = document.createElement('script'); s.src = this.cfg.scriptUrl; if (this.cfg.nonce) s.nonce = this.cfg.nonce; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+                        var s = document.createElement('script'); s.src = this.cfg.scriptUrl; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
                     });
                 },
                 async capture() {
