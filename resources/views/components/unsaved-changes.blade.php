@@ -1,3 +1,4 @@
+@props(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
 {{--
     Unsaved-changes guard. Put this once in the layout, near the end of <body> (package pages with
     forms also include it; it renders only once a page). Then add `x-unsaved` to each form or
@@ -16,6 +17,11 @@
 
     It never touches the page's DOM or Livewire state, so polling and background refreshes are
     left alone: a field counts only once the person has changed it.
+
+    Alpine is optional: [x-unsaved] elements are attached without it too. Its script carries
+    Vite::cspNonce() when the app sets one; nonce="..." passes another. With a strict CSP call Vite::useCspNonce()
+    so that package pages, which include this themselves (and so render it first), get it too. The dialog's classes need Tailwind; apps
+    without it style the hooks listed in the README ("Unsaved changes").
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
 @once
@@ -28,7 +34,7 @@
     <form method="dialog" class="space-y-4 px-5 py-5">
         <h2 id="foundation-unsaved-title" class="text-base font-semibold">{{ $wording['title'] }}</h2>
         <p id="foundation-unsaved-message" class="text-sm text-gray-700">{{ $wording['message'] }}</p>
-        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div data-unsaved-actions class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="submit" value="leave" data-unsaved-leave
                     class="inline-flex min-h-11 items-center justify-center rounded-md border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">{{ $wording['leave'] }}</button>
             <button type="submit" value="stay" autofocus data-unsaved-stay
@@ -36,8 +42,8 @@
         </div>
     </form>
 </dialog>
+<script data-navigate-once @if ($nonce) nonce="{{ $nonce }}" @endif>
 @verbatim
-<script data-navigate-once>
 (function () {
     if (window.FoundationUnsaved) return;
 
@@ -412,16 +418,33 @@
         if (! Alpine || Alpine.__foundationUnsaved) return;
         Alpine.__foundationUnsaved = true;
         Alpine.directive('unsaved', function (el, directive, tools) {
-            attach(el, (directive.expression || '').trim());
+            var guard = attach(el, (directive.expression || '').trim());
+            // It may have been attached before Alpine filled the fields in: snapshot again.
+            setTimeout(function () { guard.snapshot(); }, 0);
             tools.cleanup(function () { var g = byElement.get(el); if (g) g.destroy(); });
         });
         Alpine.magic('unsaved', function (el) { return api(el); });
     }
     document.addEventListener('alpine:init', function () { registerAlpine(window.Alpine); });
-    // Loaded after Alpine started (a wire:navigate to the first page that has it): pick up what is there.
-    function lateAttach() { Array.prototype.forEach.call(document.querySelectorAll('[x-unsaved]'), function (el) { attach(el, (el.getAttribute('x-unsaved') || '').trim()); }); }
-    if (window.Alpine && typeof window.Alpine.directive === 'function') { registerAlpine(window.Alpine); lateAttach(); }
-    document.addEventListener('livewire:navigated', function () { setTimeout(lateAttach, 0); });
+    if (window.Alpine && typeof window.Alpine.directive === 'function') registerAlpine(window.Alpine);
+
+    // Without Alpine (or loaded after it started, on a wire:navigate to the first page that has
+    // this): attach [x-unsaved] ourselves. attach() returns the existing guard, so this and the
+    // directive never double up.
+    function attachMarked(el) { return attach(el, (el.getAttribute('x-unsaved') || '').trim()); }
+    function attachAll() { Array.prototype.forEach.call(document.querySelectorAll('[x-unsaved]'), attachMarked); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachAll);
+    else attachAll();
+    document.addEventListener('livewire:navigated', function () { setTimeout(attachAll, 0); });
+    // Elements added to the page later are attached when first used: this runs in the capture
+    // phase, so the new guard still sees the same event.
+    ['focusin', 'beforeinput', 'input', 'change'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            for (var el = e.target; el && el.nodeType === 1; el = el.parentElement) {
+                if (el.hasAttribute('x-unsaved')) attachMarked(el);
+            }
+        }, true);
+    });
 
     window.FoundationUnsaved = {
         attach: attach,
@@ -432,6 +455,6 @@
         allowLeave: allowLeave,
     };
 })();
-</script>
 @endverbatim
+</script>
 @endonce

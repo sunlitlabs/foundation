@@ -1,3 +1,4 @@
+@props(['nonce' => \Illuminate\Support\Facades\Vite::cspNonce()])
 @php
     $feedback = app(\Sunlit\Foundation\Feedback\Feedback::class);
     $show = $feedback->enabled() && auth()->check();
@@ -30,11 +31,13 @@
     "open-feedback" event ({ detail: { type: 'bug' } }), which <x-foundation::feedback-link /> sends,
     and keeps a short, private list of recent errors and steps in the page so a report can say what
     happened. Nothing is sent anywhere until the person presses Send.
+
+    Its scripts carry Vite::cspNonce() when the app sets one; nonce="..." passes another.
 --}}
 @if ($show)
     @once
+        <script @if ($nonce) nonce="{{ $nonce }}" @endif>
         @verbatim
-        <script>
         (function () {
             if (window.foundationFeedback) return;
             var start = Date.now(), errors = [], requests = [], steps = [];
@@ -70,6 +73,8 @@
             ['pushState', 'replaceState'].forEach(function (m) { var real = history[m]; history[m] = function () { var r = real.apply(this, arguments); navigated(); return r; }; });
 
             window.foundationFeedback = {
+                // For the script loaded later (the screenshot library).
+                nonce: document.currentScript ? document.currentScript.nonce : '',
                 snapshot: function () {
                     var c = navigator.connection || {};
                     return {
@@ -115,7 +120,7 @@
                 loadScript() {
                     return new Promise((resolve, reject) => {
                         if (window.htmlToImage) return resolve();
-                        var s = document.createElement('script'); s.src = this.cfg.scriptUrl; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+                        var s = document.createElement('script'); s.src = this.cfg.scriptUrl; s.nonce = window.foundationFeedback.nonce; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
                     });
                 },
                 async capture() {
@@ -168,8 +173,8 @@
                 },
             };
         };
-        </script>
         @endverbatim
+        </script>
     @endonce
 
     @php($config['t'] = ['empty' => __('Tell us a little first.'), 'failed' => __('That did not go through. Please try again in a moment.')])

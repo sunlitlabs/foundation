@@ -12,6 +12,7 @@
     $writeAbility = 'write';
 @endphp
 @if ($user && \Illuminate\Support\Facades\Route::has('foundation.access-tokens.store') && \Sunlit\Foundation\Mcp\McpOAuth::allows($user))
+<x-foundation::actions-script />
 <section id="access-tokens" {{ $attributes->merge(['class' => 'scroll-mt-24 space-y-6']) }}>
     <header>
         <h2 class="text-lg font-medium text-gray-900">{{ $title }}</h2>
@@ -81,7 +82,7 @@
                             &middot; {{ $token->last_used_at ? \Sunlit\Foundation\Support\Time::sentence(__('Last used :when'), $token->last_used_at, 'relative') : __('Never used') }}
                         </p>
                     </div>
-                    <form method="POST" action="{{ route('foundation.access-tokens.destroy', $token->getKey()) }}" onsubmit="return confirm({{ \Illuminate\Support\Js::from(__('Revoke this token?')) }})">
+                    <form method="POST" action="{{ route('foundation.access-tokens.destroy', $token->getKey()) }}" data-foundation-confirm="{{ __('Revoke this token?') }}">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="min-h-11 shrink-0 text-red-600 hover:text-red-800">{{ __('Revoke') }}</button>

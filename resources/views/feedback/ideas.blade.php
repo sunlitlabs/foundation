@@ -16,13 +16,13 @@
             <label for="ideas-search" class="sr-only">{{ __('Search ideas') }}</label>
             <x-foundation::input id="ideas-search" type="search" name="q" :value="$search" :placeholder="__('Search ideas')" class="block min-w-0 flex-1" />
             <label for="ideas-sort" class="sr-only">{{ __('Sort') }}</label>
-            <select id="ideas-sort" name="sort" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select id="ideas-sort" name="sort" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="top" @selected($sort === 'top')>{{ __('Most votes') }}</option>
                 <option value="new" @selected($sort === 'new')>{{ __('Newest') }}</option>
             </select>
         </form>
 
-        <div class="flex gap-2 overflow-x-auto border-b border-gray-200 text-sm" style="overflow-y:hidden;scrollbar-width:none" role="tablist">
+        <div class="flex gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-gray-200 text-sm" role="tablist">
             @foreach (['open' => __('Open'), 'planned' => __('Planned'), 'shipped' => __('Shipped'), 'all' => __('All')] as $key => $label)
                 <a href="{{ route('foundation.feedback.ideas', array_filter(['show' => $key, 'q' => $search, 'sort' => $sort])) }}" role="tab" aria-selected="{{ $show === $key ? 'true' : 'false' }}" @class(['inline-flex min-h-11 shrink-0 items-center border-b-2 px-3 font-medium', 'border-gray-900 text-gray-900' => $show === $key, 'border-transparent text-gray-500 hover:text-gray-800' => $show !== $key])>{{ $label }}@if (isset($counts[$key])) <span class="ml-1.5 text-gray-400">{{ $counts[$key] }}</span>@endif</a>
             @endforeach

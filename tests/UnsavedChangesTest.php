@@ -3,6 +3,7 @@
 namespace Sunlit\Foundation\Tests;
 
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
 use Sunlit\Foundation\Support\Concerns\GuardsUnsavedChanges;
@@ -99,6 +100,33 @@ class UnsavedChangesTest extends TestCase
         $this->assertStringNotContainsString("hook('commit'", $html);
         $this->assertStringContainsString("window.Livewire.hook('effects', function (component, effects) {", $html);
         $this->assertStringContainsString('if (d && d.name === eventName()) saved(d.params);', $html);
+    }
+
+    public function test_the_script_tag_takes_a_csp_nonce(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes nonce="abc123" />');
+
+        $this->assertStringContainsString('<script data-navigate-once  nonce="abc123" >', $html);
+    }
+
+    public function test_the_nonce_falls_back_to_the_vite_one_for_package_pages(): void
+    {
+        Vite::useCspNonce('from-vite');
+
+        $this->assertStringContainsString('nonce="from-vite"', Blade::render('<x-foundation::unsaved-changes />'));
+    }
+
+    public function test_no_nonce_attribute_without_one(): void
+    {
+        $this->assertStringNotContainsString('nonce=', Blade::render('<x-foundation::unsaved-changes />'));
+    }
+
+    public function test_it_attaches_marked_elements_without_alpine(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringContainsString("if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachAll);", $html);
+        $this->assertStringContainsString("if (el.hasAttribute('x-unsaved')) attachMarked(el);", $html);
     }
 
     public function test_it_renders_once_a_page_however_often_it_is_included(): void

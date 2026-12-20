@@ -74,8 +74,10 @@ class Time
 
         $body = match ($format) {
             'relative' => '<span data-foundation-words>'.e(RelativeTime::describe($at)).'</span>'
-                // The title only shows on hover; this says the same to screen readers.
-                .'<span data-foundation-exact style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;user-select:none">, '.$title.'</span>',
+                // The title only shows on hover; this says the same to screen readers. A strict CSP
+                // blocks style attributes and <style> elements, so it starts `hidden` and the script
+                // swaps that for visually hidden styles set through the CSSOM, which CSP allows.
+                .'<span data-foundation-exact hidden>, '.$title.'</span>',
             default => e(self::local($at, $zone)->format(self::FORMATS[$format])),
         };
 

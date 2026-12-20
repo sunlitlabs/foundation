@@ -19,6 +19,7 @@
     $built = file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json'));
     $livewire = class_exists(\Livewire\Livewire::class);
     $app = config('app.name');
+    $nonce = \Illuminate\Support\Facades\Vite::cspNonce();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-gray-50">
@@ -28,7 +29,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>{{ $title && $title !== __('Admin') ? $title.' · ' : '' }}{{ __('Admin') }} · {{ $app }}</title>
-    <style>[x-cloak] { display: none !important; }</style>
+    <link rel="stylesheet" @if ($nonce) nonce="{{ $nonce }}" @endif href="{{ \Sunlit\Foundation\Support\Stylesheet::url('admin') }}">
     @if ($built && $assets !== [])
         @vite($assets)
     @endif
@@ -71,7 +72,7 @@
             </button>
         </div>
 
-        <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="{{ __('Admin') }}" style="scrollbar-width: thin; scrollbar-color: #4b5563 transparent">
+        <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:thin] [scrollbar-color:#4b5563_transparent]" aria-label="{{ __('Admin') }}">
             @foreach ($sections as $section)
                 <div class="mt-4 first:mt-1">
                     @if ($section['key'] !== \Sunlit\Foundation\Admin\AdminMenu::OVERVIEW)

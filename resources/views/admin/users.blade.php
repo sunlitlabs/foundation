@@ -108,7 +108,7 @@
                                     @csrf
                                     @foreach ($roles->tree() as $row)
                                         @continue(! isset($manageable[$row['role']->key]))
-                                        <label class="flex min-h-11 items-start gap-3 text-sm" style="padding-left: {{ max(0, $row['depth'] - 1) * 1.25 }}rem">
+                                        <label class="flex min-h-11 items-start gap-3 text-sm {{ ['', '', 'pl-5', 'pl-10', 'pl-[3.75rem]', 'pl-20', 'pl-[6.25rem]'][min($row['depth'], 6)] }}">
                                             <input type="checkbox" name="roles[]" value="{{ $row['role']->key }}" class="mt-1 rounded border-gray-300" @checked(in_array($row['role']->key, $mine, true))>
                                             <span>
                                                 <span class="font-medium text-gray-900">{{ __($row['role']->label) }}</span>
@@ -123,7 +123,7 @@
                             </details>
                         @endif
                         @if ($canApprove && ! $isYou && ! $isAdmin)
-                            <form method="POST" action="{{ route('foundation.admin.users.destroy', $user->getKey()) }}" class="mt-1 sm:ml-[3.25rem]" onsubmit="return confirm(@js(__('Delete :name? This cannot be undone.', ['name' => $user->name])))">
+                            <form method="POST" action="{{ route('foundation.admin.users.destroy', $user->getKey()) }}" class="mt-1 sm:ml-[3.25rem]" data-foundation-confirm="{{ __('Delete :name? This cannot be undone.', ['name' => $user->name]) }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="inline-flex min-h-11 items-center text-sm font-medium text-red-600 hover:text-red-800">{{ __('Delete account') }}</button>

@@ -471,7 +471,7 @@ Storage stays UTC; this is display only. `Sunlit\Foundation\Support\Timezone::cu
 1. `php artisan vendor:publish --tag=foundation-timezone-migrations` and migrate: a nullable `timezone` string on `users` (null = "Use my browser's setting").
 2. `use Sunlit\Foundation\Support\Concerns\HasTimezone;` on the User model. `$user->timezone()` returns a valid IANA id or null; setting `$user->timezone = 'Mars/Base'` throws, and `''` becomes null.
 3. Put `<x-foundation::timezone-detect />` once in the layout. A tiny script (`Intl.DateTimeFormat().resolvedOptions().timeZone`) sets the `foundation_tz` cookie (SameSite=Lax, 1 year). The `DetectTimezone` middleware (added to the `web` group) checks it against the IANA list (legacy names such as `Asia/Calcutta` map to their canonical id; abbreviations like `EST` and offsets like `+05:00` are ignored), and exempts the cookie from encryption. It works signed out once the cookie exists; the very first request has no cookie and shows UTC. Pass `nonce="..."` to the component's script via `$nonce` if the app uses a CSP nonce.
-4. On the settings page add `<x-foundation::timezone-setting />`: a labelled select ("Use my browser's setting", "UTC", then every zone grouped by region with its offset) that works without JS (a search box appears with JS), and a line saying the zone in effect, its offset and where it came from. It saves through `PUT /timezone` (`foundation.timezone.update`, `web` + `auth`; change the path with `foundation.timezone.path`) or to `action="..."`.
+4. On the settings page add `<x-foundation::timezone-setting />`: a labelled select ("Use my browser's setting", "UTC", then every zone grouped by region with its offset) that works without JS (a search box appears with JS), and a line saying the zone in effect, its offset and where it came from. It saves through `PUT /timezone` (`foundation.timezone.update`, `web` + `auth`; change the path with `foundation.timezone.path`) or to `action="..."`. Pass `nonce="..."` for a CSP nonce.
 
 #### Showing a time
 
@@ -489,7 +489,7 @@ Put `<x-foundation::time-script />` once at the **end of `<body>`** in each layo
 Each is `<time datetime="2026-12-19T14:30:00Z" title="Saturday, December 19, 2026 at 3:30 PM (UTC+01:00)">…</time>`. A null value renders nothing (the component's slot, if given). `zone="Asia/Tokyo"` (third argument of the directive) shows that zone to everyone. In PHP, `Support\Time::date()`, `time()`, `dateTime()` and `title()` take `($when, $zone = null)` and return null for null; a string without a zone is read as UTC. English only.
 
 - **No flash.** The server renders in the zone it knows: the saved setting, else the cookie, else UTC. People without a saved zone get `data-foundation-zone="browser"` on the element, and the script at the end of the body rewrites it in the browser's zone while the page is still being parsed, so a first visit (no cookie yet) or a stale cookie (travel) does not show the wrong time. The same script sets the cookie, so from the next request server and browser agree. That is why it goes after the content and not in a deferred bundle.
-- **Relative times stay current** without asking the server: every 30 s under an hour old, every minute under a day, then hourly; no timer while the tab is hidden. The exact time is in `title` and also in visually hidden text, so it does not need a hover.
+- **Relative times stay current** without asking the server: every 30 s under an hour old, every minute under a day, then hourly; no timer while the tab is hidden. The exact time is in `title` and also in visually hidden text, so it does not need a hover. That text (`[data-foundation-exact]`) is rendered `hidden`, and the script makes it visually hidden through the CSSOM, so it works under a CSP without `style-src 'unsafe-inline'`; without the script it stays `hidden` and only `title` has the exact time.
 - The script reapplies after `wire:navigate` and Livewire updates (a `MutationObserver`), writes only inside its own `<time>` elements (not inside `contenteditable`) and fires no input events, so `x-unsaved` forms never look changed.
 - `tests/fixtures/time-format.json` holds the PHP and JS formats to the same text; change both files and the fixture together.
 
@@ -531,8 +531,9 @@ When something in a guarded form changed and was not saved, leaving asks "You ha
 
 It does not ask when nothing changed (typing something and deleting it again counts as nothing), after a save, when a submit is saving that very form, or after a cancel or discard on purpose. It does ask after a failed validation: the input is still unsaved.
 
-1. Put `<x-foundation::unsaved-changes />` once in each layout, near the end of `<body>` (beside `<x-foundation::toasts />`). It needs Alpine (Livewire and Breeze bring it). Package pages and the Admin shell include it themselves; it renders once a page.
-2. Add `x-unsaved` to each form or editor (and `x-data` if the element has none):
+1. Put `<x-foundation::unsaved-changes />` once in each layout, near the end of `<body>` (beside `<x-foundation::toasts />`). Alpine is optional. Package pages and the Admin shell include it themselves; it renders once a page.
+   - Strict CSP: its script, like `<x-foundation::feedback />`'s, carries `Vite::cspNonce()` when the app sets one; `nonce="..."` passes another. Call `Vite::useCspNonce($nonce)` (it works without a Vite build) rather than only passing the prop: package pages render the component before your layout does, so only the Vite nonce reaches them.
+2. Add `x-unsaved` to each form or editor (and, with Alpine, `x-data` if the element has none). Without Alpine the script attaches them itself: those on the page when it loads, and ones added later when first used (for `data-unsaved-dirty` on one added later, call `window.FoundationUnsaved.attach(el)`). `$unsaved` is Alpine only:
 
    ```blade
    <form method="POST" action="{{ route('posts.update', $post) }}" x-data x-unsaved> ... </form>
@@ -550,6 +551,15 @@ It does not ask when nothing changed (typing something and deleting it again cou
 
 Changes are read from what the person does (input and change events on fields, `contenteditable` included), compared with the value the field had before. The guard never writes to the page or to Livewire, so polling, `wire:poll` and background refreshes neither make a form look changed nor lose its changes, and the dialog has `wire:ignore`. Test it in the app: the page renders `x-unsaved`, and the Livewire save calls `markSaved()` (assert the `foundation-unsaved-saved` dispatch: `->assertDispatched('foundation-unsaved-saved')`).
 
+The dialog is styled with Tailwind classes. An app without a Tailwind build styles these hooks, which are stable, in its own stylesheet: `#foundation-unsaved-dialog` (and `::backdrop`), `#foundation-unsaved-title`, `#foundation-unsaved-message`, and inside the dialog `[data-unsaved-actions]` (the button row), `[data-unsaved-stay]` and `[data-unsaved-leave]`.
+
+```css
+#foundation-unsaved-dialog { max-width: 24rem; padding: 1.25rem; border: 0; border-radius: .75rem; }
+#foundation-unsaved-dialog::backdrop { background: rgb(0 0 0 / .5); }
+#foundation-unsaved-dialog [data-unsaved-actions] { display: flex; justify-content: flex-end; gap: .5rem; }
+#foundation-unsaved-dialog button { min-height: 2.75rem; padding: 0 1rem; }
+```
+
 ## Package screens in the app's style
 
 The setup, System and users pages draw with the app's components when it has them, and fall back to neutral gray when it doesn't:
@@ -563,6 +573,12 @@ The setup, System and users pages draw with the app's components when it has the
 | `x-foundation::badge` | `x-badge` (`tone`) |
 
 Two more settings: `--foundation-accent` in the app's CSS colours selected choices and step numbers, for example `:root { --foundation-accent: theme('colors.brand.600') }`. `foundation.ui.page_class` sets the width and padding inside the app layout; use `'max-w-5xl'` when the layout already pads. Package views are only styled once the app's Tailwind `content` includes `./vendor/sunlitlabs/foundation/resources/views/**/*.blade.php`. Rebuild with `npm run build` after updating.
+
+## Content Security Policy
+
+Foundation's views use no inline event handlers. Confirmations, filter selects and select-on-focus are `data-foundation-confirm="…"`, `data-foundation-submit-on-change` and `data-foundation-select-on-focus`, run by `<x-foundation::actions-script />` (served at `/foundation/actions.js`, nonce from `Vite::cspNonce()` or `nonce="..."`). `<x-foundation::page>`, the share link and the access tokens section load it; put the component in your layout to use the attributes elsewhere.
+
+The views also use Alpine, whose standard build needs `'unsafe-eval'` in `script-src`. The Alpine CSP build is not supported: many of the views' expressions are beyond what it can parse.
 
 ## Privacy policy and SMS terms
 

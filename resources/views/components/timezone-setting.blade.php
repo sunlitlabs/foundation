@@ -1,9 +1,10 @@
-@props(['action' => null])
+@props(['action' => null, 'nonce' => null])
 
 {{--
     A time zone preference for the app's settings page. A plain select inside a form (works without
     JS); with JS a search box filters the list. Needs the HasTimezone trait and the users.timezone
     column. Posts to the package route unless `action` is given (it must accept a `timezone` field).
+    Pass nonce="..." when the app uses a CSP nonce.
 --}}
 @php
     use Sunlit\Foundation\Support\Timezone;
