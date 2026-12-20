@@ -20,19 +20,19 @@
         <form method="GET" action="{{ route('foundation.admin.feedback') }}" role="search" class="flex flex-wrap gap-2">
             <input type="hidden" name="view" value="{{ $view }}">
             <x-foundation::input type="search" name="q" :value="$filters['q'] ?? ''" :placeholder="__('Search subject, words or #number')" aria-label="{{ __('Search') }}" class="block min-w-0 flex-1" />
-            <select name="type" aria-label="{{ __('Kind') }}" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select name="type" aria-label="{{ __('Kind') }}" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="">{{ __('All kinds') }}</option>
                 @foreach ($feedback->types() as $key => $type)
                     <option value="{{ $key }}" @selected(($filters['type'] ?? '') === $key)>{{ $feedback->typePlural($key) }}</option>
                 @endforeach
             </select>
-            <select name="priority" aria-label="{{ __('Priority') }}" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select name="priority" aria-label="{{ __('Priority') }}" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="">{{ __('Any priority') }}</option>
                 @foreach ($feedback->priorities() as $key => $label)
                     <option value="{{ $key }}" @selected(($filters['priority'] ?? '') === $key)>{{ __($label) }}</option>
                 @endforeach
             </select>
-            <select name="sort" aria-label="{{ __('Sort') }}" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select name="sort" aria-label="{{ __('Sort') }}" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="">{{ $view === 'needs' ? __('Waiting longest') : __('Latest activity') }}</option>
                 <option value="priority" @selected(($filters['sort'] ?? '') === 'priority')>{{ __('Priority') }}</option>
                 <option value="new" @selected(($filters['sort'] ?? '') === 'new')>{{ __('Newest') }}</option>

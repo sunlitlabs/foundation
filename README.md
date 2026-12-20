@@ -574,6 +574,12 @@ The setup, System and users pages draw with the app's components when it has the
 
 Two more settings: `--foundation-accent` in the app's CSS colours selected choices and step numbers, for example `:root { --foundation-accent: theme('colors.brand.600') }`. `foundation.ui.page_class` sets the width and padding inside the app layout; use `'max-w-5xl'` when the layout already pads. Package views are only styled once the app's Tailwind `content` includes `./vendor/sunlitlabs/foundation/resources/views/**/*.blade.php`. Rebuild with `npm run build` after updating.
 
+## Content Security Policy
+
+Foundation's views use no inline event handlers. Confirmations, filter selects and select-on-focus are `data-foundation-confirm="…"`, `data-foundation-submit-on-change` and `data-foundation-select-on-focus`, run by `<x-foundation::actions-script />` (served at `/foundation/actions.js`, nonce from `Vite::cspNonce()` or `nonce="..."`). `<x-foundation::page>`, the share link and the access tokens section load it; put the component in your layout to use the attributes elsewhere.
+
+The views also use Alpine, whose standard build needs `'unsafe-eval'` in `script-src`. The Alpine CSP build is not supported: many of the views' expressions are beyond what it can parse.
+
 ## Privacy policy and SMS terms
 
 `'legal' => ['routes' => true]` serves a generic privacy policy at `/privacy` and SMS terms at `/sms-terms` (`foundation.privacy`, `foundation.sms-terms`), with the carrier-required statements (no sharing of mobile numbers or consent for marketing, STOP/HELP, rates, frequency). Set `LEGAL_COMPANY`, `LEGAL_CONTACT_EMAIL` and optionally `LEGAL_MAILING_ADDRESS`, `LEGAL_JURISDICTION`. To change the wording, `php artisan vendor:publish --tag=foundation-views`. `foundation.legal.layout` names the Blade component that wraps the pages. The text is a reasonable starting point, not legal advice.

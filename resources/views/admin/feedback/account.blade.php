@@ -25,7 +25,7 @@
                         <span>{{ $note->author?->name }} · <x-foundation::time :value="$note->created_at" format="relative" /></span>
                         @if ($canNotes)
                             <form method="POST" action="{{ route('foundation.admin.feedback.notes.update', $note) }}" class="inline">@csrf @method('PATCH')<input type="hidden" name="pinned" value="{{ $note->pinned ? 0 : 1 }}"><button type="submit" class="min-h-8 underline">{{ $note->pinned ? __('Unpin') : __('Pin') }}</button></form>
-                            <form method="POST" action="{{ route('foundation.admin.feedback.notes.destroy', $note) }}" class="inline" onsubmit="return confirm(@js(__('Delete this note?')))">@csrf @method('DELETE')<button type="submit" class="min-h-8 underline">{{ __('Delete') }}</button></form>
+                            <form method="POST" action="{{ route('foundation.admin.feedback.notes.destroy', $note) }}" class="inline" data-foundation-confirm="{{ __('Delete this note?') }}">@csrf @method('DELETE')<button type="submit" class="min-h-8 underline">{{ __('Delete') }}</button></form>
                         @endif
                     </p>
                 </div>
