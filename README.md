@@ -77,6 +77,13 @@ Swap one piece at a time and keep the app's tests green:
 - Tailwind scans the package's views, so the classes its components use get compiled. Add `'./vendor/sunlitlabs/foundation/resources/views/**/*.blade.php'` to `content` in `tailwind.config.js` (Tailwind 3), or `@source '../../vendor/sunlitlabs/foundation/resources/views';` to `app.css` (Tailwind 4).
 - Package screens render the app's own `x-primary-button` / `x-secondary-button` (Breeze names) when they exist, through `<x-foundation::button>`, so they pick up the app's theme. Without them they fall back to neutral gray buttons.
 
+### Strict CSP
+
+For a CSP without `'unsafe-inline'`, give Vite the request's nonce (`Vite::useCspNonce()`) in a middleware; foundation's screens read it from there. Two limits remain:
+
+- `script-src` also needs `'unsafe-eval'`: the screens use Alpine expressions that Alpine's CSP build does not run.
+- Include `<x-foundation::time-script />` (or have `sr-only` in the app's CSS), or the screen-reader copy of relative times shows.
+
 ## Docker
 
 ```sh

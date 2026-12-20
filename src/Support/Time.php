@@ -4,6 +4,7 @@ namespace Sunlit\Foundation\Support;
 
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
@@ -72,10 +73,17 @@ class Time
         $browser = $zone === null && Timezone::saved() === null;
         $title = e(self::title($at, $zone));
 
+        // A strict style-src blocks style attributes, nonce or not. Under Vite's CSP nonce, leave it off: the
+        // sr-only class and the time script's stylesheet hide the copy. Elsewhere the attribute does not
+        // depend on the app's CSS or on the script being there.
+        $hide = Vite::cspNonce() === null
+            ? ' style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;user-select:none"'
+            : '';
+
         $body = match ($format) {
             'relative' => '<span data-foundation-words>'.e(RelativeTime::describe($at)).'</span>'
                 // The title only shows on hover; this says the same to screen readers.
-                .'<span data-foundation-exact style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;user-select:none">, '.$title.'</span>',
+                .'<span data-foundation-exact class="sr-only select-none"'.$hide.'>, '.$title.'</span>',
             default => e(self::local($at, $zone)->format(self::FORMATS[$format])),
         };
 

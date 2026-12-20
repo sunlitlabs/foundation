@@ -156,11 +156,22 @@
         return d < 3600 ? 30000 : d < 86400 ? 60000 : 3600000;
     }
 
+    // Hides the screen-reader copy of relative times where a CSP blocks style attributes. A
+    // constructed stylesheet needs no nonce and stays through wire:navigate.
+    function hideExact() {
+        try {
+            var sheet = new CSSStyleSheet();
+            sheet.replaceSync('[data-foundation-exact]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;-webkit-user-select:none;user-select:none}');
+            document.adoptedStyleSheets = Array.prototype.concat.call([], Array.from(document.adoptedStyleSheets), sheet);
+        } catch (e) { /* an old browser: the style attribute or the app's sr-only class does it */ }
+    }
+
     var started = false;
 
     function start() {
         if (started || typeof document === 'undefined') return;
         started = true;
+        hideExact();
         var zone = browserZone();
         var timer = null;
         var queued = false;

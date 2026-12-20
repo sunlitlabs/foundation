@@ -28,7 +28,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>{{ $title && $title !== __('Admin') ? $title.' · ' : '' }}{{ __('Admin') }} · {{ $app }}</title>
-    <style>[x-cloak] { display: none !important; }</style>
+    <style @if ($nonce = \Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ $nonce }}" @endif>[x-cloak] { display: none !important; }</style>
     @if ($built && $assets !== [])
         @vite($assets)
     @endif
@@ -71,7 +71,7 @@
             </button>
         </div>
 
-        <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="{{ __('Admin') }}" style="scrollbar-width: thin; scrollbar-color: #4b5563 transparent">
+        <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4 [scrollbar-color:#4b5563_transparent] [scrollbar-width:thin]" aria-label="{{ __('Admin') }}">
             @foreach ($sections as $section)
                 <div class="mt-4 first:mt-1">
                     @if ($section['key'] !== \Sunlit\Foundation\Admin\AdminMenu::OVERVIEW)

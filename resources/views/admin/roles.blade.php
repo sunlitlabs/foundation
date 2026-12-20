@@ -12,7 +12,7 @@
                 @foreach ($tree as $row)
                     @php($role = $row['role'])
                     @php($holders = $roles->holders($role->key))
-                    <li class="px-4 py-4 sm:px-6" style="padding-left: calc(1rem + {{ $row['depth'] * 1.5 }}rem)">
+                    <li class="py-4 pr-4 sm:pr-6 {{ ['pl-4', 'pl-10', 'pl-16', 'pl-[5.5rem]', 'pl-28'][min(4, $row['depth'])] }}">
                         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                             <h2 class="font-semibold text-gray-900">{{ __($role->label) }}</h2>
                             @if ($role->custom)
