@@ -19,6 +19,7 @@
     $built = file_exists(public_path('hot')) || file_exists(public_path('build/manifest.json'));
     $livewire = class_exists(\Livewire\Livewire::class);
     $app = config('app.name');
+    $nonce = \Illuminate\Support\Facades\Vite::cspNonce();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-gray-50">
@@ -28,7 +29,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>{{ $title && $title !== __('Admin') ? $title.' · ' : '' }}{{ __('Admin') }} · {{ $app }}</title>
-    <style>[x-cloak] { display: none !important; }</style>
+    <style @if ($nonce) nonce="{{ $nonce }}" @endif>[x-cloak] { display: none !important; }</style>
     @if ($built && $assets !== [])
         @vite($assets)
     @endif
