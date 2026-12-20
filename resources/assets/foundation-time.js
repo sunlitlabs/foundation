@@ -125,6 +125,19 @@
         if (el && el.textContent !== text) el.textContent = text;
     }
 
+    // Visually hidden but still read aloud. Set property by property: a strict CSP blocks style
+    // attributes and <style> elements, not the CSSOM.
+    var EXACT_STYLE = {
+        position: 'absolute', width: '1px', height: '1px', margin: '-1px', overflow: 'hidden',
+        clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', userSelect: 'none'
+    };
+
+    function reveal(el) {
+        if (! el || ! el.hasAttribute('hidden')) return;
+        Object.keys(EXACT_STYLE).forEach(function (key) { el.style[key] = EXACT_STYLE[key]; });
+        el.removeAttribute('hidden');
+    }
+
     function browserZone() {
         try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; }
     }
@@ -145,7 +158,9 @@
         } catch (e) { /* a zone this browser cannot format: keep the server's text */ }
         if (kind === 'relative') {
             write(el.querySelector('[data-foundation-words]'), relative(at));
-            write(el.querySelector('[data-foundation-exact]'), ', ' + exact);
+            var spoken = el.querySelector('[data-foundation-exact]');
+            write(spoken, ', ' + exact);
+            reveal(spoken);
         }
     }
 
@@ -198,7 +213,7 @@
             if (relevant) queue();
         }).observe(document.documentElement, {
             subtree: true, childList: true, characterData: true,
-            attributes: true, attributeFilter: ['datetime', 'title', 'data-foundation-time', 'data-foundation-zone']
+            attributes: true, attributeFilter: ['hidden', 'datetime', 'title', 'data-foundation-time', 'data-foundation-zone']
         });
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) clearTimeout(timer); else refresh();

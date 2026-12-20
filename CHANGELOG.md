@@ -4,6 +4,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- Fixed: under a strict CSP, `<x-foundation::time format="relative">` showed its screen-reader text and logged a violation, because it was hidden with a `style` attribute. It is now rendered `hidden` and `<x-foundation::time-script />` makes it visually hidden; `[data-foundation-exact]` is unchanged, and apps that re-hid it in their own CSS can drop that. Apps that published `foundation-assets` republish it (an old copy leaves the text `hidden`).
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
 
 ## v1.37.1 - 2026-12-20
