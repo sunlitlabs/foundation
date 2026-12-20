@@ -123,7 +123,7 @@
                             </details>
                         @endif
                         @if ($canApprove && ! $isYou && ! $isAdmin)
-                            <form method="POST" action="{{ route('foundation.admin.users.destroy', $user->getKey()) }}" class="mt-1 sm:ml-[3.25rem]" onsubmit="return confirm(@js(__('Delete :name? This cannot be undone.', ['name' => $user->name])))">
+                            <form method="POST" action="{{ route('foundation.admin.users.destroy', $user->getKey()) }}" class="mt-1 sm:ml-[3.25rem]" data-foundation-confirm="{{ __('Delete :name? This cannot be undone.', ['name' => $user->name]) }}">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="inline-flex min-h-11 items-center text-sm font-medium text-red-600 hover:text-red-800">{{ __('Delete account') }}</button>

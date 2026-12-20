@@ -16,7 +16,7 @@
             <label for="ideas-search" class="sr-only">{{ __('Search ideas') }}</label>
             <x-foundation::input id="ideas-search" type="search" name="q" :value="$search" :placeholder="__('Search ideas')" class="block min-w-0 flex-1" />
             <label for="ideas-sort" class="sr-only">{{ __('Sort') }}</label>
-            <select id="ideas-sort" name="sort" onchange="this.form.submit()" class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
+            <select id="ideas-sort" name="sort" data-foundation-submit-on-change class="min-h-11 rounded-md border-gray-300 text-sm shadow-sm">
                 <option value="top" @selected($sort === 'top')>{{ __('Most votes') }}</option>
                 <option value="new" @selected($sort === 'new')>{{ __('Newest') }}</option>
             </select>

@@ -179,7 +179,7 @@
                                 <x-foundation::input type="number" name="into" min="1" :placeholder="__('Fold into #')" aria-label="{{ __('Fold into ticket number') }}" class="block min-w-0 flex-1" />
                                 <x-foundation::button variant="secondary">{{ __('Fold') }}</x-foundation::button>
                             </form>
-                            <form method="POST" action="{{ route('foundation.admin.feedback.destroy', $ticket->number) }}" class="mt-3" onsubmit="return confirm(@js(__('Delete this ticket? It goes in the bin.')))">
+                            <form method="POST" action="{{ route('foundation.admin.feedback.destroy', $ticket->number) }}" class="mt-3" data-foundation-confirm="{{ __('Delete this ticket? It goes in the bin.') }}">
                                 @csrf @method('DELETE')
                                 <button type="submit" class="min-h-11 text-red-700 underline">{{ __('Delete ticket') }}</button>
                             </form>
