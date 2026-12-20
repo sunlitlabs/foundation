@@ -531,8 +531,9 @@ When something in a guarded form changed and was not saved, leaving asks "You ha
 
 It does not ask when nothing changed (typing something and deleting it again counts as nothing), after a save, when a submit is saving that very form, or after a cancel or discard on purpose. It does ask after a failed validation: the input is still unsaved.
 
-1. Put `<x-foundation::unsaved-changes />` once in each layout, near the end of `<body>` (beside `<x-foundation::toasts />`). Alpine is optional: without it, `[x-unsaved]` elements are attached once the page has loaded (call `window.FoundationUnsaved.attach(element)` for ones added later, and skip the `x-data` below). The dialog brings its own styles, so it needs no Tailwind; restyle it through `#foundation-unsaved-dialog`. Under a strict CSP pass `nonce="..."`, or better set it once with `Vite::useCspNonce($nonce)` in the middleware that sends the header: package pages include the component without one, and the first copy on a page wins. Package pages and the Admin shell include it themselves; it renders once a page. Its script, like `<x-foundation::feedback />`'s, carries `Vite::cspNonce()` when the app sets one.
-2. Add `x-unsaved` to each form or editor (and `x-data` if the element has none):
+1. Put `<x-foundation::unsaved-changes />` once in each layout, near the end of `<body>` (beside `<x-foundation::toasts />`). Alpine is optional. Package pages and the Admin shell include it themselves; it renders once a page.
+   - Strict CSP: its script, like `<x-foundation::feedback />`'s, carries `Vite::cspNonce()` when the app sets one; `nonce="..."` passes another. Call `Vite::useCspNonce($nonce)` (it works without a Vite build) rather than only passing the prop: package pages render the component before your layout does, so only the Vite nonce reaches them.
+2. Add `x-unsaved` to each form or editor (and, with Alpine, `x-data` if the element has none). Without Alpine the script attaches them itself: those on the page when it loads, and ones added later when first used (for `data-unsaved-dirty` on one added later, call `window.FoundationUnsaved.attach(el)`). `$unsaved` is Alpine only:
 
    ```blade
    <form method="POST" action="{{ route('posts.update', $post) }}" x-data x-unsaved> ... </form>
@@ -549,6 +550,13 @@ It does not ask when nothing changed (typing something and deleting it again cou
    - `data-unsaved-dirty` on the guard starts it unsaved. Plain (non-Livewire) forms start unsaved by themselves when the page came back with validation errors, so on a page with several forms, all of them do.
 
 Changes are read from what the person does (input and change events on fields, `contenteditable` included), compared with the value the field had before. The guard never writes to the page or to Livewire, so polling, `wire:poll` and background refreshes neither make a form look changed nor lose its changes, and the dialog has `wire:ignore`. Test it in the app: the page renders `x-unsaved`, and the Livewire save calls `markSaved()` (assert the `foundation-unsaved-saved` dispatch: `->assertDispatched('foundation-unsaved-saved')`).
+
+The dialog brings its own styles, so it needs no Tailwind. To restyle it, use these hooks in the app's stylesheet; they are stable: `#foundation-unsaved-dialog` (and `::backdrop`), `#foundation-unsaved-title`, `#foundation-unsaved-message`, and inside the dialog `[data-unsaved-actions]` (the button row), `[data-unsaved-stay]` and `[data-unsaved-leave]`.
+
+```css
+#foundation-unsaved-dialog { border-radius: .5rem; }
+#foundation-unsaved-dialog [data-unsaved-stay] { background: #1d4ed8; }
+```
 
 ## Package screens in the app's style
 

@@ -102,6 +102,33 @@ class UnsavedChangesTest extends TestCase
         $this->assertStringContainsString('if (d && d.name === eventName()) saved(d.params);', $html);
     }
 
+    public function test_the_script_tag_takes_a_csp_nonce(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes nonce="abc123" />');
+
+        $this->assertStringContainsString('<script data-navigate-once  nonce="abc123" >', $html);
+    }
+
+    public function test_the_nonce_falls_back_to_the_vite_one_for_package_pages(): void
+    {
+        Vite::useCspNonce('from-vite');
+
+        $this->assertStringContainsString('nonce="from-vite"', Blade::render('<x-foundation::unsaved-changes />'));
+    }
+
+    public function test_no_nonce_attribute_without_one(): void
+    {
+        $this->assertStringNotContainsString('nonce=', Blade::render('<x-foundation::unsaved-changes />'));
+    }
+
+    public function test_it_attaches_marked_elements_without_alpine(): void
+    {
+        $html = Blade::render('<x-foundation::unsaved-changes />');
+
+        $this->assertStringContainsString("if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachAll);", $html);
+        $this->assertStringContainsString("if (el.hasAttribute('x-unsaved')) attachMarked(el);", $html);
+    }
+
     public function test_it_renders_once_a_page_however_often_it_is_included(): void
     {
         $html = Blade::render('<x-foundation::unsaved-changes /><div><x-foundation::unsaved-changes /></div>');
@@ -133,8 +160,8 @@ class UnsavedChangesTest extends TestCase
     {
         $html = Blade::render('<x-foundation::unsaved-changes />');
 
-        $this->assertStringContainsString('if (! window.Alpine) lateAttach();', $html);
-        $this->assertStringContainsString("addEventListener('DOMContentLoaded', attachWithoutAlpine)", $html);
+        $this->assertStringContainsString("addEventListener('DOMContentLoaded', attachAll)", $html);
+        $this->assertStringContainsString('<div data-unsaved-actions', $html);
         $this->assertStringContainsString('.fu-dialog::backdrop', $html);
         $this->assertStringContainsString('class="fu-button fu-stay"', $html);
     }
