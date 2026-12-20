@@ -18,6 +18,7 @@
     left alone: a field counts only once the person has changed it.
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
+@php($nonce = \Illuminate\Support\Facades\Vite::cspNonce())
 @once
 <dialog id="foundation-unsaved-dialog" wire:ignore role="alertdialog" aria-modal="true"
         aria-labelledby="foundation-unsaved-title" aria-describedby="foundation-unsaved-message"
@@ -36,8 +37,8 @@
         </div>
     </form>
 </dialog>
+<script data-navigate-once @if ($nonce) nonce="{{ $nonce }}" @endif>
 @verbatim
-<script data-navigate-once>
 (function () {
     if (window.FoundationUnsaved) return;
 
@@ -432,6 +433,6 @@
         allowLeave: allowLeave,
     };
 })();
-</script>
 @endverbatim
+</script>
 @endonce
