@@ -23,6 +23,7 @@
         'publicByDefault' => (bool) config('foundation.feedback.ideas.public_by_default', true),
         'maxFiles' => (int) config('foundation.feedback.attachments.max_files', 5),
     ] : null;
+    $nonce = \Illuminate\Support\Facades\Vite::cspNonce();
 @endphp
 
 {{--
@@ -33,8 +34,8 @@
 --}}
 @if ($show)
     @once
+        <script @if ($nonce) nonce="{{ $nonce }}" @endif>
         @verbatim
-        <script>
         (function () {
             if (window.foundationFeedback) return;
             var start = Date.now(), errors = [], requests = [], steps = [];
@@ -168,8 +169,8 @@
                 },
             };
         };
-        </script>
         @endverbatim
+        </script>
     @endonce
 
     @php($config['t'] = ['empty' => __('Tell us a little first.'), 'failed' => __('That did not go through. Please try again in a moment.')])
