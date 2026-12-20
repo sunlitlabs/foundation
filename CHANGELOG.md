@@ -4,6 +4,7 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- `<x-foundation::unsaved-changes />` works without Alpine (it attaches `x-unsaved` elements itself), takes `:nonce` (else uses `Vite::cspNonce()`) for a strict CSP, and README "Unsaved changes" lists the dialog's styling hooks for apps without Tailwind. Apps that attach by hand or add the nonce to the rendered tag can drop that. Apps that published the view keep the old one.
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
 
 ## v1.37.1 - 2026-12-20
