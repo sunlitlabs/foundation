@@ -11,19 +11,20 @@ use Illuminate\Support\Facades\Vite;
  */
 class CspNonceTest extends FeedbackTestCase
 {
-    private const COMPONENTS = ['unsaved-changes', 'feedback'];
+    /** Each component with the number of its tags that carry the nonce. */
+    private const COMPONENTS = ['unsaved-changes' => 2, 'feedback' => 1];
 
     public function test_the_scripts_take_the_vite_nonce_or_a_passed_one(): void
     {
         $this->actingAs($this->person());
         Vite::useCspNonce('abc123');
 
-        foreach (self::COMPONENTS as $name) {
+        foreach (self::COMPONENTS as $name => $tags) {
             foreach (['' => 'abc123', ' nonce="other"' => 'other'] as $attribute => $nonce) {
                 $html = $this->render("<x-foundation::{$name}{$attribute} />");
 
                 $this->assertMatchesRegularExpression('/<script[^>]* nonce="'.$nonce.'"/', $html, $name);
-                $this->assertSame(1, substr_count($html, 'nonce="'), $name);
+                $this->assertSame($tags, substr_count($html, 'nonce="'), $name);
                 $this->assertStringNotContainsString('@verbatim', $html);
             }
         }
@@ -33,7 +34,7 @@ class CspNonceTest extends FeedbackTestCase
     {
         $this->actingAs($this->person());
 
-        foreach (self::COMPONENTS as $name) {
+        foreach (array_keys(self::COMPONENTS) as $name) {
             $html = $this->render("<x-foundation::{$name} />");
 
             $this->assertStringContainsString('<script', $html);

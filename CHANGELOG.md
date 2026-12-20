@@ -4,12 +4,15 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+## v1.38.0 - 2026-12-20
+
+- `<x-foundation::unsaved-changes />` works under a strict CSP and without Alpine or Tailwind: it takes `nonce="..."` (else uses `Vite::cspNonce()`), attaches `[x-unsaved]` elements itself when Alpine is absent, and its dialog has its own styles (a stylesheet the package serves at `/foundation/unsaved.css`); README "Unsaved changes" lists the hooks for restyling it. Apps that attach by hand or add the nonce to the rendered tags can drop that (a rewritten nonce would give a tag two). Apps that published the view keep the old one until they update it.
 - Fixed: under a strict CSP, `<x-foundation::time format="relative">` showed its screen-reader text and logged a violation, because it was hidden with a `style` attribute. It is now rendered `hidden` and `<x-foundation::time-script />` makes it visually hidden; `[data-foundation-exact]` is unchanged, and apps that re-hid it in their own CSS can drop that. Apps that published `foundation-assets` republish it (an old copy leaves the text `hidden`).
 - Fixed: under a strict script CSP, deletes and revokes on foundation's screens were sent without asking, the feedback filter and idea sort selects did nothing, and the share link was not selected on focus. The inline `on…` handlers are now `data-foundation-*` attributes, read by a script the package serves at `/foundation/actions.js`. Apps that published these views keep the inline handlers until they update them.
-- `<x-foundation::unsaved-changes />` works without Alpine (it attaches `x-unsaved` elements itself), takes `:nonce` (else uses `Vite::cspNonce()`) for a strict CSP, and README "Unsaved changes" lists the dialog's styling hooks for apps without Tailwind. Apps that attach by hand or add the nonce to the rendered tag can drop that. Apps that published the view keep the old one.
 - Fixed: a strict CSP (`default-src 'self'`) blocked inline styles in foundation's views: the standalone pages lost all styling, and the Admin screens lost role indents, scrollbar and checkbox tweaks and `x-cloak`. They now use Tailwind classes and two stylesheets the package serves (`/foundation/page.css`, `/foundation/admin.css`), so no CSP change is needed. Rebuild the app's assets on update so the new classes compile. Apps that published these views keep the inline styles until they update them.
 - Fixed: under a strict CSP the unsaved-changes guard and the feedback widget (and the screenshot library it loads) were blocked. They now carry `Vite::cspNonce()`, as do the stylesheet links of `foundation::layout` and the Admin shell; `<x-foundation::unsaved-changes />` and `<x-foundation::feedback />` also take `nonce="..."`. Apps that published these views copy the change.
 - Fixed: `<x-foundation::timezone-setting :nonce="..." />` dropped the nonce, so a strict CSP blocked its search box script. Apps that published the setting's view add `'nonce' => null` to its `@props`.
+- Compatible: `composer update sunlitlabs/foundation`, then rebuild the front end. No migration. Apps that published views or `foundation-assets` see the notes above.
 
 ## v1.37.1 - 2026-12-20
 

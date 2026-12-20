@@ -18,27 +18,27 @@
     It never touches the page's DOM or Livewire state, so polling and background refreshes are
     left alone: a field counts only once the person has changed it.
 
-    Alpine is optional: [x-unsaved] elements are attached without it too. Its script carries
-    Vite::cspNonce() when the app sets one; nonce="..." passes another. With a strict CSP call Vite::useCspNonce()
-    so that package pages, which include this themselves (and so render it first), get it too. The dialog's classes need Tailwind; apps
-    without it style the hooks listed in the README ("Unsaved changes").
+    Alpine is optional: [x-unsaved] elements are attached without it too. The dialog carries its
+    own styles (no Tailwind needed); restyle it through the hooks listed in the README ("Unsaved
+    changes"). Its stylesheet (/foundation/unsaved.css) and script carry Vite::cspNonce() when the app sets one; nonce="..." passes
+    another. With a strict CSP call Vite::useCspNonce(), so that package pages, which include this
+    themselves (and so render it first), get it too.
 --}}
 @php($wording = \Sunlit\Foundation\Support\UnsavedChanges::wording())
 @once
+<link rel="stylesheet" href="{{ \Sunlit\Foundation\Support\Stylesheet::url('unsaved') }}" @if ($nonce) nonce="{{ $nonce }}" @endif>
 <dialog id="foundation-unsaved-dialog" wire:ignore role="alertdialog" aria-modal="true"
         aria-labelledby="foundation-unsaved-title" aria-describedby="foundation-unsaved-message"
         data-event="{{ \Sunlit\Foundation\Support\UnsavedChanges::EVENT }}"
         data-message="{{ $wording['message'] }}"
         data-errors="{{ isset($errors) && $errors->any() ? '1' : '' }}"
-        class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-black/50">
-    <form method="dialog" class="space-y-4 px-5 py-5">
-        <h2 id="foundation-unsaved-title" class="text-base font-semibold">{{ $wording['title'] }}</h2>
-        <p id="foundation-unsaved-message" class="text-sm text-gray-700">{{ $wording['message'] }}</p>
-        <div data-unsaved-actions class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="submit" value="leave" data-unsaved-leave
-                    class="inline-flex min-h-11 items-center justify-center rounded-md border border-red-300 px-4 text-sm font-medium text-red-700 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">{{ $wording['leave'] }}</button>
-            <button type="submit" value="stay" autofocus data-unsaved-stay
-                    class="inline-flex min-h-11 items-center justify-center rounded-md bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2">{{ $wording['stay'] }}</button>
+        class="fu-dialog">
+    <form method="dialog" class="fu-body">
+        <h2 id="foundation-unsaved-title" class="fu-title">{{ $wording['title'] }}</h2>
+        <p id="foundation-unsaved-message" class="fu-message">{{ $wording['message'] }}</p>
+        <div data-unsaved-actions class="fu-actions">
+            <button type="submit" value="leave" data-unsaved-leave class="fu-button fu-leave">{{ $wording['leave'] }}</button>
+            <button type="submit" value="stay" autofocus data-unsaved-stay class="fu-button fu-stay">{{ $wording['stay'] }}</button>
         </div>
     </form>
 </dialog>

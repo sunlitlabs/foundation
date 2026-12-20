@@ -551,13 +551,11 @@ It does not ask when nothing changed (typing something and deleting it again cou
 
 Changes are read from what the person does (input and change events on fields, `contenteditable` included), compared with the value the field had before. The guard never writes to the page or to Livewire, so polling, `wire:poll` and background refreshes neither make a form look changed nor lose its changes, and the dialog has `wire:ignore`. Test it in the app: the page renders `x-unsaved`, and the Livewire save calls `markSaved()` (assert the `foundation-unsaved-saved` dispatch: `->assertDispatched('foundation-unsaved-saved')`).
 
-The dialog is styled with Tailwind classes. An app without a Tailwind build styles these hooks, which are stable, in its own stylesheet: `#foundation-unsaved-dialog` (and `::backdrop`), `#foundation-unsaved-title`, `#foundation-unsaved-message`, and inside the dialog `[data-unsaved-actions]` (the button row), `[data-unsaved-stay]` and `[data-unsaved-leave]`.
+The dialog brings its own styles, so it needs no Tailwind. To restyle it, use these hooks in the app's stylesheet; they are stable: `#foundation-unsaved-dialog` (and `::backdrop`), `#foundation-unsaved-title`, `#foundation-unsaved-message`, and inside the dialog `[data-unsaved-actions]` (the button row), `[data-unsaved-stay]` and `[data-unsaved-leave]`.
 
 ```css
-#foundation-unsaved-dialog { max-width: 24rem; padding: 1.25rem; border: 0; border-radius: .75rem; }
-#foundation-unsaved-dialog::backdrop { background: rgb(0 0 0 / .5); }
-#foundation-unsaved-dialog [data-unsaved-actions] { display: flex; justify-content: flex-end; gap: .5rem; }
-#foundation-unsaved-dialog button { min-height: 2.75rem; padding: 0 1rem; }
+#foundation-unsaved-dialog { border-radius: .5rem; }
+#foundation-unsaved-dialog [data-unsaved-stay] { background: #1d4ed8; }
 ```
 
 ## Package screens in the app's style
