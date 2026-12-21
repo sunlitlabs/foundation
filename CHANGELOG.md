@@ -2,6 +2,13 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## Unreleased
+
+- Fixed: `<x-foundation::connected-apps />` now matches the other profile panels (heading size, secondary text, 44px Disconnect button) and asks before disconnecting.
+- Fixed: in `<x-foundation::mcp-connect />` the "Sign in" and "Needs OAuth" badges no longer wrap on narrow screens.
+- Changed: the "This device" heading of `<x-foundation::push-device />` is a section heading (h2); pass `level="h3"` where it sits under another heading.
+- Apps that published these views copy the changes.
+
 ## v1.39.0 - 2026-12-21
 
 - Changed: the invitation email's subject names the inviter and the place when both are known ("Ada invited you to Acme on Dispatch"), else keeps "You are invited to :site". The body opens with the same sentence, and the plain-text part no longer starts with a bare "App: http://..." line (it is written by the notification now; the HTML is the new `foundation::mail.invitation` view).
