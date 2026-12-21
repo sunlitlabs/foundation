@@ -76,7 +76,7 @@ class Sms
      */
     public function program(): string
     {
-        $program = (string) (config('foundation.sms.program') ?: config('app.name', 'This app'));
+        $program = (string) (config('foundation.sms.program') ?: app(\Sunlit\Foundation\Registration\Registration::class)->name() ?: 'This app');
         $brand = (string) config('foundation.sms.brand');
 
         return $brand !== '' && ! str_contains(strtolower($program), strtolower($brand)) ? $program.' by '.$brand : $program;
