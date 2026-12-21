@@ -284,4 +284,63 @@ class InvitationFlowTest extends TestCase
         $this->assertSame(3, app(Invitations::class)->limit());
         $this->assertFalse(app(Invitations::class)->guestsMayUpgrade());
     }
+
+    private function mailText(Invitation $invitation): string
+    {
+        $mail = (new InvitationNotification($invitation))->toMail(new \Illuminate\Notifications\AnonymousNotifiable);
+        $text = $mail->view['text'];
+
+        return (string) $text();
+    }
+
+    public function test_the_invitation_email_names_the_inviter_and_the_place(): void
+    {
+        $ada = $this->person(['name' => 'Ada']);
+        $club = Club::query()->create(['name' => 'Acme', 'invite_code' => 'ACME1', 'owner_id' => $ada->id]);
+        $invitation = app(Invitations::class)->create($ada, ['email' => 'bo@example.test', 'subject' => $club]);
+        $notification = new InvitationNotification($invitation);
+        $site = app(Registration::class)->name();
+
+        $mail = $notification->toMail(new \Illuminate\Notifications\AnonymousNotifiable);
+        $this->assertSame("Ada invited you to Acme on {$site}", $mail->subject);
+
+        $text = $this->mailText($invitation);
+        $this->assertStringContainsString("Ada invited you to Acme on {$site}:", $text);
+        $this->assertStringContainsString($invitation->url(), $text);
+        $this->assertStringNotContainsString(config('app.name').': http', $text);
+        $this->assertStringStartsWith('Ada invited you', $text);
+
+        $html = (string) $mail->view['html'](['message' => null]);
+        $this->assertStringContainsString('Ada invited you to Acme', $html);
+        $this->assertStringContainsString($invitation->url(), $html);
+    }
+
+    public function test_the_invitation_email_subject_falls_back_without_an_inviter_or_place(): void
+    {
+        $site = app(Registration::class)->name();
+        $ada = $this->person(['name' => 'Ada', 'is_admin' => true]);
+        $club = Club::query()->create(['name' => 'Acme', 'invite_code' => 'ACME2']);
+        $anon = new \Illuminate\Notifications\AnonymousNotifiable;
+
+        $noInviter = app(Invitations::class)->create(null, ['subject' => $club]);
+        $noPlace = app(Invitations::class)->create($ada, ['email' => 'x@example.test']);
+
+        $this->assertSame("You are invited to {$site}", (new InvitationNotification($noInviter))->toMail($anon)->subject);
+        $this->assertSame("You are invited to {$site}", (new InvitationNotification($noPlace))->toMail($anon)->subject);
+        $this->assertStringContainsString("Ada invited you to {$site}:", $this->mailText($noPlace));
+    }
+
+    public function test_pending_invitations_offer_copy_link_and_finished_ones_do_not(): void
+    {
+        $admin = $this->person(['is_admin' => true]);
+        $pending = app(Invitations::class)->create($admin, ['name' => 'Bo']);
+        $done = app(Invitations::class)->create($admin, ['name' => 'Cy']);
+        $done->forceFill(['accepted_at' => now()])->save();
+
+        $page = $this->actingAs($admin)->get('/admin/system/invitations')->assertOk();
+        $page->assertSee('Copy link');
+        $this->assertSame(1, substr_count($page->getContent(), 'data-foundation-copy-link'));
+        $page->assertSee($pending->url(), false);
+        $this->actingAs($admin)->get('/invitations')->assertOk()->assertSee('Copy link');
+    }
 }

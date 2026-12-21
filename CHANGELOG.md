@@ -2,7 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
-## Unreleased
+## v1.39.0 - 2026-12-21
+
+- Changed: the invitation email's subject names the inviter and the place when both are known ("Ada invited you to Acme on Dispatch"), else keeps "You are invited to :site". The body opens with the same sentence, and the plain-text part no longer starts with a bare "App: http://..." line (it is written by the notification now; the HTML is the new `foundation::mail.invitation` view).
+- Added: pending invitations on the invitations screens (yours and the admin list) have a "Copy link" button, so a link can be handed over when mail is not set up.
+- Changed: the MCP profile section (access tokens and connect-assistant) uses the accent tokens, 44px touch targets and consistent headings and labels, and the SMS consent text names the site. Apps that published these views copy the change.
+- Compatible: `composer update sunlitlabs/foundation`. No migration.
 
 ## v1.38.0 - 2026-12-20
 

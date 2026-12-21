@@ -135,4 +135,15 @@ class RegistrationTest extends TestCase
         $this->actingAs($admin)->post('/admin/system/site', ['site_name' => 'X', 'registration_mode' => 'invite'])->assertSessionHasErrors('registration_mode');
         $this->actingAs($admin)->post('/admin/system/site', ['site_name' => '', 'registration_mode' => 'open'])->assertSessionHasErrors('site_name');
     }
+
+    public function test_sms_consent_text_and_mcp_panels_use_the_site_name_and_big_targets(): void
+    {
+        $this->app->make(SettingsStore::class)->set('site.name', 'Printshop');
+        config(['foundation.sms.program' => null]);
+        $this->assertStringContainsString('Printshop', $this->app->make(\Sunlit\Foundation\Sms\Sms::class)->disclosure());
+
+        $html = view('foundation::components.mcp-connect', ['url' => 'https://x.test/mcp', 'oauth' => true])->render();
+        $this->assertStringNotContainsString('uppercase', $html);
+        $this->assertStringNotContainsString('min-h-9', $html);
+    }
 }

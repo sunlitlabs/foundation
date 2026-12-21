@@ -130,13 +130,13 @@
                 @foreach ($agent['snippets'] as [$label, $text])
                     <div x-data="{ copied: false }" class="space-y-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ $label }}</span>
-                            <button type="button" class="min-h-9 rounded px-2 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                            <span class="text-sm font-medium text-gray-700">{{ $label }}</span>
+                            <button type="button" class="inline-flex min-h-11 min-w-11 items-center justify-center rounded px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900"
                                     x-on:click="navigator.clipboard.writeText($refs.code.innerText); copied = true; setTimeout(() => copied = false, 2000)">
                                 <span x-show="! copied">{{ __('Copy') }}</span><span x-show="copied" x-cloak>{{ __('Copied') }}</span>
                             </button>
                         </div>
-                        <pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-3 text-xs leading-relaxed text-gray-100"><code x-ref="code">{{ $text }}</code></pre>
+                        <pre class="whitespace-pre-wrap break-all rounded-lg bg-gray-900 p-3 text-sm leading-relaxed text-gray-100"><code x-ref="code">{{ $text }}</code></pre>
                     </div>
                 @endforeach
             </div>
