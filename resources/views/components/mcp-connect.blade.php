@@ -103,7 +103,7 @@
         <details class="group" @if ($agent['key'] === $openKey) open @endif>
             <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium text-gray-900 sm:px-6 [&::-webkit-details-marker]:hidden">
                 <span>{{ $agent['title'] }}</span>
-                <span class="flex items-center gap-2">
+                <span class="flex shrink-0 items-center gap-2 whitespace-nowrap">
                     @if ($blocked)
                         <x-foundation::badge tone="warning">{{ __('Needs OAuth') }}</x-foundation::badge>
                     @elseif ($agent['needs'] === 'oauth')

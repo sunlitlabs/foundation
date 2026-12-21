@@ -438,6 +438,21 @@ class McpOAuthTest extends TestCase
         $this->postJson('/oauth/token', ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => $clientId])->assertStatus(400);
     }
 
+    public function test_the_connected_apps_panel_matches_the_other_profile_panels(): void
+    {
+        $ann = $this->user();
+        $this->authorize($ann, $this->register());
+
+        $html = $this->actingAs($ann)->blade('<x-foundation::connected-apps />');
+
+        $html->assertSee('<h2 class="text-base font-semibold text-gray-900">', false)
+            ->assertSee('data-foundation-confirm="Disconnect Claude?"', false)
+            ->assertSee('class="min-h-11 shrink-0 px-2 text-sm', false)
+            ->assertSee('foundation/actions.js', false)
+            ->assertDontSee('text-xs', false)
+            ->assertDontSee('text-gray-500', false);
+    }
+
     public function test_an_admin_can_block_a_client(): void
     {
         $ann = $this->user();

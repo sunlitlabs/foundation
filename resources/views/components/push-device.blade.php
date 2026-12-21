@@ -1,11 +1,18 @@
+@props(['level' => 'h2'])
+
 {{--
     "This device" push controls: turn web push on or off for the current browser. This is the
     settings-page home of the switch. To ask people in the flow of the app first, use
     <x-foundation::push-prompt />, which explains before the browser's own permission prompt appears.
     Needs resources/js/push.js (foundation:install --push). Buttons follow the app's own style.
+    The heading is a section heading (h2); pass level="h3" when it sits under another heading.
 --}}
 <div x-data="pushDevice(@js(config('webpush.vapid.public_key')))" x-init="init()" {{ $attributes->merge(['class' => 'space-y-3']) }}>
-    <h3 class="text-sm font-semibold text-gray-900">{{ __('This device') }}</h3>
+    @if ($level === 'h3')
+        <h3 class="text-sm font-semibold text-gray-900">{{ __('This device') }}</h3>
+    @else
+        <h2 class="text-base font-semibold text-gray-900">{{ __('This device') }}</h2>
+    @endif
     <p class="text-sm text-gray-600" x-text="message"></p>
 
     <template x-if="supported">
