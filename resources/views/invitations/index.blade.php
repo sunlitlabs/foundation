@@ -74,11 +74,18 @@
                                 </p>
                             </div>
                             @if ($status === 'pending')
+                                <div class="flex items-center gap-3">
+                                <button type="button" x-data="{ copied: false }" data-foundation-copy-link
+                                        x-on:click="navigator.clipboard?.writeText({{ \Illuminate\Support\Js::from($invitation->url()) }}); copied = true; setTimeout(() => copied = false, 2000)"
+                                        class="inline-flex min-h-11 items-center text-sm font-medium text-gray-600 hover:text-gray-900">
+                                    <span x-show="! copied">{{ __('Copy link') }}</span><span x-show="copied" x-cloak role="status">{{ __('Copied') }}</span>
+                                </button>
                                 <form method="POST" action="{{ route($admin ? 'foundation.admin.invitations.destroy' : 'foundation.invitations.destroy', $invitation->getKey()) }}">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="inline-flex min-h-11 items-center text-sm font-medium text-red-600 hover:text-red-800">{{ __('Withdraw') }}</button>
                                 </form>
+                                </div>
                             @endif
                         </div>
                         @if ($status === 'pending')
