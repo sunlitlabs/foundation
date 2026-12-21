@@ -4,6 +4,10 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- Changed: the invitation email's subject names the inviter and the place when both are known ("Ada invited you to Acme on Dispatch"), else keeps "You are invited to :site". The body opens with the same sentence, and the plain-text part no longer starts with a bare "App: http://..." line (it is written by the notification now; the HTML is the new `foundation::mail.invitation` view).
+- Added: pending invitations on the invitations screens (yours and the admin list) have a "Copy link" button, so a link can be handed over when mail is not set up.
+- Compatible: `composer update sunlitlabs/foundation`. No migration.
+
 ## v1.38.0 - 2026-12-20
 
 - `<x-foundation::unsaved-changes />` works under a strict CSP and without Alpine or Tailwind: it takes `nonce="..."` (else uses `Vite::cspNonce()`), attaches `[x-unsaved]` elements itself when Alpine is absent, and its dialog has its own styles (a stylesheet the package serves at `/foundation/unsaved.css`); README "Unsaved changes" lists the hooks for restyling it. Apps that attach by hand or add the nonce to the rendered tags can drop that (a rewritten nonce would give a tag two). Apps that published the view keep the old one until they update it.
