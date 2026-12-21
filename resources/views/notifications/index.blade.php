@@ -75,7 +75,7 @@
             @endif
 
             @if ($canTest)
-                <x-foundation::push-device class="mt-6 border-t border-gray-100 pt-5" />
+                <x-foundation::push-device level="h3" class="mt-6 border-t border-gray-100 pt-5" />
             @endif
         </x-foundation::card>
     </x-foundation::page>
