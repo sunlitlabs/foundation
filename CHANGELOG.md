@@ -2,6 +2,10 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## Unreleased
+
+- Fixed: on the Connected apps Admin screen, Disconnect and Block now ask before they are sent, have 44px touch targets, and the screen matches the other Admin screens (header, cards, headings and secondary text). Apps that published `oauth/admin` copy the change.
+
 ## v1.39.0 - 2026-12-21
 
 - Changed: the invitation email's subject names the inviter and the place when both are known ("Ada invited you to Acme on Dispatch"), else keeps "You are invited to :site". The body opens with the same sentence, and the plain-text part no longer starts with a bare "App: http://..." line (it is written by the notification now; the HTML is the new `foundation::mail.invitation` view).
