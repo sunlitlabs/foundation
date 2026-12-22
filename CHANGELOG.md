@@ -5,6 +5,10 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 ## Unreleased
 
 - Fixed: on the Connected apps Admin screen, Disconnect and Block now ask before they are sent, have 44px touch targets, and the screen matches the other Admin screens (header, cards, headings and secondary text). Apps that published `oauth/admin` copy the change.
+- Fixed: `<x-foundation::connected-apps />` now matches the other profile panels (heading size, secondary text, 44px Disconnect button) and asks before disconnecting.
+- Fixed: in `<x-foundation::mcp-connect />` the "Sign in" and "Needs OAuth" badges no longer wrap on narrow screens.
+- Changed: the "This device" heading of `<x-foundation::push-device />` is a section heading (h2); pass `level="h3"` where it sits under another heading.
+- Apps that published these views copy the changes.
 
 ## v1.39.0 - 2026-12-21
 

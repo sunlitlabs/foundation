@@ -146,4 +146,13 @@ class RegistrationTest extends TestCase
         $this->assertStringNotContainsString('uppercase', $html);
         $this->assertStringNotContainsString('min-h-9', $html);
     }
+
+    public function test_profile_page_badges_stay_on_one_line_and_this_device_is_a_section_heading(): void
+    {
+        $html = view('foundation::components.mcp-connect', ['url' => 'https://x.test/mcp', 'oauth' => true])->render();
+        $this->assertStringContainsString('<span class="flex shrink-0 items-center gap-2 whitespace-nowrap">', $html);
+
+        $this->blade('<x-foundation::push-device />')->assertSee('<h2 class="text-base font-semibold text-gray-900">', false);
+        $this->blade('<x-foundation::push-device level="h3" />')->assertSee('<h3 class="text-sm font-semibold text-gray-900">', false);
+    }
 }
