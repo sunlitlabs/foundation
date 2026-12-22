@@ -465,6 +465,22 @@ class McpOAuthTest extends TestCase
         $this->assertTrue((bool) Passport::client()->newQuery()->find($clientId)->revoked);
     }
 
+    public function test_the_admin_screen_asks_before_disconnecting_or_blocking(): void
+    {
+        $ann = $this->user(['name' => 'Ann']);
+        $this->authorize($ann, $this->register());
+
+        $html = $this->actingAs($this->user(['is_admin' => true]))->get('/admin/connected-apps')->assertOk()->getContent();
+        $main = strstr(strstr($html, '<main'), '</main>', true);
+
+        $this->assertStringContainsString('data-foundation-confirm="Disconnect Claude for Ann?', $main);
+        $this->assertStringContainsString('data-foundation-confirm="Block Claude for everyone?', $main);
+        $this->assertStringContainsString('src="/foundation/actions.js', $main);
+        $this->assertSame(2, preg_match_all('/<button type="submit" class="[^"]*\bmin-h-11\b[^"]*\bmin-w-11\b/', $main));
+        $this->assertSame(2, preg_match_all('/<h2 class="text-base font-semibold text-gray-900"/', $main));
+        $this->assertDoesNotMatchRegularExpression('/\b(text-lg|text-xs|text-gray-500)\b/', $main);
+    }
+
     public function test_doctor_flags_a_setup_that_claude_cannot_use(): void
     {
         $this->assertSame(Result::OK, app(Doctor::class)->run()['MCP OAuth']->status);
