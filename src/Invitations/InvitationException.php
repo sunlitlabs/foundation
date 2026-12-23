@@ -27,6 +27,16 @@ class InvitationException extends RuntimeException
         return new self(__('This invitation was sent to a different email address.'));
     }
 
+    public static function noAdmin(): self
+    {
+        return new self(__('This link cannot make someone an admin. Ask for an invitation of your own.'));
+    }
+
+    public static function needsAccount(): self
+    {
+        return new self(__('This invitation needs an account.'));
+    }
+
     public static function closed(): self
     {
         return new self(__('New accounts are not being accepted right now.'));

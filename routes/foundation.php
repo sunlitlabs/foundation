@@ -93,6 +93,9 @@ if (config('foundation.invitations.enabled')) {
         $path = trim((string) config('foundation.invitations.path', 'invite'), '/');
         $link = \Sunlit\Foundation\Http\Controllers\InvitationLinkController::class;
 
+        Route::get($path.'/join/{code}', [$link, 'showCode'])->middleware('throttle:30,1')->name('foundation.invite.code');
+        Route::post($path.'/join/{code}', [$link, 'answerCode'])->middleware('throttle:10,1')->name('foundation.invite.code.answer');
+        Route::post($path.'/{token}/answer', [$link, 'answer'])->middleware('throttle:10,1')->name('foundation.invite.answer');
         Route::get($path.'/{token}', [$link, 'show'])->middleware('throttle:30,1')->name('foundation.invite');
         Route::post($path.'/{token}', [$link, 'store'])->middleware('throttle:10,1')->name('foundation.invite.claim');
     });
@@ -105,6 +108,13 @@ if (config('foundation.invitations.enabled')) {
         Route::get($mine, [$controller, 'index'])->name('foundation.invitations');
         Route::post($mine, [$controller, 'store'])->middleware('throttle:20,1')->name('foundation.invitations.store');
         Route::delete($mine.'/{invitation}', [$controller, 'destroy'])->whereNumber('invitation')->name('foundation.invitations.destroy');
+
+        // What <x-foundation::invite-someone /> posts to, from any page.
+        $someone = \Sunlit\Foundation\Http\Controllers\InviteSomeoneController::class;
+        Route::post($mine.'/invite', [$someone, 'store'])->middleware('throttle:20,1')->name('foundation.invitations.invite');
+        Route::post($mine.'/link', [$someone, 'code'])->middleware('throttle:20,1')->name('foundation.invitations.code');
+        Route::post($mine.'/{invitation}/resend', [$someone, 'resend'])->middleware('throttle:10,1')->whereNumber('invitation')->name('foundation.invitations.resend');
+        Route::post($mine.'/{invitation}/cancel', [$someone, 'cancel'])->middleware('throttle:30,1')->whereNumber('invitation')->name('foundation.invitations.cancel');
 
         if (config('foundation.admin.routes')) {
             $admin = trim((string) config('foundation.admin.path', 'admin/system'), '/').'/invitations';

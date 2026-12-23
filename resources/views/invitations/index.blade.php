@@ -14,6 +14,20 @@
 
         <x-foundation::flash />
 
+        @if ($service->oneFlow())
+            <x-foundation::invite-someone :list="false" :title="$admin ? __('Invite someone') : __('Who is it for?')" />
+
+            <x-foundation::card class="overflow-hidden">
+                <ul class="divide-y divide-gray-100">
+                    @php($sealed = \Sunlit\Foundation\Http\Controllers\InviteSomeoneController::seal(null))
+                    @forelse ($invitations as $invitation)
+                        @include('foundation::invitations.row', ['invitation' => $invitation, 'sealed' => $sealed])
+                    @empty
+                        <li class="px-4 py-10 text-center text-sm text-gray-500">{{ __('No invitations yet.') }}</li>
+                    @endforelse
+                </ul>
+            </x-foundation::card>
+        @else
         <x-foundation::card class="p-4 sm:p-6">
             @if ($remaining === 0)
                 <p class="text-sm text-gray-600">{{ __('You have used all of your invitations. Withdraw one that has not been used to free it up.') }}</p>
@@ -100,6 +114,7 @@
                 @endforelse
             </ul>
         </x-foundation::card>
+        @endif
 
         {{ $invitations->links() }}
     </x-foundation::page>

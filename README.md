@@ -316,7 +316,7 @@ A tenant (homestead, campaign, team) with a join code lets people in through `/j
 - `Invitations\PendingInvite` is for someone who opens a join link before they have an account. `remember($code)` holds it in the session (several kinds can wait, e.g. `remember($token, 'token')`); after login or registration the app calls `pull()` and joins them. `get()` peeks without using it up, which suits a banner on the login page.
 - `<x-foundation::invite-card :url="route('teams.join', $team->invite_code)" :code="$team->invite_code" :enabled="$team->invites_enabled" class="card p-4">` shows the QR code, the code and a Share button (the share sheet on phones, otherwise copy the link). Put your own wording in the slot and your buttons (new code, turn invites off) in `<x-slot:actions>`. Add `stacked` to keep the QR code above the text in a narrow column on wide screens (the row layout otherwise switches at the `sm:` viewport width). Needs `bacon/bacon-qr-code`.
 
-Single-use invitation links that carry a role (Haven's `Invitation`) stay in the app until a second app needs them.
+Links for one person, with a role or other choices, are in [One invite flow](#one-invite-flow), where a join code is "one link for several people".
 
 ## Personal access tokens
 
@@ -399,7 +399,58 @@ Turn it on with `foundation.invitations.enabled`. It adds:
 - To invite into something (a household, a campaign), implement `Invitations\Contracts\AcceptsInvitations` on that model, then `app(Invitations::class)->create($user, ['subject' => $model, 'email' => $email])` and `send()`. The app checks that `$user` may let people in.
 - Join codes: `Invitations::codes(Model::class)` in a provider, and route `/join/{code}` to `app(Invitations::class)->followCode($code)` **without** auth middleware, or a new person can never sign up from the link.
 - A guest with a personal link who may become a real account: `firstOrCreate($guestRecord, $inviter, ['guest' => true, 'required' => false])` and link to `$invitation->url()`.
-- `<x-foundation::share-link :url="…" />` gives any link the same share controls.
+- `<x-foundation::share-link :url="…" />` gives any link the same share controls. Add `qr` to show the QR code straight away.
+
+### One invite flow
+
+One form, one kind of invitation and one landing page, however the link is handed over. Opt in:
+
+```php
+// config/foundation.php
+'invitations' => ['enabled' => true, 'one_flow' => true, 'rules' => App\Support\HouseholdInvites::class],
+```
+
+- **Inviting.** `<x-foundation::invite-someone :subject="$household" />` in any page (Livewire pages too), or without a subject for the site. It asks for an optional name, your choices, and Text, Email, Link or QR code. All four make the same invitation with the same expiry (`expires_days`). It lists the ones waiting, with share, QR code, send again (the same invitation, nothing extra counted) and cancel. Whoever may not invite sees nothing. `/invitations` and Admin → Invitations use the same form.
+- **Landing.** Every link opens a page that says who invited them and to what. Opening it does nothing; they press Accept, or, signed out, Create an account, Log in, or Continue without an account where you allow it. An emailed invitation still only works for an account with that email address; the page says so.
+- **One link for several people.** A subject with `HasJoinCode`, registered with `Invitations::codes()`, also gets its reusable link, with Turn off and Replace. Same page, same steps. Using it is undone if it would make someone an admin (`InviteRules::isAdmin()`).
+- **Your `/join/{code}` route** must call `followCode($code)` for everyone. If it joins signed-in people itself, drop that part, or they skip the landing page. `follow()` and `followCode()` now lead to the landing page, so tests that expect `/register` straight from a link change.
+- **Texts** still ask first: the invitation follows the YES, and the sender sees "Waiting for YES" and can share the link meanwhile.
+
+The hooks, all optional except `mayInvite()` for inviting into a subject:
+
+```php
+class HouseholdInvites extends \Sunlit\Foundation\Invitations\InviteRules
+{
+    public function mayInvite(Model $by, Model $subject): bool
+    {
+        return $subject instanceof Household && $subject->allows($by, 'members.manage');
+    }
+
+    // Kept as $invitation->data['role_id']. Offer only what $by may give; anything else is refused.
+    public function choices(Model $by, ?Model $subject): array
+    {
+        return $subject ? [new InviteChoice('role_id', __('Role'), $subject->roles()->pluck('name', 'id')->all())] : [];
+    }
+
+    public function inviteeName(Invitation $invitation): string      // before they give a name
+    public function needsAccount(?Invitation $invitation, ?Model $subject): bool
+    public function guestUrl(?Invitation $invitation, ?Model $subject): ?string   // their own page
+}
+```
+
+| Hook | Default |
+|---|---|
+| `mayInvite($by, $subject)` | nobody (the site itself follows Admin → Site) |
+| `mayManageCode($by, $subject)` | whoever may invite |
+| `choices($by, $subject)` | none |
+| `prepare($attributes, $by, $subject)` | unchanged; point the invitation at a record you make for the person |
+| `pending($query, $by, $subject)` | those for this subject; widen it if `prepare()` changes the subject |
+| `inviteeName($invitation)` | name, email, phone, else "Anyone with the link" |
+| `needsAccount($invitation, $subject)` | yes |
+| `guestUrl($invitation, $subject)` | none, so no one gets past without an account |
+| `accepted($user, $invitation, $subject)` | nothing; what accepting does to the subject stays in `acceptInvitation()` |
+
+`$invitation` is null for the reusable link. After "Continue without an account" the invitation stays usable, so the person can make an account later from the same link; `guestUrl()` can therefore run twice and must return the same place.
 
 ## One-time setup page
 
