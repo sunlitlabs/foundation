@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Sunlit\Foundation\Admin\AdminRoles;
+use Sunlit\Foundation\Invitations\Concerns\HasJoinCode;
 use Sunlit\Foundation\Invitations\Contracts\AcceptsInvitations;
 use Sunlit\Foundation\Invitations\Models\Invitation;
 use Sunlit\Foundation\Registration\Registration;
@@ -68,6 +69,18 @@ class Invitations
     public function enabled(): bool
     {
         return (bool) config('foundation.invitations.enabled', false);
+    }
+
+    /** Whether the app has turned on the one invite flow (`foundation.invitations.one_flow`). */
+    public function oneFlow(): bool
+    {
+        return $this->enabled() && (bool) config('foundation.invitations.one_flow', false);
+    }
+
+    /** The app's hooks. */
+    public function rules(): InviteRules
+    {
+        return app(config('foundation.invitations.rules') ?: InviteRules::class);
     }
 
     // Settings, edited on Admin → Site.
@@ -127,6 +140,16 @@ class Invitations
 
         return $this->manages($user)
             || ($this->inviters() === self::MEMBERS && $this->registration->mode() !== RegistrationMode::Closed);
+    }
+
+    /** Whether $user may invite into $subject, or to the site when it is null. */
+    public function mayInviteTo(?Model $user, ?Model $subject): bool
+    {
+        if ($subject === null) {
+            return $this->mayInvite($user);
+        }
+
+        return $this->enabled() && $user !== null && $this->rules()->mayInvite($user, $subject);
     }
 
     /** Invitations $user has left, or null for no limit. */
@@ -189,6 +212,66 @@ class Invitations
         ]);
     }
 
+    /**
+     * What the "Invite someone" form does. Text, email, link and QR are only ways to hand over the
+     * same invitation: $via decides which contact detail is kept, and nothing else.
+     *
+     * @param  'text'|'email'|'link'|'qr'  $via
+     * @param  array{name?: ?string, email?: ?string, phone?: ?string, choices?: array<string, mixed>}  $input
+     */
+    public function invite(Model $by, ?Model $subject, string $via, array $input = []): Invitation
+    {
+        if (! $this->mayInviteTo($by, $subject)) {
+            throw InvitationException::notAllowed();
+        }
+        if ($subject === null && $this->remaining($by) === 0) {
+            throw InvitationException::noneLeft();
+        }
+
+        $rules = $this->rules();
+        $data = [];
+        $chosen = [];
+
+        foreach ($rules->choices($by, $subject) as $choice) {
+            $value = $input['choices'][$choice->name] ?? $choice->default;
+            $value = is_scalar($value) ? (string) $value : '';
+
+            if ($value === '' && ! $choice->required) {
+                continue;
+            }
+            if (! $choice->offers($value)) {
+                throw new InvitationException(__('Pick one of the choices for ":label".', ['label' => $choice->label]));
+            }
+
+            $data[$choice->name] = $value;
+            $chosen[] = $choice->options[$value];
+        }
+
+        if ($chosen !== []) {
+            $data['chosen'] = $chosen;
+        }
+
+        return DB::transaction(fn (): Invitation => $this->create($by, $rules->prepare([
+            'name' => $input['name'] ?? null,
+            'email' => $via === 'email' ? ($input['email'] ?? null) : null,
+            'phone' => $via === 'text' ? ($input['phone'] ?? null) : null,
+            'subject' => $subject,
+            'data' => $data ?: null,
+        ], $by, $subject)));
+    }
+
+    /**
+     * The invitations waiting to be used, for $subject or (null) the ones $by made to the site.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Invitation>
+     */
+    public function pending(Model $by, ?Model $subject = null): \Illuminate\Database\Eloquent\Builder
+    {
+        $query = Invitation::query()->usable()->whereNull('account_id')->whereNull('data->guest');
+
+        return $this->rules()->pending($query, $by, $subject);
+    }
+
     /** The invitation already waiting for this subject (matching $data), else a new one. */
     public function firstOrCreate(Model $subject, ?Model $by = null, array $data = []): Invitation
     {
@@ -239,6 +322,14 @@ class Invitations
         }
 
         return null;
+    }
+
+    /** Whether $subject has a reusable link people can be invited with (a registered join code). */
+    public function hasCode(?Model $subject): bool
+    {
+        return $subject instanceof AcceptsInvitations
+            && in_array(HasJoinCode::class, class_uses_recursive($subject), true)
+            && collect(self::$codeClasses)->contains(fn (string $class) => $subject instanceof $class);
     }
 
     // Whether something lets a new person make an account.
@@ -310,6 +401,10 @@ class Invitations
     /** Open an invitation link: a signed-in person accepts it; anyone else signs up or logs in first. */
     public function follow(string $token): RedirectResponse
     {
+        if ($this->oneFlow()) {
+            return redirect()->route('foundation.invite', $token);
+        }
+
         $invitation = $this->find($token);
 
         if (! $invitation) {
@@ -332,6 +427,10 @@ class Invitations
     /** The same for a join code; call it from the app's /join/{code} route (no auth middleware). */
     public function followCode(string $code): RedirectResponse
     {
+        if ($this->oneFlow()) {
+            return redirect()->route('foundation.invite.code', JoinCode::normalize($code));
+        }
+
         $subject = $this->findCode($code);
 
         if (! $subject) {
@@ -340,7 +439,7 @@ class Invitations
 
         if ($user = Auth::user()) {
             try {
-                return redirect()->to($subject->acceptInvitation($user, null) ?? $this->home());
+                return redirect()->to($this->acceptCode($subject, $user) ?? $this->home());
             } catch (InvitationException $e) {
                 return $this->toHome($e->getMessage());
             }
@@ -366,6 +465,7 @@ class Invitations
 
             $subject = $fresh->subject;
             $url = $subject instanceof AcceptsInvitations ? $subject->acceptInvitation($user, $fresh) : null;
+            $url = $this->rules()->accepted($user, $fresh, $subject) ?? $url;
 
             $fresh->forceFill([
                 'accepted_at' => now(),
@@ -373,6 +473,74 @@ class Invitations
                 'created_account' => $newAccount,
                 'text_pending_at' => null,
             ])->save();
+
+            return $url;
+        });
+    }
+
+    /**
+     * Let $user in by a reusable link. Returns where to send them (null: the usual place). In the
+     * one invite flow it is undone when it would make them an admin of the site or the subject.
+     */
+    public function acceptCode(AcceptsInvitations $subject, Model $user): ?string
+    {
+        $model = $subject instanceof Model ? $subject : null;
+        $use = fn (): ?string => $this->withHook($subject->acceptInvitation($user, null), $user, $model);
+
+        if (! $this->oneFlow()) {
+            return $use();
+        }
+
+        return DB::transaction(function () use ($use, $user, $model): ?string {
+            $admin = $this->rules()->isAdmin($user, $model);
+            $url = $use();
+
+            if (! $admin) {
+                $this->roles->flush();
+                if ($this->rules()->isAdmin($user->fresh() ?? $user, $model?->fresh())) {
+                    $this->roles->flush();
+                    throw InvitationException::noAdmin();
+                }
+            }
+
+            return $url;
+        });
+    }
+
+    private function withHook(?string $url, Model $user, ?Model $subject): ?string
+    {
+        return $this->rules()->accepted($user, null, $subject) ?? $url;
+    }
+
+    /** Whether this link offers "Continue without an account". */
+    public function allowsGuest(?Invitation $invitation, ?Model $subject): bool
+    {
+        return $this->oneFlow() && ! $this->rules()->needsAccount($invitation, $subject);
+    }
+
+    /**
+     * Go on without an account. Returns the app's address for them. The invitation stays usable,
+     * so an account can still be made from it later.
+     */
+    public function continueAsGuest(?Invitation $invitation, ?Model $subject): string
+    {
+        return DB::transaction(function () use ($invitation, $subject): string {
+            if ($invitation) {
+                $invitation = Invitation::query()->lockForUpdate()->findOrFail($invitation->getKey());
+                $subject = $invitation->subject;
+                if (! $invitation->isUsable() || $invitation->isClaim()) {
+                    throw InvitationException::unusable();
+                }
+            }
+
+            $url = $this->allowsGuest($invitation, $subject) ? $this->rules()->guestUrl($invitation, $subject) : null;
+            if ($url === null) {
+                throw InvitationException::needsAccount();
+            }
+
+            if ($invitation && ! isset($invitation->data['guest_at'])) {
+                $invitation->forceFill(['data' => ($invitation->data ?? []) + ['guest_at' => now()->toIso8601String()]])->save();
+            }
 
             return $url;
         });
@@ -404,14 +572,16 @@ class Invitations
                 $vouched = $opens;
                 $counted = true;
             } catch (InvitationException) {
-                // Used up or meant for someone else; a code below may still work.
+                // Used up or meant for someone else; a code below may still work. In the one
+                // invite flow its own page says which.
+                $url = $this->oneFlow() ? $invitation->url() : null;
             }
         }
 
         if ($code !== null && ($subject = $this->findCode($code))) {
             $opens = $this->codeOpensSignup($subject);
             try {
-                $url = $subject->acceptInvitation($user, null) ?? $url;
+                $url = $this->acceptCode($subject, $user) ?? $url;
                 $vouched = $vouched || $opens;
                 if ($newAccount && ! $counted && ($host = $subject->invitationHost())) {
                     $this->countCodeSignup($host, $subject, $user);
@@ -519,6 +689,17 @@ class Invitations
             $where !== null => __('You are invited to :where on :site:', ['where' => $where, 'site' => $site]),
             default => __('You are invited to :site:', ['site' => $site]),
         };
+    }
+
+    /** "Ada invited you to Oak Street", for the landing page. $invitation null: a reusable link. */
+    public function headline(?Invitation $invitation, ?AcceptsInvitations $subject): string
+    {
+        $where = $subject?->invitationLabel() ?? $this->registration->name();
+        $from = ($invitation ? $invitation->inviter : $subject?->invitationHost())?->name;
+
+        return $from !== null
+            ? __(':from invited you to :where', ['from' => $from, 'where' => $where])
+            : __('You are invited to :where', ['where' => $where]);
     }
 
     public function home(): string

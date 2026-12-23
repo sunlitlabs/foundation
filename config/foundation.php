@@ -610,6 +610,11 @@ return [
         'guest_accounts' => true,
         // The route people land on when their invitation leads nowhere in particular.
         'home' => 'dashboard',
+        // One landing page for every link and one "Invite someone" form (README "Invitations").
+        // Off: links go straight to sign-up, login or joining.
+        'one_flow' => false,
+        // The app's hooks: a class extending Invitations\InviteRules.
+        'rules' => null,
     ],
 
 ];
