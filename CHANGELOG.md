@@ -2,7 +2,7 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
-## Unreleased
+## v1.40.0 - 2026-12-23
 
 - **One invite flow** (opt-in: `foundation.invitations.one_flow`). `<x-foundation::invite-someone :subject="$household" />` is one form for text, email, link and QR code: each makes the same invitation, listed at once with share, QR code, send again and cancel. Every link, reusable join links included, opens one landing page that says who invited you and to what, and nothing happens until a button is pressed: Accept, or signed out, Create an account, Log in and, where the app allows it, Continue without an account. `/invitations` and Admin → Invitations use the same form.
 - Added: `Invitations\InviteRules`, the app's hooks for the flow (who may invite, extra choices such as a role, the account rule and where people without one go, what an invitee is called), named in `foundation.invitations.rules`. README "One invite flow".
