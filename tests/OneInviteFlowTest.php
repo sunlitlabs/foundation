@@ -221,7 +221,7 @@ class OneInviteFlowTest extends TestCase
 
         // It is in the one list, called what the app says.
         $this->actingAs($house->invitationHost())->get('/houses/'.$house->id.'/people')
-            ->assertSee('New babysitter')->assertSee($invitation->url(), false)->assertSee('Cancel invitation');
+            ->assertSee('New babysitter')->assertSee($via === 'email' ? 'bo@example.test' : ($via === 'text' ? self::PHONE : 'Babysitter'))->assertSee($invitation->url(), false)->assertSee('Cancel invitation');
     }
 
     #[DataProvider('ways')]

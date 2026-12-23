@@ -4,6 +4,11 @@ All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps req
 
 ## Unreleased
 
+- **One invite flow** (opt-in: `foundation.invitations.one_flow`). `<x-foundation::invite-someone :subject="$household" />` is one form for text, email, link and QR code: each makes the same invitation, listed at once with share, QR code, send again and cancel. Every link, reusable join links included, opens one landing page that says who invited you and to what, and nothing happens until a button is pressed: Accept, or signed out, Create an account, Log in and, where the app allows it, Continue without an account. `/invitations` and Admin → Invitations use the same form.
+- Added: `Invitations\InviteRules`, the app's hooks for the flow (who may invite, extra choices such as a role, the account rule and where people without one go, what an invitee is called), named in `foundation.invitations.rules`. README "One invite flow".
+- Added: the reusable link can be turned off, on or replaced from the component (`HasJoinCode::setJoinsEnabled()`), and in the one flow is refused when it would make someone an admin.
+- Added: `<x-foundation::share-link qr />` opens with the QR code showing.
+- Compatible: `composer update sunlitlabs/foundation`. No migration. With `one_flow` off (the default) every link and screen works as before; existing links and pending invitations keep working when it is turned on. Rebuild the front end before turning it on. Apps that published `invitations/index` keep their own page.
 - Fixed: on the Connected apps Admin screen, Disconnect and Block now ask before they are sent, have 44px touch targets, and the screen matches the other Admin screens (header, cards, headings and secondary text). Apps that published `oauth/admin` copy the change.
 - Fixed: `<x-foundation::connected-apps />` now matches the other profile panels (heading size, secondary text, 44px Disconnect button) and asks before disconnecting.
 - Fixed: in `<x-foundation::mcp-connect />` the "Sign in" and "Needs OAuth" badges no longer wrap on narrow screens.

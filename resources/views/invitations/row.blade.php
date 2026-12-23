@@ -8,7 +8,10 @@
     $new = (int) session('foundation_invitation') === $invitation->getKey();
     $place = $invitation->subject instanceof \Sunlit\Foundation\Invitations\Contracts\AcceptsInvitations ? $invitation->subject->invitationLabel() : null;
     $mine = $invitation->inviter_id === (string) auth()->id();
+    $called = $service->rules()->inviteeName($invitation);
+    $contact = $invitation->email ?? $invitation->phone;
     $details = array_filter([
+        $contact === $called ? null : $contact,
         implode(', ', $invitation->data['chosen'] ?? []),
         $invitation->isClaim() ? __('Password link for an added account') : null,
         ($inList ?? null) ? null : $place,
@@ -18,7 +21,7 @@
 @endphp
 <li class="space-y-1 px-4 py-4 sm:px-6">
     <p class="flex flex-wrap items-center gap-2 font-medium text-gray-900">
-        <span class="min-w-0 break-words">{{ $service->rules()->inviteeName($invitation) }}</span>
+        <span class="min-w-0 break-words">{{ $called }}</span>
         @if ($status !== 'pending')
             <x-foundation::badge tone="neutral">{{ $status === 'revoked' ? __('Cancelled') : __(ucfirst($status)) }}</x-foundation::badge>
         @elseif ($invitation->text_pending_at)
@@ -29,7 +32,7 @@
             <x-foundation::badge tone="warning">{{ __('Pending') }}</x-foundation::badge>
         @endif
     </p>
-    <p class="text-sm text-gray-500">
+    <p class="break-words text-sm text-gray-500">
         @foreach ($details as $detail)
             {{ $detail }} &middot;
         @endforeach
