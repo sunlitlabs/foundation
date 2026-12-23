@@ -14,3 +14,7 @@ button { font: inherit; background: var(--accent); color: var(--card); border: 0
 header { margin-bottom: 1.5rem; }
 header a { color: var(--muted); text-decoration: none; font-weight: 600; }
 .foundation-password { font: inherit; width: 100%; max-width: 20rem; padding: .6rem; border: 1px solid var(--line); border-radius: 8px; }
+.foundation-answers { display: flex; flex-direction: column; gap: .75rem; max-width: 24rem; margin-top: 1.25rem; }
+.foundation-answers button { width: 100%; }
+button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -42,6 +42,12 @@ trait HasJoinCode
         return (bool) $this->getAttribute($this->joinsEnabledColumn());
     }
 
+    /** Turn the code and its link on or off. The code itself stays the same. */
+    public function setJoinsEnabled(bool $enabled): void
+    {
+        $this->forceFill([$this->joinsEnabledColumn() => $enabled])->save();
+    }
+
     public function joinCodeColumn(): string
     {
         return 'invite_code';
