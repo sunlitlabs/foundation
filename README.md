@@ -111,7 +111,41 @@ Both parts arrive with `composer update` and an image rebuild; no app code chang
 - **While the container boots** (from `fdn_prepare_storage`, part of `fdn_boot`, until `fdn_serve`), port 8080 answers everything with a self-refreshing "Updating" page and status 503, so `/up` is not healthy yet. A failed migration still stops the container. `FDN_UPDATING_PAGE=0` turns it off; `FDN_UPDATING_ADDRESS` (default `:8080`) is for an app that serves on another port. It needs an entrypoint that uses `docker/lib.sh` and ends in `fdn_serve`.
 - **Open pages** of the `web` group get a small script. When a Livewire or `fetch` request gets 502, 503, 504 or no answer, it shows "Updating, reconnecting…" instead of Livewire's error modal, keeps what was typed, and clears once `/up` answers. A `wire:navigate` visit waits and then completes. Nothing is reloaded, and a failed action is not sent again: press the button once the notice is gone. Other errors (500, 4xx) behave as before. Change it under `foundation.updating` (`enabled`, `health_path`, `message`). Not covered: plain form posts and links, which load a whole page, and `XMLHttpRequest` (axios).
 
-A proxy that only routes to healthy containers shows its own error page, not the boot page, while no healthy container exists. Closing that gap is the proxy's job (rolling deploys or a proxy error page).
+Neither helps while **no container is listening** (the old one stopped, the new one not up yet), or while a proxy that only routes to healthy containers has none. Then only the proxy can answer, and it shows a bare 502. Two ways to close that gap follow. **`composer update` does neither**: both are changes on the proxy or the host.
+
+#### A page on Nginx Proxy Manager
+
+[`docker/npm-updating-page/`](docker/npm-updating-page/) replaces NPM's own 502 and 504 with a "Back shortly" page that retries every 10 seconds. The downtime stays; only what people see changes.
+
+On each NPM (inside its container, `/data` is its volume):
+
+1. Copy `__updating.html`, then `server_proxy.conf`, to `/data/nginx/custom/`. If a `server_proxy.conf` is already there, add the lines to it instead.
+2. Run `nginx -t`. A broken file here can break every host on that NPM, so go on only if it passes.
+3. Run `nginx -s reload`.
+
+To undo, delete the two files (or just the added lines), then `nginx -t` and reload.
+
+Trade-offs:
+
+- The status is 503 with `Retry-After: 10` and `Cache-Control: no-store`, so API, webhook and health clients still see a failure. They get HTML with it.
+- It applies to **every host** on that NPM, admin pages, APIs and non-foundation apps included.
+- It also shows in real outages, and after a request that runs past NPM's 90 s timeout, so it says "may be updating".
+- A form being submitted at that moment is lost: the page reloads with a GET.
+- An app's own 502, 503 and 504 (the boot page included) pass through unchanged.
+
+Tested with `docker/npm-updating-page/test.sh` against stock nginx. **Not tested** on a real NPM, behind Cloudflare, or through two NPMs.
+
+#### Rolling updates (Coolify)
+
+A rolling update starts the new container before stopping the old one, so there is no gap. Coolify cannot roll an app with **any** of: a port published on the host, a consistent or custom container name, a custom IP, or Docker Compose (services included). See [Coolify's rolling updates](https://coolify.io/docs/knowledge-base/rolling-updates). Without a host port and fixed name, the proxy needs another route to the container (for example Coolify's own proxy).
+
+It also needs a **health check** that fails until the app can serve, or a started container counts as ready. The stub Dockerfile's `HEALTHCHECK` on `/up` already fails on the boot page's 503.
+
+With SQLite, old and new run on one volume for a moment. Check first:
+
+- **Locking:** needs a local volume (not NFS), WAL and a busy timeout, or expect "database is locked".
+- **Migrations** run at boot while the old code is still serving, so each must work with the previous release.
+- **Queue workers and the scheduler** run twice during the overlap.
 
 ## Text messages (SMS) with consent
 
