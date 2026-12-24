@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.43.0 - 2026-12-24
+
+- Changed: the `CLAUDE.md` an app gets is much shorter. The synced block is about 5.1k characters (was 8.1k), with the detail on unsaved changes and times in the `sunlit-foundation` skill and this README, and the Windows notes in a new `windows-dev-machine` skill.
+- Changed: `foundation:sync` cuts the generic Laravel Boost sections from the Boost block (their useful rules are restated in ours), and `boost:update` leaves them out too. Override a section in `.ai/guidelines` to keep it, or set `foundation.claude.trim_boost` to false.
+- Compatible: `composer update sunlitlabs/foundation`, then commit the changed `CLAUDE.md` and `.claude/skills/`. No migration.
+
 ## v1.42.0 - 2026-12-24
 
 - Added: `docker/npm-updating-page/`, a "Back shortly" page (503, `Retry-After`) for Nginx Proxy Manager, for when no container is listening during a redeploy. README "While an app is updating" also covers Coolify rolling updates.
