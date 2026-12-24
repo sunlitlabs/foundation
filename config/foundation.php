@@ -635,4 +635,19 @@ return [
         'rules' => null,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Claude Code guidance
+    |--------------------------------------------------------------------------
+    |
+    | trim_boost cuts the Laravel Boost guideline sections that the foundation
+    | block in CLAUDE.md replaces, on foundation:sync and boost:update. An app
+    | keeps one by overriding it in .ai/guidelines, or all of them with false.
+    |
+    */
+
+    'claude' => [
+        'trim_boost' => true,
+    ],
+
 ];

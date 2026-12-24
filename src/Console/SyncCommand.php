@@ -5,10 +5,12 @@ namespace Sunlit\Foundation\Console;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\Filesystem;
 use Sunlit\Foundation\Foundation;
+use Sunlit\Foundation\Support\BoostGuidelines;
 
 /**
  * Brings the app's Claude Code files up to date with the package:
- *   - the managed block in CLAUDE.md (everything outside it is the app's own),
+ *   - the managed block in CLAUDE.md (everything outside it is the app's own), and the Laravel
+ *     Boost sections it replaces, cut from the Boost block,
  *   - the shared skills in .claude/skills/<name>/ (overwritten: do not edit them in the app),
  *   - .mcp.json (adds the Laravel Boost server when Boost is installed; other servers are kept).
  *
@@ -58,7 +60,7 @@ class SyncCommand extends Command
     {
         $path = base_path('CLAUDE.md');
         $block = self::START."\n".rtrim($files->get(Foundation::path('resources/claude/CLAUDE.md')))."\n".self::END;
-        $current = $files->exists($path) ? $files->get($path) : '';
+        $current = $files->exists($path) ? BoostGuidelines::strip($files->get($path)) : '';
 
         $pattern = '/'.preg_quote('<!-- sunlitlabs/foundation:start', '/').'.*?'.preg_quote(self::END, '/').'/s';
 

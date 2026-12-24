@@ -129,6 +129,12 @@ class FoundationServiceProvider extends ServiceProvider
             }
         });
 
+        // boost:install and boost:update leave out what the foundation block already says.
+        config(['boost.guidelines.exclude' => array_values(array_unique(array_merge(
+            (array) config('boost.guidelines.exclude', []),
+            \Sunlit\Foundation\Support\BoostGuidelines::excluded(),
+        )))]);
+
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'foundation');
         if (config('foundation.admin.roles.enabled')) {
             $this->loadMigrationsFrom(__DIR__.'/../database/admin-roles');

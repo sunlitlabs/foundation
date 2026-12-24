@@ -1,61 +1,42 @@
 # Sunlit Labs baseline (from sunlitlabs/foundation)
 
-This app is built on **sunlitlabs/foundation**, the shared baseline for Sunlit Labs Laravel apps. This block is synced from the package on every `composer update`; put app-specific rules outside it. Where the Laravel Boost guidelines conflict with this block, this block wins.
+Synced from **sunlitlabs/foundation** on every `composer update`: put app-specific rules outside this block. It wins over Laravel Boost guidelines.
 
-## Use the foundation before writing shared code
+## Foundation first
 
-Namespace `Sunlit\Foundation`. Before building anything with no domain words in it, open the `sunlit-foundation` skill: it maps every need to the package class, config key or component, and says how to search `vendor/sunlitlabs/foundation` (`CHANGELOG.md`, `README.md`, `src/`, `resources/views/components`).
+Before building anything with no domain words in it, open the `sunlit-foundation` skill (namespace `Sunlit\Foundation`). Never hand-roll: admin checks, a users/approvals screen, site name or sign-up settings, invitations or join codes, SMS, push and notifications, toasts, unsaved-changes warnings (`beforeunload`), feedback, contact or bug-report pages, MCP tokens or OAuth, trusted proxies, security headers, health checks, Docker entrypoint steps. If the package almost fits, improve it instead of forking.
 
-Never hand-roll: admin checks, a users/approvals screen, site name or sign-up settings, invitations or join codes, SMS, push and notifications, toasts, unsaved-changes warnings (`beforeunload`), feedback or bug forms, MCP tokens or OAuth, trusted proxies, security headers, health checks, Docker entrypoint steps. If the package almost fits, improve it instead of forking.
-
-Rules that are easy to get wrong:
-- Check abilities (`@can('admin:tickets.reply')`, `ability:` middleware), never `is_admin` or a role name. Grant or revoke admin with `Admins::grant()`/`revoke()`, never by writing the column.
-- "Admin" is linked from the account area at the bottom of the sidebar, above Profile and Log out, with a shield icon, for `@can('admin:panel')`. The Admin area has its own shell and menu (`Admin\AdminMenu`): list an app screen with `Admins::link()` and draw its page in `<x-foundation::admin.shell :title="...">`, never in the app layout, and never build an admin menu of your own. Keys and connections go on Admin > Setup (`SystemSetup::group()`), not in `.env` instructions. Default roles are editable on Admin > Roles.
-- MCP has two addresses (`/mcp` personal, `/mcp/system` admin) and sign-in, all switched on Admin > AI access. Never add env vars or config that turn MCP or OAuth on.
-- Never call `Notification.requestPermission()` cold; use `<x-foundation::push-prompt />`.
-- Texts only through `Sms\Sms` (double opt-in); in the homelab through Switchboard (`SMS_DRIVER=switchboard`).
-- Feedback is `foundation.feedback.enabled` plus `<x-foundation::feedback />` in the layout. Never build a contact or bug-report page.
-
-## Living on the foundation
-
-- **Don't edit managed files in the app**: this block, `.claude/skills/{sunlit-foundation,feature-tracker,shared-services}/`, or anything under `vendor/sunlitlabs/foundation`. They are overwritten on the next sync. Change the package, or put app rules outside this block.
-- **Customise through the seams**: `config/foundation.php` (only the keys that differ; it deep-merges), resolvers such as `Admins::resolveUsing()`, your own gate or middleware alias (the app's wins), subclasses of the extension classes.
-- **Stay current**: merge the Dependabot PR after tests pass, or run `composer update sunlitlabs/foundation`, then read `CHANGELOG.md` for anything to adopt.
-- `php artisan foundation:doctor` is the first check when something is off.
-
-## Shared first
-
-If the code you are writing is something another Sunlit app has or will need, use the package version; if a sibling has it, extract it when small, otherwise write it at a clean seam and log a `shared-candidate` issue on `sunlitlabs/foundation` (see the `shared-services` skill). End every task summary with a **Shared:** line (used, extracted, logged, or "nothing new").
+- Check abilities (`@can('admin:tickets.reply')`, `ability:` middleware), never `is_admin` or a role name. Grant or revoke admin only with `Admins::grant()`/`revoke()`.
+- Admin screens: list with `Admins::link()`, draw in `<x-foundation::admin.shell :title="...">` (never the app layout or your own admin menu). The "Admin" link sits above Profile and Log out, shield icon, `@can('admin:panel')`. Keys and connections go on Admin > Setup, not `.env` instructions.
+- MCP and OAuth are switched on Admin > AI access: never add env vars or config that turn them on.
+- Never call `Notification.requestPermission()` cold; use `<x-foundation::push-prompt />`. Texts only through `Sms\Sms`.
+- Don't edit this block, the synced skills or `vendor/sunlitlabs/foundation`: they are overwritten. Customise through `config/foundation.php` (only keys that differ), resolvers, your own gate or middleware alias, or subclasses.
+- Something off: `php artisan foundation:doctor`. After a foundation update, read its `CHANGELOG.md`.
+- Code another Sunlit app has or will need belongs in the package (`shared-services` skill). End every task summary with a **Shared:** line (used, extracted, logged, or "nothing new").
 
 ## Workflow
 
-- Work on a named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, delete the branch. When stable, merge `dev` into `main` and push. Every repo has `dev`; `main` is the only release branch; never create `master`. Do this without being asked.
+- One named branch per chunk (`feature/`, `fix/`, `chore/`, `refactor/`), merge into `dev`, delete it. When stable, merge `dev` into `main` (the only release branch; never `master`) and push. Do this without being asked.
 - Commit and push as the last step of every task, only when tests pass. Never commit `.env`, keys or tokens.
 - Ask whether a new repository belongs to `sunlitlabs` or a personal account before `gh repo create`.
-- Write and update documentation without being asked, in the same change as the code. This replaces the Boost rule "only create documentation files if explicitly requested".
-- Track feature work in the feature-tracker artifact when the app has one (see the `feature-tracker` skill).
+- Update documentation without being asked, in the same change as the code.
+- Track feature work in the feature tracker when the app has one (`feature-tracker` skill).
 
-## Code conventions
+## Code
 
-- Laravel 12/13 and PHPUnit (not Pest). Use Artisan generators, give each model a factory, use `#[Fillable]`/`#[Hidden]` attributes.
-- Every feature ships with tests. Fake outside HTTP (`Http::fake`); never call real services from tests.
-- New capabilities are opt-in (per-tenant modules or plugins), so nobody gets features they did not ask for.
-- Placeholders only: `example.test`/`example.com` and the RFC 5737 addresses (192.0.2.x, 198.51.100.x, 203.0.113.x). Never a real person's address, hostname, IP or name in code, tests, seeders or docs.
-- Demo data comes from a `DemoSeeder` with `@example.test` users and the password `password`.
+- Laravel 12/13 and PHPUnit (not Pest). Follow sibling files and reuse existing components. Don't change dependencies or add base folders without approval. Check installed package versions (`composer show`, `package.json`) before relying on an API.
+- Create files with `php artisan make:… --no-interaction`; give each model a factory (and seeder); `#[Fillable]`/`#[Hidden]` attributes; named routes; API resources unless the app's API does otherwise.
+- PHP: curly braces always, constructor property promotion, explicit parameter and return types, TitleCase enum keys, PHPDoc (with array shapes) over inline comments. After changing PHP, run `vendor/bin/pint --dirty --format agent`.
+- Livewire: validate and authorize in actions; follow the existing Volt style.
+- Every feature or behaviour change ships with tests (copy or styling only needs none). Fake outside HTTP (`Http::fake`); never call real services. Run the narrowest set: `php artisan test --compact --filter=…`. Apps without local PHP use the Docker `test` target. Tests replace throwaway verification scripts; don't create records with tinker without approval. Use the `testing-best-practices` skill if present.
+- New capabilities are opt-in (per-tenant modules or plugins).
+- Placeholders only: `example.test`/`example.com` and RFC 5737 addresses (192.0.2.x, 198.51.100.x, 203.0.113.x). Never a real person's address, hostname, IP or name in code, tests, seeders or docs. Demo data: a `DemoSeeder`, `@example.test` users, password `password`.
+- With Laravel Boost: use `search-docs` before relying on version-specific Laravel ecosystem APIs, `database-schema` before migrations or models, `get-absolute-url` before sharing a URL. If `.ai/rules/index.md` exists, read the rules covering the files you will touch before editing.
 
 ## Design
 
-- Mobile-first: phones are a primary device. Real tap targets, no hover-only controls.
-- Tailwind with a small token set: one brand colour and a neutral. Use `x-…` components over repeated classes. Empty states give a next action.
-- Clarity first, with some character. Page titles, plain labels, toasts for saved/failed (`<x-foundation::toasts />`, `SendsToasts`, `Toast::flash()`), undo where deletes are cheap.
-- **Never lose someone's input.** Every form or editor that can lose typed or chosen input must warn before leaving unsaved: add `x-unsaved` (with `x-data` if it has none) to the form or editor wrapper; in Livewire use `Support\Concerns\GuardsUnsavedChanges` and call `$this->markSaved()` after a successful save and in a deliberate cancel/discard, never before `validate()`. Mark filters, search boxes and other fields that lose nothing with `data-unsaved-ignore`, cancel/discard buttons with `data-unsaved-discard`, and tabs or modal-close buttons that would throw the form away with `data-unsaved-confirm` (or `$unsaved.confirm()` in Alpine). `<x-foundation::unsaved-changes />` goes once in every layout. Test it: the page renders `x-unsaved`, and saving calls `markSaved()`. README "Unsaved changes".
-- **Times are UTC.** Store and exchange (database, JSON, API, MCP, queues, logs) in UTC, with `config('app.timezone')` = `UTC`; published times are ISO 8601 with `Z` or an explicit offset (`Support\Utc::iso()`). Convert to a person's zone only at display. Never store local times, and never call `date_default_timezone_set` for a user (it changes the whole process). Show times in the viewer's zone with `Support\Timezone::current()` (saved zone, else browser cookie, else UTC). Print a time with `<x-foundation::time :value="$at" />` (`format="relative"` for "5 minutes ago"), not `->format()` or `diffForHumans()`; the layout needs `<x-foundation::time-script />` at the end of `<body>`. A saved zone needs `Support\Concerns\HasTimezone` on User and `<x-foundation::timezone-setting />` on the settings page. Parse times people type in `Timezone::current()` and convert to UTC before saving. README "Times and timezones".
-- Check UI changes in a real browser (headless Playwright) before calling them done. PHP tests miss JS errors.
-
-## Environment (the developer's Windows machine)
-
-- PHP and Composer come from Herd: run them from PowerShell, not Git Bash. Docker Desktop is available. Apps without local PHP run tests in their Docker `test` target.
-- PowerShell: `Set-Content -Encoding utf8` writes a BOM that breaks PHP (use the Write tool); `>` inside `tinker --execute` becomes a redirect (use a scratch file); `git commit -F -` with a here-string fails (write the message to a file).
-- `composer` is a `.bat` that strips `^`: `composer require "pkg:^1.9"` saves an exact `1.9`. To take a foundation release run `composer update sunlitlabs/foundation`; to change a constraint, edit `composer.json` by hand.
-- Heredocs with apostrophes and `sed` edits containing PHP namespaces fail silently: use the Edit/Write tools for code.
-- Don't use the connected Chrome (Claude in Chrome): it is the developer's work browser. Use headless Playwright.
+- Mobile-first: real tap targets, no hover-only controls. Tailwind with one brand colour and a neutral; `x-…` components over repeated classes.
+- Page titles, plain labels, saved/failed toasts (`<x-foundation::toasts />`), undo where deletes are cheap, empty states with a next action.
+- **Never lose input:** every form or editor gets `x-unsaved` (layout: `<x-foundation::unsaved-changes />`). Read "Unsaved changes" (`sunlit-foundation` skill) before adding or changing one.
+- **Times are UTC** in storage and exchange; show with `<x-foundation::time :value="$at" />`, never `->format()` or `diffForHumans()`. Read "Times and timezones" (same skill) before storing, parsing or showing times.
+- Check UI changes with headless Playwright, never the connected Chrome, before calling them done.
