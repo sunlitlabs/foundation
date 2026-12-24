@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.42.0 - 2026-12-24
+
+- Added: `docker/npm-updating-page/`, a "Back shortly" page (503, `Retry-After`) for Nginx Proxy Manager, for when no container is listening during a redeploy. README "While an app is updating" also covers Coolify rolling updates.
+- Compatible: `composer update` changes nothing for a running app. The page works only once its two files are copied to the proxy by hand; tested on stock nginx, not on NPM itself.
+
 ## v1.41.0 - 2026-12-24
 
 - **Updates no longer show raw errors.** While the container migrates and caches, `docker/lib.sh` holds port 8080 with a self-refreshing "Updating" page (503). Open pages show "Updating, reconnecting…" instead of Livewire's error modal or a dead click, keep typed input, and clear it once `/up` answers. README "While an app is updating".
