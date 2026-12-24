@@ -13,7 +13,9 @@ use Sunlit\Foundation\Http\Middleware\EnsureAbility;
 use Sunlit\Foundation\Http\Middleware\EnsureAdmin;
 
 // Same-origin script for the package's screens: a strict CSP blocks inline event handlers.
-Route::get('foundation/actions.js', \Sunlit\Foundation\Support\Script::class)->name('foundation.script');
+Route::get('foundation/{name}.js', \Sunlit\Foundation\Support\Script::class)
+    ->whereIn('name', ['actions', 'updating'])
+    ->name('foundation.script');
 
 if (config('foundation.sms.routes')) {
     $path = trim((string) config('foundation.sms.path', 'sms'), '/');
@@ -55,7 +57,7 @@ if (config('foundation.notifications.routes')) {
 
 // Same-origin stylesheets for the package's own pages: a strict CSP blocks <style> elements.
 Route::get('foundation/{name}.css', \Sunlit\Foundation\Support\Stylesheet::class)
-    ->whereIn('name', ['page', 'admin', 'unsaved'])
+    ->whereIn('name', ['page', 'admin', 'unsaved', 'updating'])
     ->name('foundation.stylesheet');
 
 if (config('foundation.legal.routes')) {

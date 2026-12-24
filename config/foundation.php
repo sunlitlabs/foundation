@@ -169,6 +169,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Updating notice
+    |--------------------------------------------------------------------------
+    |
+    | Every HTML page of the web group gets a small script: while the app is being
+    | redeployed (502, 503, 504 or no answer) it shows "Updating, reconnecting"
+    | instead of Livewire's error modal, and takes it away once health_path
+    | answers. The page is not reloaded.
+    |
+    */
+
+    'updating' => [
+        'enabled' => true,
+        'health_path' => '/up',
+        'message' => 'Updating, reconnecting…',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Trusted proxies
     |--------------------------------------------------------------------------
     |
