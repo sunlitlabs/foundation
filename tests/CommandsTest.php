@@ -4,6 +4,7 @@ namespace Sunlit\Foundation\Tests;
 
 use Illuminate\Filesystem\Filesystem;
 use Sunlit\Foundation\Console\SyncCommand;
+use Sunlit\Foundation\Support\BoostGuidelines;
 
 class CommandsTest extends TestCase
 {
@@ -47,6 +48,37 @@ class CommandsTest extends TestCase
         $again = file_get_contents($this->base.'/CLAUDE.md');
         $this->assertSame(1, substr_count($again, SyncCommand::END));
         $this->assertStringEndsWith("More app rules.\n", $again);
+    }
+
+    public function test_sync_cuts_the_replaced_boost_sections_and_keeps_the_rest(): void
+    {
+        $boost = "<laravel-boost-guidelines>\n=== foundation rules ===\n\nGeneric.\n\n=== inertia-react/core rules ===\n\nInertia.\n\n=== pint/core rules ===\n\nPint.\n\n</laravel-boost-guidelines>";
+        file_put_contents($this->base.'/CLAUDE.md', $boost."\n\n# App\n\n=== php rules ===\nMine.\n");
+
+        $this->artisan('foundation:sync')->assertSuccessful();
+
+        $claude = file_get_contents($this->base.'/CLAUDE.md');
+        $this->assertStringStartsWith("<laravel-boost-guidelines>\n=== inertia-react/core rules ===\n\nInertia.\n\n</laravel-boost-guidelines>\n\n# App\n\n=== php rules ===\nMine.\n", $claude);
+        $this->assertFileExists($this->base.'/.claude/skills/windows-dev-machine/SKILL.md');
+        $this->artisan('foundation:sync --check')->assertSuccessful();
+    }
+
+    public function test_an_app_can_keep_boost_sections(): void
+    {
+        $boost = "<laravel-boost-guidelines>\n=== php rules ===\n\nPHP.\n\n=== pint/core rules ===\n\nPint.\n\n</laravel-boost-guidelines>";
+        (new Filesystem)->ensureDirectoryExists($this->base.'/.ai/guidelines/pint');
+        file_put_contents($this->base.'/.ai/guidelines/pint/core.md', 'Pint.');
+
+        $this->assertStringContainsString('=== pint/core rules ===', BoostGuidelines::strip($boost));
+        $this->assertStringNotContainsString('=== php rules ===', BoostGuidelines::strip($boost));
+
+        config(['foundation.claude.trim_boost' => false]);
+        $this->assertSame($boost, BoostGuidelines::strip($boost));
+    }
+
+    public function test_boost_is_told_to_exclude_the_replaced_sections(): void
+    {
+        $this->assertContains('pint/core', config('boost.guidelines.exclude'));
     }
 
     public function test_sync_check_reports_without_writing(): void

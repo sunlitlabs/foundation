@@ -31,7 +31,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend (also shown on the System page) |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
-| **Claude Code** | `php artisan foundation:sync` keeps a managed block in `CLAUDE.md` (workflow, conventions, design, MCP and machine gotchas), the `sunlit-foundation`, `shared-services` and `feature-tracker` skills, and the Boost MCP entry in `.mcp.json` |
+| **Claude Code** | `php artisan foundation:sync` keeps a short managed block in `CLAUDE.md` (workflow, conventions, design, pointers to the skills) and cuts the Laravel Boost sections it replaces (`foundation.claude.trim_boost`), the `sunlit-foundation`, `shared-services`, `feature-tracker` and `windows-dev-machine` skills, and the Boost MCP entry in `.mcp.json` |
 | **Feature tracker** | a prompt for a claude.ai artifact where you add features and sub-features and Claude writes progress (see [Feature tracker](#feature-tracker)) |
 
 ## Installing in an app

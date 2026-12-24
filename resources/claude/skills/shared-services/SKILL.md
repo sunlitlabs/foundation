@@ -32,7 +32,7 @@ Stop and run the decision below when any of these is true:
 - The code has **no domain nouns** in it. Rename the app words (homestead, campaign, playlist, node) to "tenant" or "item": if it still makes sense, it is infrastructure.
 - It is on the **usual list**: auth and approval flows, invitations and join links, roles and permission registries, per-tenant modules or plugins and their settings, notifications (mail, web push, in-app), API or MCP bearer tokens and scopes, audit or activity logs, file uploads and image handling, import/export, scheduled cleanup jobs, health checks, Docker and entrypoint steps, CSP and proxy handling, Blade/Livewire UI components (empty states, banners, modals, toasts, form fields).
 - You're writing a **workaround for the platform** (Windows, Herd, FrankenPHP, Laravel Cloud, Composer) that the next app will hit too.
-- You're adding a **Claude rule** that isn't about this app (workflow, design, testing habits). That goes in the package's `resources/claude/CLAUDE.md`, not the app's.
+- You're adding a **Claude rule** that isn't about this app (workflow, design, testing habits). That goes in the package's `resources/claude/CLAUDE.md`, not the app's. Every session loads that file, so keep the rule to a line and put detail in a skill.
 
 ## Decide
 
