@@ -685,8 +685,8 @@ To create one, open Claude Code in the app and say *"Set up the feature tracker"
 ## Releasing
 
 1. Make the change on a `feature/…` or `fix/…` branch off `dev`, with tests (`vendor/bin/phpunit`), merge it to `dev`, then merge `dev` into `main`.
-2. Update `CHANGELOG.md`. Keep changes backwards compatible within a major version, and make new behaviour opt-in.
-3. Tag and push: `git tag v1.2.0 && git push origin v1.2.0`.
+2. Add a dated `## vX.Y.Z - YYYY-MM-DD` heading to `CHANGELOG.md`, in the change that releases it. Keep changes backwards compatible within a major version, and make new behaviour opt-in.
+3. Don't tag by hand. On each push to `main`, the `tag release` workflow (`.github/tag-releases.sh`) tags every dated heading above v1.40.0 that has no tag, at the commit on `main` that added it. It never moves a tag. A release is out only once `git ls-remote --tags origin` shows it; if the run failed, push the tag it names: `git push origin <commit>:refs/tags/vX.Y.Z`.
 4. Apps get a Dependabot PR, or run `composer update sunlitlabs/foundation`. Apps require a caret constraint (`^1.x`), so updating is enough: don't run `composer require` to move to a new version. On Windows, `composer` is a `.bat` that goes through cmd.exe, which eats `^`. So `composer require "sunlitlabs/foundation:^1.9"` saves an exact `1.9` and stops further updates. If you must change the constraint, edit `composer.json` by hand or use `~1.9`. A `composer.json` that shows `"1.9"` without the caret is this bug.
 
 To try an unreleased change in an app, add `{ "type": "path", "url": "../foundation" }` above the `vcs` repository and run `composer update sunlitlabs/foundation`. Revert both before committing.

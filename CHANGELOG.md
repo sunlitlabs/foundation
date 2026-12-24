@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.44.0 - 2026-12-24
+
+- Fixed: v1.41.0, v1.42.0 and v1.43.0 were listed here but never tagged, so no app could install them (the 502 error popup from v1.41.0 included). A workflow now tags dated headings on each push to `main`, and fills in those three.
+- Compatible: `composer update sunlitlabs/foundation`, then follow the notes for v1.41.0 to v1.43.0 below.
+
 ## v1.43.0 - 2026-12-24
 
 - Changed: the `CLAUDE.md` an app gets is much shorter. The synced block is about 5.1k characters (was 8.1k), with the detail on unsaved changes and times in the `sunlit-foundation` skill and this README, and the Windows notes in a new `windows-dev-machine` skill.
