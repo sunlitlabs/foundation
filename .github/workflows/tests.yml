@@ -36,3 +36,5 @@ jobs:
         run: sh -n docker/lib.sh && sh -n docker/artisan
       - name: NPM updating page
         run: docker/npm-updating-page/test.sh
+      - name: Release tagging
+        run: bash .github/tag-releases.test.sh
