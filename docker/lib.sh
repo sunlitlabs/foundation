@@ -14,6 +14,9 @@
 #   fdn_scheduler            # optional
 #   fdn_serve                # exec FrankenPHP (must be last)
 #
+# From fdn_prepare_storage (part of fdn_boot) until fdn_serve, port 8080 answers every request,
+# /up included, with a 503 "Updating" page. FDN_UPDATING_PAGE=0 turns it off.
+#
 # Everything persistent lives in APP_DATA_DIR (default /data, a volume): database,
 # storage, generated keys. Nothing secret is ever baked into the image.
 
@@ -21,6 +24,29 @@ FDN_NAME="${FDN_NAME:-app}"
 
 fdn_log() { echo "$FDN_NAME: $*"; }
 fdn_warn() { echo "$FDN_NAME: WARNING: $*" >&2; }
+
+FDN_DIR="${FDN_DIR:-/app/vendor/sunlitlabs/foundation/docker}"
+FDN_UPDATING_PID=""
+
+# A second, tiny server that holds the port while the app is not ready: visitors get a page that
+# refreshes itself instead of a proxy error. It has its own Caddyfile, so an app's makes no difference.
+fdn_updating_start() {
+    if [ "${FDN_UPDATING_PAGE:-1}" = "0" ] || [ -n "$FDN_UPDATING_PID" ] || [ ! -f "$FDN_DIR/updating/Caddyfile" ]; then
+        return 0
+    fi
+    command -v frankenphp >/dev/null 2>&1 || return 0
+    FDN_UPDATING_ROOT="$FDN_DIR/updating" \
+        frankenphp run --config "$FDN_DIR/updating/Caddyfile" --adapter caddyfile &
+    FDN_UPDATING_PID=$!
+}
+
+# Free the port again. A failed boot needs no call: the container stops and takes the page with it.
+fdn_updating_stop() {
+    [ -n "$FDN_UPDATING_PID" ] || return 0
+    kill "$FDN_UPDATING_PID" 2>/dev/null || true
+    wait "$FDN_UPDATING_PID" 2>/dev/null || true
+    FDN_UPDATING_PID=""
+}
 
 # Create the writable storage tree inside the data volume.
 fdn_prepare_storage() {
@@ -31,6 +57,9 @@ fdn_prepare_storage() {
     mkdir -p "$LARAVEL_STORAGE_PATH/app/public" "$LARAVEL_STORAGE_PATH/framework/cache/data" \
              "$LARAVEL_STORAGE_PATH/framework/sessions" "$LARAVEL_STORAGE_PATH/framework/views" \
              "$LARAVEL_STORAGE_PATH/logs"
+
+    # Here because it is the first step of every entrypoint, whether or not it uses fdn_boot.
+    fdn_updating_start
 }
 
 # APP_KEY: use the variable if given, otherwise generate once and keep it in the data
@@ -157,5 +186,6 @@ fdn_scheduler() {
 
 # Hand the process over to FrankenPHP (Caddy + PHP). Must be the last step.
 fdn_serve() {
+    fdn_updating_stop
     exec frankenphp run --config /etc/caddy/Caddyfile --adapter caddyfile
 }

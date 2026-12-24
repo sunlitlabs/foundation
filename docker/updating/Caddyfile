@@ -1,0 +1,23 @@
+# Served by fdn_updating_start while the container boots: everything is a 503 "Updating" page.
+{
+	auto_https off
+	admin off
+	persist_config off
+	grace_period 1s
+	log {
+		level ERROR
+	}
+}
+
+{$FDN_UPDATING_ADDRESS::8080} {
+	header {
+		Cache-Control no-store
+		Retry-After 3
+	}
+	error 503
+	handle_errors {
+		root * {$FDN_UPDATING_ROOT}
+		rewrite * /index.html
+		file_server
+	}
+}

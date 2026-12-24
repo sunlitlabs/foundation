@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.41.0 - 2026-12-24
+
+- **Updates no longer show raw errors.** While the container migrates and caches, `docker/lib.sh` holds port 8080 with a self-refreshing "Updating" page (503). Open pages show "Updating, reconnecting…" instead of Livewire's error modal or a dead click, keep typed input, and clear it once `/up` answers. README "While an app is updating".
+- Changed: HTML pages of the `web` group get a script and stylesheet before `</body>` (with `Vite::cspNonce()`); `foundation.updating.enabled` turns it off. A test that compares a whole page's HTML needs that or a looser assertion.
+- Compatible: `composer update sunlitlabs/foundation`, then rebuild the image. No migration, no app code change, apps with their own Caddyfile included.
+
 ## v1.40.0 - 2026-12-23
 
 - **One invite flow** (opt-in: `foundation.invitations.one_flow`). `<x-foundation::invite-someone :subject="$household" />` is one form for text, email, link and QR code: each makes the same invitation, listed at once with share, QR code, send again and cancel. Every link, reusable join links included, opens one landing page that says who invited you and to what, and nothing happens until a button is pressed: Accept, or signed out, Create an account, Log in and, where the app allows it, Continue without an account. `/invitations` and Admin → Invitations use the same form.

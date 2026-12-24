@@ -104,6 +104,15 @@ docker exec <container> sh /app/vendor/sunlitlabs/foundation/docker/artisan foun
 
 Everything persistent lives in `/data` (`APP_DATA_DIR`), the image runs as a non-root user, and `/up` is the health check. See `stubs/docker/` for the full Dockerfile, with `assets`, `vendor`, `test` and `runtime` stages.
 
+### While an app is updating
+
+Both parts arrive with `composer update` and an image rebuild; no app code changes, and an app's own Caddyfile makes no difference.
+
+- **While the container boots** (from `fdn_prepare_storage`, part of `fdn_boot`, until `fdn_serve`), port 8080 answers everything with a self-refreshing "Updating" page and status 503, so `/up` is not healthy yet. A failed migration still stops the container. `FDN_UPDATING_PAGE=0` turns it off; `FDN_UPDATING_ADDRESS` (default `:8080`) is for an app that serves on another port. It needs an entrypoint that uses `docker/lib.sh` and ends in `fdn_serve`.
+- **Open pages** of the `web` group get a small script. When a Livewire or `fetch` request gets 502, 503, 504 or no answer, it shows "Updating, reconnecting…" instead of Livewire's error modal, keeps what was typed, and clears once `/up` answers. A `wire:navigate` visit waits and then completes. Nothing is reloaded, and a failed action is not sent again: press the button once the notice is gone. Other errors (500, 4xx) behave as before. Change it under `foundation.updating` (`enabled`, `health_path`, `message`). Not covered: plain form posts and links, which load a whole page, and `XMLHttpRequest` (axios).
+
+A proxy that only routes to healthy containers shows its own error page, not the boot page, while no healthy container exists. Closing that gap is the proxy's job (rolling deploys or a proxy error page).
+
 ## Text messages (SMS) with consent
 
 `Sunlit\Foundation\Sms\Sms` sends texts with double opt-in built in, so an app can pass carrier (A2P 10DLC) review:
