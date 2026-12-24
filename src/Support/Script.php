@@ -7,19 +7,22 @@ use Illuminate\Http\Response;
 /** Serves the package's script from the app's own origin, which a strict CSP allows. */
 class Script
 {
-    private const PATH = __DIR__.'/../../resources/assets/foundation-actions.js';
-
-    public static function url(): string
+    public static function url(string $name = 'actions'): string
     {
         // Relative, so it stays same-origin behind a proxy; the hash changes with the file.
-        return route('foundation.script', [], false).'?v='.substr(md5_file(self::PATH), 0, 8);
+        return route('foundation.script', ['name' => $name], false).'?v='.substr(md5_file(self::path($name)), 0, 8);
     }
 
-    public function __invoke(): Response
+    public function __invoke(string $name): Response
     {
-        return response(file_get_contents(self::PATH), 200, [
+        return response(file_get_contents(self::path($name)), 200, [
             'Content-Type' => 'text/javascript; charset=UTF-8',
             'Cache-Control' => 'public, max-age=31536000',
         ]);
+    }
+
+    private static function path(string $name): string
+    {
+        return __DIR__.'/../../resources/assets/foundation-'.$name.'.js';
     }
 }

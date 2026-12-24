@@ -1,0 +1,6 @@
+/* "Updating, reconnecting" notice. Looks like a toast, at the top so it does not cover one. */
+#foundation-updating{box-sizing:border-box;position:fixed;inset:calc(env(safe-area-inset-top,0px) + .75rem) 1rem auto;z-index:90;display:none;align-items:center;gap:.75rem;width:fit-content;max-width:calc(100% - 2rem);height:fit-content;margin:0 auto;padding:.75rem 1rem;border:0;border-radius:.75rem;overflow:visible;background:#111827;color:#fff;font-size:.875rem;line-height:1.25rem;box-shadow:0 0 0 1px rgb(255 255 255/.12),0 25px 50px -12px rgb(0 0 0/.25);pointer-events:none}
+#foundation-updating[data-shown]{display:flex}
+#foundation-updating .fup-spinner{flex:none;box-sizing:border-box;width:1rem;height:1rem;border:2px solid rgb(255 255 255/.3);border-top-color:#fff;border-radius:50%;animation:fup-spin .8s linear infinite}
+@keyframes fup-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#foundation-updating .fup-spinner{animation:none}}

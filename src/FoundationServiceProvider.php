@@ -107,6 +107,7 @@ class FoundationServiceProvider extends ServiceProvider
             if (method_exists($kernel, 'appendMiddlewareToGroup') && isset($kernel->getMiddlewareGroups()['web'])) {
                 $kernel->appendMiddlewareToGroup('web', \Sunlit\Foundation\Http\Middleware\MarkOpenedNotifications::class);
                 $kernel->appendMiddlewareToGroup('web', \Sunlit\Foundation\Http\Middleware\DetectTimezone::class);
+                $kernel->appendMiddlewareToGroup('web', \Sunlit\Foundation\Http\Middleware\AddUpdatingNotice::class);
             }
         });
 
