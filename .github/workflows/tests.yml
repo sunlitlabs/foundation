@@ -34,3 +34,5 @@ jobs:
       - run: vendor/bin/phpunit
       - name: Shell syntax
         run: sh -n docker/lib.sh && sh -n docker/artisan
+      - name: NPM updating page
+        run: docker/npm-updating-page/test.sh
