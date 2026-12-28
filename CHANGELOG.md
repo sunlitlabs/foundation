@@ -2,6 +2,11 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.45.0 - 2026-12-28
+
+- Added: shared AI, off until `foundation.ai.enabled` (README "AI"). `Ai\Ai::ask()` sends text, images and PDFs to Anthropic, OpenAI or Google Gemini and returns text or data matching a schema, with distinct errors, `available()` and `Ai::fake()` for tests. Admin → AI providers (ability `ai.manage`, System Admin) holds the encrypted keys, the provider and model, a connection test, monthly and rate limits, and usage with estimated cost. The generic privacy policy names the provider while AI is set up.
+- Compatible: `composer update sunlitlabs/foundation`. Nothing changes unless AI is turned on; then run `php artisan migrate`. Apps that published `legal/privacy` add the AI paragraph.
+
 ## v1.44.0 - 2026-12-24
 
 - Fixed: v1.41.0, v1.42.0 and v1.43.0 were listed here but never tagged, so no app could install them (the 502 error popup from v1.41.0 included). A workflow now tags dated headings on each push to `main`, and fills in those three.

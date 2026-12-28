@@ -650,4 +650,62 @@ return [
         'trim_boost' => true,
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | AI
+    |--------------------------------------------------------------------------
+    |
+    | Off until 'enabled'. An admin then saves provider keys, picks the provider
+    | and model and sets monthly limits on Admin > AI providers (needs the settings
+    | table and `php artisan migrate`). App code asks through Ai\Ai (README "AI").
+    |
+    */
+
+    'ai' => [
+        'enabled' => false,
+        'path' => 'admin/system/ai-providers',
+        // Seconds to wait for an answer. Queue jobs that ask need a longer job timeout.
+        'timeout' => 120,
+        // The most a reply may be, thinking included, unless a call says otherwise.
+        'max_output_tokens' => 4096,
+
+        // Suggested models and their USD price per million tokens, checked 2026-12-28. An admin may
+        // type another model ID and its price. 'over' => [input tokens, input price, output price]
+        // is the price of a longer request.
+        'models' => [
+            'anthropic' => [
+                'claude-sonnet-5-6' => ['label' => 'Claude Sonnet 5.6', 'input' => 2, 'output' => 10],
+                'claude-haiku-5-5' => ['label' => 'Claude Haiku 5.5', 'input' => 0.10, 'output' => 0.50, 'over' => [100000, 0.50, 2.50]],
+                'claude-opus-5-6' => ['label' => 'Claude Opus 5.6', 'input' => 4, 'output' => 20],
+            ],
+            'openai' => [
+                'gpt-6.2-sol' => ['label' => 'GPT-6.2 Sol', 'input' => 2, 'output' => 10, 'over' => [272000, 4, 15]],
+                'gpt-6-luna' => ['label' => 'GPT-6 Luna', 'input' => 0.10, 'output' => 0.50, 'over' => [272000, 0.20, 0.75]],
+                'gpt-6.3-astra' => ['label' => 'GPT-6.3 Astra', 'input' => 8, 'output' => 40, 'over' => [272000, 16, 60]],
+            ],
+            'gemini' => [
+                'gemini-3.8-flash' => ['label' => 'Gemini 3.8 Flash', 'input' => 1.50, 'output' => 7.50],
+                'gemini-3.5-flash-lite' => ['label' => 'Gemini 3.5 Flash-Lite', 'input' => 0.30, 'output' => 2.50],
+                'gemini-helium' => ['label' => 'Gemini Helium', 'input' => 1.50, 'output' => 7.50],
+            ],
+        ],
+
+        // Defaults until an admin saves others. Monthly limits (calendar month, UTC) are off
+        // until set: null. Costs are USD.
+        'limits' => [
+            'total_cost' => null,
+            'person_requests' => null,
+            'person_cost' => null,
+            'tenant_requests' => null,
+            'tenant_cost' => null,
+            'person_per_minute' => 10,
+            'total_per_minute' => 60,
+            'max_file_mb' => 10,
+            'max_request_mb' => 14,
+            'max_files' => 5,
+            'max_pages' => 100,
+            'max_prompt_chars' => 200000,
+        ],
+    ],
+
 ];
