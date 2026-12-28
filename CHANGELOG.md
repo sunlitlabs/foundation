@@ -2,6 +2,12 @@
 
 All notable changes to `sunlitlabs/foundation`. Versions follow semver: apps require `^1.0`, so minor and patch releases must stay backwards compatible.
 
+## v1.45.1 - 2026-12-28
+
+- Changed: a toast with an action link stays up for 9 s, like an error, not 4.5 s. Its link has a 44px tap target, and a link to a page of the same app opens with `wire:navigate`.
+- Fixed: a toast that was both hovered and focused could close too soon.
+- Compatible: `composer update sunlitlabs/foundation`, then rebuild the front end. No app change needed; classes an app added for the tap target can be removed.
+
 ## v1.45.0 - 2026-12-28
 
 - Added: shared AI, off until `foundation.ai.enabled` (README "AI"). `Ai\Ai::ask()` sends text, images and PDFs to Anthropic, OpenAI or Google Gemini and returns text or data matching a schema, with distinct errors, `available()` and `Ai::fake()` for tests. Admin → AI providers (ability `ai.manage`, System Admin) holds the encrypted keys, the provider and model, a connection test, monthly and rate limits, and usage with estimated cost. The generic privacy policy names the provider while AI is set up.
