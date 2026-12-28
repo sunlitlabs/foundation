@@ -48,6 +48,17 @@ class ToastTest extends TestCase
         $this->assertStringNotContainsString('<script>.', $html, 'Messages are escaped into the data, and shown with x-text.');
     }
 
+    public function test_a_toast_with_an_action_stays_longer_and_its_same_app_link_navigates(): void
+    {
+        $html = Blade::render('<x-foundation::toasts />');
+
+        $this->assertStringContainsString("item.tone === 'error' || item.action ? 9000 : 4500", $html);
+        $this->assertStringContainsString('navigates(item.action.url) === true', $html);
+        $this->assertStringContainsString('navigates(item.action.url) === false', $html);
+        $this->assertSame(1, preg_match_all('/<a [^>]*\swire:navigate\s/', $html), 'Only the same-app copy of the link.');
+        $this->assertSame(2, preg_match_all('/<a [^>]*min-h-11/', $html));
+    }
+
     public function test_the_trait_dispatches_a_toast_event(): void
     {
         $component = new class
