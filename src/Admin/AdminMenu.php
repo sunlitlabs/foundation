@@ -172,6 +172,8 @@ class AdminMenu
 
         $this->add(__('Site'), 'foundation.admin.site', 'setup.manage', 'Site', __('The site name, who may create an account, and who may invite.'), order: 10);
         $this->add(__('Setup'), 'foundation.admin.setup', 'setup.manage', 'Site', __('Keys and connections: texting, push notifications.'), when: fn () => \Sunlit\Foundation\Settings\SystemSetup::groups() !== [], order: 20);
+        $this->add(__('AI providers'), 'foundation.admin.ai', 'ai.manage', 'Site', __('AI keys, the model this app uses, limits and what has been used.'),
+            badge: fn () => app(\Sunlit\Foundation\Ai\AiUsage::class)->nearCap() ? 1 : 0, order: 25);
         $this->add(__('AI access'), 'foundation.admin.mcp', 'mcp.manage', 'Site', __('The MCP addresses, your tokens, and how to connect Claude, ChatGPT and other agents.'), order: 30);
         $this->add(__('Connected apps'), 'foundation.connected-apps.admin', 'mcp.manage', 'Site', __('AI apps people connected over OAuth, and blocking them.'), when: fn () => \Sunlit\Foundation\Mcp\McpOAuth::enabled(), order: 40);
         $this->add(__('Texting'), 'foundation.admin.texting', 'texting.manage', 'Site', __('Send a test text and check that replies come back.'), order: 50);

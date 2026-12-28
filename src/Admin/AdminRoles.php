@@ -653,6 +653,11 @@ class AdminRoles
 
     private function registerDefaults(): void
     {
+        // Spends money, so only System Admin ("*") holds it unless an app or a custom role grants it.
+        if (config('foundation.ai.enabled')) {
+            $this->ability('ai.manage', 'Set up AI providers and limits', 'AI access');
+        }
+
         foreach ([
             ['panel', 'Open the Admin area', 'Admin area'],
             ['admin', 'Use the app\'s admin screens', 'Admin area'],

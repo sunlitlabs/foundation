@@ -50,6 +50,8 @@ class FoundationServiceProvider extends ServiceProvider
         $this->app->scoped(\Sunlit\Foundation\Registration\Registration::class);
         $this->app->scoped(\Sunlit\Foundation\Invitations\Invitations::class);
         $this->app->singleton(Doctor::class);
+        // Kept for the life of the app, so a tenant limit set in a provider stays.
+        $this->app->singleton(\Sunlit\Foundation\Ai\Ai::class);
         $this->app->singleton(SmsManager::class);
         $this->app->singleton(Sms::class);
         // Apps may bind their own subclasses; these only fill the gap.
@@ -138,6 +140,10 @@ class FoundationServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'foundation');
         if (config('foundation.admin.roles.enabled')) {
             $this->loadMigrationsFrom(__DIR__.'/../database/admin-roles');
+        }
+
+        if (config('foundation.ai.enabled')) {
+            $this->loadMigrationsFrom(__DIR__.'/../database/ai');
         }
 
         if (config('foundation.invitations.enabled')) {
