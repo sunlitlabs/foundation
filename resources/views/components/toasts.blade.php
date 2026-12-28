@@ -9,7 +9,8 @@
     (it needs Alpine, which Livewire and Breeze bring). Send one with the SendsToasts trait
     ($this->toast('Saved.')), Toast::flash() before a redirect, or a "toast" browser event
     with { message, tone, action: { label, url } }. Tones: success, error, warning, info.
-    Errors stay twice as long; hovering or focusing a toast pauses it.
+    A toast closes after 4.5 s; errors, and toasts with an action link, after 9 s. Hovering or
+    focusing a toast pauses it. A link to a page of this app opens with wire:navigate.
 --}}
 @php($pending = \Sunlit\Foundation\Support\Toast::pending())
 
@@ -22,15 +23,31 @@
             if (! toast || ! toast.message) return;
             const item = { id: this.next++, message: String(toast.message), tone: toast.tone || 'success', action: toast.action || null, left: 0, started: 0, handle: null };
             this.items.push(item);
-            this.start(item, item.tone === 'error' ? 9000 : 4500);
+            this.start(item, item.tone === 'error' || item.action ? 9000 : 4500);
+        },
+        // Same origin only, and not a jump within this page. Without Livewire it is a plain link.
+        navigates(url) {
+            if (! window.Livewire?.navigate) return false;
+            try {
+                const to = new URL(url, document.baseURI);
+                const samePage = to.pathname === location.pathname && to.search === location.search;
+
+                return to.origin === location.origin && ! (to.hash && samePage);
+            } catch (e) {
+                return false;
+            }
         },
         start(item, ms) {
+            clearTimeout(item.handle);
             item.left = ms;
             item.started = Date.now();
             item.handle = setTimeout(() => this.close(item.id), ms);
         },
         pause(item) {
+            // Hover and focus can both pause; only the first one counts the time used.
+            if (item.handle === null) return;
             clearTimeout(item.handle);
+            item.handle = null;
             item.left -= Date.now() - item.started;
         },
         resume(item) {
@@ -55,9 +72,13 @@
                 <svg x-show="item.tone === 'info'" class="h-5 w-5 text-sky-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm1-11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-2 2a1 1 0 0 0 0 2v3a1 1 0 0 0 1 1h1a1 1 0 1 0 0-2v-3a1 1 0 0 0-1-1H9Z" clip-rule="evenodd"/></svg>
             </span>
             <p class="min-w-0 flex-1 leading-snug" x-text="item.message"></p>
-            <template x-if="item.action">
-                <a :href="item.action.url" x-text="item.action.label" class="shrink-0 rounded-md px-2 py-0.5 font-semibold text-white underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"></a>
-            </template>
+            {{-- Two copies, because Livewire only picks up a wire:navigate that is there when Alpine
+                 adds the link. The negative margin gives a 44px tap target without a taller toast. --}}
+            @foreach ([true, false] as $navigate)
+                <template x-if="item.action && navigates(item.action.url) === @js($navigate)">
+                    <a :href="item.action.url" x-text="item.action.label" @if ($navigate) wire:navigate @endif class="-my-2.5 inline-flex min-h-11 shrink-0 items-center rounded-md px-2 font-semibold text-white underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"></a>
+                </template>
+            @endforeach
             <button type="button" x-on:click="close(item.id)" class="-me-1 shrink-0 rounded-md p-0.5 text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60" aria-label="{{ __('Dismiss') }}">
                 <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.3 5.3a1 1 0 0 1 1.4 0L10 8.6l3.3-3.3a1 1 0 1 1 1.4 1.4L11.4 10l3.3 3.3a1 1 0 0 1-1.4 1.4L10 11.4l-3.3 3.3a1 1 0 0 1-1.4-1.4L8.6 10 5.3 6.7a1 1 0 0 1 0-1.4Z"/></svg>
             </button>

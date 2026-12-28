@@ -596,7 +596,7 @@ Short messages that pop up, say what happened ("Bought a rope.", "Could not save
    - Before a redirect (controllers, or a Livewire `redirectRoute`): `Toast::flash('Saved.')`. The next page shows it.
    - From JavaScript: `window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Saved.', tone: 'success' } }))`.
 
-Tones are `success` (the default), `error`, `warning` and `info`. Errors stay twice as long and are announced as alerts; hovering or focusing a toast pauses it. The style is neutral (dark, with a coloured icon), so it suits any app.
+Tones are `success` (the default), `error`, `warning` and `info`. A toast closes after 4.5 s; errors, and toasts with an action link, stay 9 s. Errors are announced as alerts; hovering or focusing a toast pauses it. An action link to a page of the same app opens with `wire:navigate`. The style is neutral (dark, with a coloured icon), so it suits any app.
 
 ## Times and timezones
 
