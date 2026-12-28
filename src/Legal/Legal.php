@@ -41,6 +41,8 @@ class Legal
             'appUrl' => rtrim((string) config('app.url'), '/'),
             'contactEmail' => config('foundation.legal.contact_email'),
             'mailingAddress' => config('foundation.legal.mailing_address'),
+            // Named only while AI is set up: until then nothing goes to a provider.
+            'aiProvider' => app(\Sunlit\Foundation\Ai\Ai::class)->providerLabel(),
             'effective' => $effective ? Carbon::parse($effective)->format('F j, Y') : null,
             'jurisdiction' => config('foundation.legal.jurisdiction'),
             'program' => $this->sms->program(),

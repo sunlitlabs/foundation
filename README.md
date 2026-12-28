@@ -28,6 +28,7 @@ Requires PHP 8.2+ and Laravel 12 or 13. Its only runtime dependencies are Larave
 | **Text messages** | `Sms\Sms`: double opt-in consent, STOP/HELP keywords, confirm links, swappable providers (log, Twilio, carrier gateway), a notification channel (see [Text messages](#text-messages-sms-with-consent)) |
 | **Notifications** | `AppNotification` (in-app list + web push, per-kind user switches), `HasNotificationPreferences`, the push subscription routes, a service worker and `<x-foundation::push-device />` (see [Notifications and web push](#notifications-and-web-push)) |
 | **MCP + OAuth** | `Foundation::mcp()` for `routes/ai.php` (Sanctum tokens, plus opt-in OAuth 2.1 on Passport so Claude can add the app as a custom connector), a consent screen, and connected-apps pages for users and admins, and `<x-foundation::access-tokens />` for personal tokens (see [MCP servers and OAuth](#mcp-servers-and-oauth-connect-from-claude)) |
+| **AI** | `Ai\Ai`: one call for Anthropic, OpenAI or Google Gemini (text, images and PDFs in; text or shaped data out), keys and model chosen on Admin → AI providers, monthly and rate limits, usage and estimated cost, a test fake. Off until turned on (see [AI](#ai)) |
 | **Legal pages** | a generic privacy policy and SMS terms at `/privacy` and `/sms-terms` |
 | **Health** | `php artisan foundation:doctor [--json]`, with checks apps can extend (also shown on the System page) |
 | **Docker** | `docker/lib.sh` entrypoint steps (data volume, generated APP_KEY, SQLite, migrations, caches, supervised queue worker and scheduler, VAPID keys, FrankenPHP), plus a shared Caddyfile and php.ini |
@@ -391,12 +392,78 @@ A **system admin** manages the whole install, above any homestead, campaign or t
 - **Admin levels (roles).** `'admin' => ['roles' => ['enabled' => true]]` turns the single "system admin" into levels, and the package loads its own two small tables (run `php artisan migrate`). Roles are a tree: each *reports to* the one above it, holds everything the roles beneath it hold, and may give and take away the roles beneath it, never its own level or above. The defaults are **System Admin** (everything, including roles and AI access; this is `Admins::check()`, so existing `is_admin` users are System Admins), **Admin** (most things: the app's admin screens, health checks, Setup, texting, people; not roles or AI access) and **Support** (empty until an app or feature gives it abilities, such as tickets).
   What a role may do is a list of **abilities**, like `tickets.reply`; `*` is all of them and `tickets.*` is a family. Name one with `app(AdminRoles::class)->ability('tickets.reply', 'Reply to tickets', 'Tickets')`. Check one with `@can('admin:tickets.reply')`, `Gate::allows('admin:tickets.reply')`, `AdminRoles::can($user, 'tickets.reply')` or the route middleware `ability:tickets.reply` (404 otherwise; several are "any of"; `ability:panel` is any admin role). The `admin` gate and middleware keep meaning "the app's own admin screens" (System Admin and Admin, not Support).
   An app changes the defaults in a service provider: `AdminRoles::define('support', 'Helpdesk', ['tickets.*'], reportsTo: 'admin')` replaces one, `forget('admin')` drops one, and a new `define()` adds a branch ("Technical support manager" > "Level 3"). Admin → Roles (System Admin) shows the tree and lets admins add custom roles with their own abilities and place in it, stored in the database, so a new branch never needs a migration. **Every role can be edited there, the defaults too**: rename it, change what it may do and where it sits. The change is kept beside the app's definition (run `php artisan migrate` once for the `removed` column), **Put back how it came** restores it, and a role nobody holds can be removed and brought back. System Admin can be renamed but always keeps every ability and stays at the top, so the install can't lock itself out. Admin → People lists everyone with their roles and lets each admin assign the roles beneath theirs. Only a System Admin makes or removes another System Admin, and nobody changes their own roles.
-  Abilities used by the package: `panel` (any role), `admin`, `system.view`, `setup.manage`, `texting.manage`, `people.view`, `people.manage`, `roles.assign`, `roles.manage`, `queue.manage`, `mcp.manage` and `mcp.use`. `Admins::link($label, $target, $description, ability: 'admin')` shows an app's link only to roles holding that ability. MCP follows `mcp.use`: System Admin always, anyone else only if a role they hold grants it. With levels off nothing changes: one level, whoever `Admins` says is a system admin.
+  Abilities used by the package: `panel` (any role), `admin`, `system.view`, `setup.manage`, `texting.manage`, `people.view`, `people.manage`, `roles.assign`, `roles.manage`, `queue.manage`, `mcp.manage`, `mcp.use` and, with AI on, `ai.manage`. `Admins::link($label, $target, $description, ability: 'admin')` shows an app's link only to roles holding that ability. MCP follows `mcp.use`: System Admin always, anyone else only if a role they hold grants it. With levels off nothing changes: one level, whoever `Admins` says is a system admin.
 - **Link it from the same place in every app:** the account area at the bottom of the sidebar, as the entry above Profile and Log out, for admins only, labelled "Admin" with a shield icon, for anyone with an admin role: `@can('admin:panel') <a href="{{ route('foundation.admin') }}">Admin</a> @endcan`. Not in the main menu, and not under another name. Every app has it.
 - **The checks load after the page.** `/admin/system` opens at once and fetches the health checks from `/admin/system/checks` (JSON), so a check that calls another service (Switchboard) never holds the page. The Switchboard check gives up after a few seconds. Admin → Texting does the same for its connection status.
 - **Admin → Setup** (`foundation.admin.setup`, `foundation.admin.setup_page`): keys and connections an admin sets on a page instead of in the environment: the texting provider, Switchboard (address, token, callback secret), Twilio, the web push keys. A saved value wins over the environment, and an empty box falls back to it, so a deploy that sets env vars keeps working. Secrets are stored encrypted and never shown again; "Forget what is saved" returns a group to the environment. It uses the `SettingsStore` table. Apps add their own groups in a service provider with `SystemSetup::group('mail', 'Mail', 'Where e-mail goes.', ['host' => ['label' => 'Server', 'config' => 'mail.mailers.smtp.host'], 'password' => ['label' => 'Password', 'config' => 'mail.mailers.smtp.password', 'secret' => true]])`.
 
 `<x-foundation::version />` prints a small line such as "Haven main@3f2a91c · foundation v1.9.0", with the full detail in a tooltip. Put it at the bottom of the sidebar or footer (`name="Haven"`, `:foundation="false"`, plus a `class` for colour). The app version is `APP_VERSION` when it is set, otherwise the branch and commit read from `.git` (git is not run), otherwise the commit Composer recorded. Docker images have no `.git`, so build with `--build-arg APP_VERSION="$(git describe --tags --always)"`. The stubs pass it through, so `APP_VERSION=... docker compose up -d --build` works.
+
+## AI
+
+One way for every app to ask an AI, whichever brand the admin chose. Off by default; an app that doesn't turn it on is unchanged.
+
+**Turn it on** in `config/foundation.php`: `'ai' => ['enabled' => true]` (with `'admin' => ['routes' => true]` and the settings table), then `php artisan migrate`.
+
+**Set it up** on Admin → AI providers (`/admin/system/ai-providers`; ability `ai.manage`, which only System Admin holds unless a role is given it):
+
+- API keys for Anthropic, OpenAI and Google Gemini. They are stored encrypted with `APP_KEY` and never shown again; no environment variables.
+- The one provider and model in use, from a short list with prices, or another model ID with the prices you give. A model with no price can't be used, so a spending limit always holds. **Test connection** looks the model up with the saved key and spends nothing (it can't tell whether the account has credit).
+- Limits, and what was used this and last month (requests and estimated cost: total, by person and by group). A warning shows at 80% of the app-wide limit.
+
+**Ask from app code:**
+
+```php
+use Sunlit\Foundation\Ai\Ai;
+use Sunlit\Foundation\Ai\AiFile;
+use Sunlit\Foundation\Ai\Exceptions\AiException;
+
+$ai = app(Ai::class);
+
+if (! $ai->available()) {
+    // Off, or no provider, key and model yet: hide the feature.
+}
+
+try {
+    $reply = $ai->ask(
+        'Read this appointment letter.',
+        files: [AiFile::fromPath($request->file('letter'))], // images and PDFs
+        schema: [
+            'type' => 'object',
+            'properties' => [
+                'title' => ['type' => 'string', 'maxLength' => 120],
+                'date' => ['type' => 'string', 'format' => 'date'],
+                'notes' => ['type' => 'string'],
+            ],
+            'required' => ['title', 'date'],
+        ],
+        instructions: 'Use only what the letter says.',
+        tenant: $household,          // optional; person defaults to the signed-in user
+    );
+
+    $reply->data;   // matches the schema; without a schema, use $reply->text
+} catch (AiException $e) {
+    return back()->with('error', $e->getMessage()); // safe to show; $e->detail is for logs
+}
+```
+
+| Exception (in `Ai\Exceptions`) | When |
+|---|---|
+| `AiUnavailable` | off or not set up |
+| `AiOverLimit` | a monthly limit would be passed; nothing was sent |
+| `AiRateLimited` | too many requests a minute, here or at the provider |
+| `AiUnsupportedInput` | not a JPEG, PNG, WebP, GIF (not on Gemini) or PDF, judged by content; nothing was sent |
+| `AiTooLarge` | text, files or PDF pages over the limits |
+| `AiProviderFailed` | bad key, unknown model, empty account, outage, timeout |
+| `AiBadReply` (an `AiProviderFailed`) | cut off, refused, or not in the asked shape; usually billed |
+
+- **Schemas** are a JSON Schema subset: `type`, `properties`, `required`, `items`, `enum`, `const`, `anyOf`, `description`, `format`, `minimum`, `maximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, with an object at the top. Anything else throws `InvalidArgumentException`. An optional property the model has nothing for is left out of `data`.
+- **Limits** are per calendar month (UTC): requests and/or cost for each person and each tenant, and a cost cap for the whole app. None are set until an admin sets them. Per-minute limits (10 a person, 60 the app), a 10 MB file, 14 MB of files a request, 5 files, 100 PDF pages and 200,000 characters of text are on from the start (`foundation.ai.limits`). Without a `person` (a queued job with nobody signed in) only the tenant and app limits apply, so pass it.
+- **A tenant's own limit**, such as by plan, in a service provider: `app(Ai::class)->tenantLimitUsing(fn ($tenant) => $tenant->onProPlan() ? new AiLimit(requests: 500, cost: 10) : null);` (null keeps the admin's).
+- **How a limit holds:** before sending, the most the request could plausibly cost is set aside (a generous token estimate and the whole `max_output_tokens`, 4096 unless the call says otherwise), and replaced by the real cost afterwards. Running calls count, so a request can be refused while there is a little room left. Failed calls that were billed (a bad reply, a timeout) count; refused and unbilled ones don't. Costs are estimates from token counts and list prices (cache discounts and surcharges are ignored): the provider's bill is what counts, so set a spending limit there too.
+- **Time:** a call waits up to `foundation.ai.timeout` (120 s) and is never retried. For large files ask from a queued job with a longer job timeout. Don't call `ask()` inside a database transaction: a rollback would take the usage record with it.
+- **Privacy:** what you send goes to the chosen provider (OpenAI and Gemini are asked not to store it). The usage record holds no prompts, files or replies. The generic privacy policy names the provider while AI is set up; an app that published `legal/privacy` adds that itself.
+- **Tests:** `$fake = Ai::fake(['title' => 'Dentist', 'date' => '2027-01-12']);` makes AI available with no HTTP, database or limits. Queue more with `reply()` (text, data checked against the schema, or a closure), simulate errors with `fail(AiRateLimited::class)`, use `unavailable()`, and check `assertAsked(fn (AiRequest $r) => ...)` / `assertNothingAsked()`.
 
 ## Site name, sign-up and approval
 

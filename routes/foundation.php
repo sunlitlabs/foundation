@@ -188,6 +188,21 @@ if (config('foundation.admin.routes')) {
     });
 }
 
+if (config('foundation.admin.routes') && config('foundation.ai.enabled')) {
+    Route::middleware(['web', 'auth', EnsureAbility::class.':ai.manage'])->group(function () {
+        $path = trim((string) config('foundation.ai.path', 'admin/system/ai-providers'), '/');
+        $controller = \Sunlit\Foundation\Http\Controllers\AiAdminController::class;
+
+        Route::get($path, [$controller, 'show'])->name('foundation.admin.ai');
+        Route::middleware('throttle:20,1')->group(function () use ($path, $controller) {
+            Route::post($path, [$controller, 'save'])->name('foundation.admin.ai.save');
+            Route::post($path.'/limits', [$controller, 'limits'])->name('foundation.admin.ai.limits');
+            Route::post($path.'/test', [$controller, 'test'])->name('foundation.admin.ai.test');
+            Route::delete($path.'/keys/{provider}', [$controller, 'forget'])->name('foundation.admin.ai.forget');
+        });
+    });
+}
+
 if (config('foundation.admin.routes') && config('foundation.sms.routes') && config('foundation.sms.admin_page', true)) {
     Route::middleware(['web', 'auth', EnsureAbility::class.':texting.manage'])->group(function () {
         $path = trim((string) config('foundation.sms.admin_path', 'admin/system/texting'), '/');

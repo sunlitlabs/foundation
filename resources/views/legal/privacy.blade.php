@@ -35,6 +35,11 @@
             <p>See our <a href="{{ $smsTermsUrl }}">SMS Terms</a> for details.</p>
         @endif
 
+        @if ($aiProvider)
+            <h2>Artificial intelligence</h2>
+            <p>Some features of {{ $app }} use an AI service from {{ $aiProvider }}. When you use one, what you give it, such as text, photos and documents, is sent to {{ $aiProvider }} to produce the result, and is handled under that company's terms. We keep a count of AI requests and their estimated cost, not a copy of what was sent or answered. Results can be wrong, so check them.</p>
+        @endif
+
         <h2>How we share information</h2>
         <p>We share personal information only:</p>
         <ul>
